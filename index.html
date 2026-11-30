@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b4d3b"><meta name="description" content="Unified route, toll, delivery profit and monthly report PWA.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>Delivery Route & Profit HQ</title>
+<title>Delivery Route & Profit HQ v2</title>
 <style>
 :root{--green:#0b4d3b;--green2:#147653;--pale:#eaf4ef;--gold:#f6bd45;--ink:#19372d;--muted:#68766f;--line:#dce5df}
 *{box-sizing:border-box}body{margin:0;background:#f2f7f3;color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -43,26 +43,26 @@ input:focus,select:focus{outline:2px solid #16835e33;border-color:var(--g2)}
 .metric{background:#f2f7f3;border-radius:13px;padding:11px}.metric .k{font-size:11px;color:var(--muted)}.metric .v{font-size:20px;font-weight:850;margin-top:3px;font-variant-numeric:tabular-nums}
 .hero{background:var(--g);color:white;border-radius:17px;padding:16px;margin-bottom:12px}.hero .metric{background:#ffffff18}.hero .k{color:#d4e9df}.hero .v{color:white}
 .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#e7f3eb;color:var(--green)}
-.warn{background:#fff6df;color:#765315;border:1px solid #f2d78b;padding:10px;border-radius:11px;font-size:12px;margin:8px 0}
+.warn{background:#fff3d2;color:#513b0c;border:1px solid #d9b957;padding:12px;border-radius:11px;font-size:13px;line-height:1.5;margin:8px 0}.tollrow{color:#193229}.tollrow small{color:#40564b;font-size:12px}
 .good{color:var(--green)}.bad{color:var(--red)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .job{padding:11px 0;border-bottom:1px solid var(--line)}.job:last-child{border-bottom:0}
 .small{font-size:11px;color:var(--muted)}.tabsnote{font-size:12px;color:var(--muted);line-height:1.5}
 @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}.metric .v{font-size:18px}}
 
-.unified-nav{position:sticky;top:0;z-index:50;background:#f2f7f3;padding:8px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;box-shadow:0 2px 8px #1232}
-#unifiedNav button{border-radius:12px;padding:12px 6px;font-size:13px;white-space:normal;background:#e6efe9;color:#315246}
+.unified-nav{position:sticky;top:0;z-index:50;background:#f2f7f3;padding:8px 10px;display:grid;grid-template-columns:repeat(4,minmax(105px,1fr));gap:7px;box-shadow:0 2px 8px #1232;overflow-x:auto}
+#unifiedNav button{border-radius:12px;padding:12px 6px;font-size:13px;line-height:1.25;white-space:normal;background:#e6efe9;color:#23483a;min-width:0}
 #unifiedNav button.active{background:#0b4d3b;color:white}
 .unified-view{display:none}.unified-view.active{display:block}
-#routeTab main{max-width:760px;margin:auto;padding:12px}
-#profitTab,#reportTab{max-width:760px;margin:auto;padding:12px}
-#profitTab .view,#reportTab .view{display:block}
-#profitTab details>summary{padding:8px 0}
-#reportTab .view{display:block}
+#tollTab main{max-width:760px;margin:auto;padding:12px}
+#routeStackTab,#tollTab,#dailyTab,#reportTab{max-width:760px;margin:auto;padding:12px}
+#routeStackTab .view,#dailyTab .view,#reportTab .view{display:block}
+#routeStackTab details>summary{padding:8px 0}
+#dailyTab .view,#reportTab .view{display:block}
 </style></head><body>
-<header><h1>Delivery Route &amp; Profit HQ</h1><p>Route planning, toll budgeting, profit tracking and monthly records.</p><button id="installApp" class="gold" hidden style="margin-top:14px">Install app</button><p id="installNote" class="sub" style="margin-top:8px">Add this app to your home screen from your browser.</p></header>
-<nav id="unifiedNav" class="unified-nav"><button class="active" data-view="routeTab">Route &amp; Tolls</button><button data-view="profitTab">Profit &amp; Stacking</button><button data-view="reportTab">Monthly Report</button></nav>
-<main id="routeTab" class="unified-view active">
+<header><h1>Delivery Route &amp; Profit HQ</h1><p>Route & Stacking, Toll & Route Planner, Daily Jobs and Monthly Report.</p><button id="installApp" class="gold" hidden style="margin-top:14px">Install app</button><p id="installNote" class="sub" style="margin-top:8px">Add this app to your home screen from your browser.</p></header>
+<nav id="unifiedNav" class="unified-nav"><button class="active" data-view="routeStackTab">Route &amp; Stacking</button><button data-view="tollTab">Toll &amp; Route Planner</button><button data-view="dailyTab">Daily Jobs</button><button data-view="reportTab">Monthly Report</button></nav>
+<main id="tollTab" class="unified-view">
 
 <section class="card">
 <h2>Delivery date</h2>
@@ -170,7 +170,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 
 
 </main>
-<main id="profitTab" class="unified-view">
+<main id="routeStackTab" class="unified-view active">
 <section id="stack" class="view active">
 <div class="card"><details><summary style="font-weight:800;cursor:pointer">Job calculator (optional)</summary>
  <div class="hero"><div class="grid"><div class="metric"><div class="k">Estimated net profit</div><div class="v" id="heroProfit">RM 0.00</div></div><div class="metric"><div class="k">Net per round-trip km</div><div class="v" id="heroPerKm">RM 0.00</div></div></div></div>
@@ -248,9 +248,10 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 </details></div>
 </section>
 </main>
+<main id="dailyTab" class="unified-view"><section class="view active"><div class="card"><h2>Daily Jobs · Completed only</h2><p class="tabsnote">Completed actual stacked trips appear here by delivery date. Estimates are excluded. One stacked route is counted once, even when it contains multiple jobs.</p><button class="secondary btn" id="exportCsv">Export CSV</button><div class="field"><label for="historyMonth">Filter by month</label><input id="historyMonth" type="month"></div><div id="jobList" class="tabsnote">No jobs saved yet.</div></div></section></main>
 <main id="reportTab" class="unified-view">
 <section id="reports" class="view">
-<div class="card"><h2>Job history · Completed only</h2><button class="secondary btn" id="exportCsv">Export CSV</button><div class="field"><label for="historyMonth">Filter by month</label><input id="historyMonth" type="month"></div><div id="jobList" class="tabsnote">No jobs saved yet.</div></div>
+
 
  <div class="card">
   <div class="row"><h2>Monthly report</h2><span class="pill" id="reportPeriodLabel">MTD</span></div>
@@ -557,7 +558,10 @@ $('routeSaveActual').addEventListener('click',()=>{
   setRouteRecords(records);selectedRecordId=null;quickTollTaps=[];localStorage.removeItem(QUICK_TOLL_KEY);
   $('runningToll').textContent='RM0.00';$('actualToll').value='0.00';$('actualKm').value='';$('customToll').value='';
   localStorage.removeItem('smartRouteOptimizerActualKmDraftV1');
-  $('recordStatus').textContent=`Trip saved for ${date}. Actual ${Number(actualKm).toFixed(1)} km and RM${Number(actualToll).toFixed(2)} toll. Quick Toll Tap reset for the next trip.`;
+  $('recordStatus').textContent=`Trip saved for ${date}. Actual ${Number(actualKm).toFixed(1)} km and RM${Number(actualToll).toFixed(2)} toll. Actual KM and toll have also been copied to Route & Stacking; save the stacked actual result there to include payout and net profit in Daily Jobs.`;
+  const stackDate=$('stackDate'),stackKm=$('stackActualKm'),stackToll=$('stackActualToll');
+  if(stackDate)stackDate.value=date;if(stackKm)stackKm.value=Number(actualKm).toFixed(1);if(stackToll)stackToll.value=Number(actualToll).toFixed(2);
+  [stackDate,stackKm,stackToll].forEach(el=>{if(el)el.dispatchEvent(new Event('input',{bubbles:true}))});
   renderSavedRecords();
  }catch(e){$('recordStatus').textContent='Save failed: '+(e&&e.message?e.message:'browser storage unavailable');}
 });
@@ -642,7 +646,7 @@ $('sendTollKm').addEventListener('click',()=>{
  if(kmField)kmField.value=km.toFixed(1);
  if(tollField)tollField.value=toll.toFixed(2);
  [kmField,tollField].forEach(el=>{if(el)el.dispatchEvent(new Event('input',{bubbles:true}));});
- document.querySelector('#unifiedNav button[data-view="stack"]').click();
+ document.querySelector('#unifiedNav button[data-view="routeStackTab"]').click();
 });
 
 })();
@@ -792,7 +796,7 @@ function renderReports(){
  $('reportDaily').innerHTML=days.length?days.map(d=>`<div class="row job"><span>${prettyDate(d)}</span><strong>${money(byDay[d])}</strong></div>`).join(''):'No completed actual records for this month.';
 }
 $('exportCsv').addEventListener('click',()=>{const jobs=settings().jobs||[];if(!jobs.length){alert('No saved jobs to export.');return}const cols=['date','platform','payout','commission','afterCommission','outKm','returnKm','km','traffic','fuelPrice','fuel','wearRate','wear','toll','parking','stops','stopCost','costs','profit','grossPer','netPer'];const csv=[cols.join(','),...jobs.map(j=>cols.map(k=>JSON.stringify(j[k]??'')).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='delivery-profit-jobs.csv';a.click();URL.revokeObjectURL(a.href)});
-document.querySelectorAll('#unifiedNav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#unifiedNav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.unified-view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.view));if(b.dataset.view==='reports'){renderJobs();renderReports()}if(b.dataset.view==='stack')renderStackHistory()}));
+document.querySelectorAll('#unifiedNav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#unifiedNav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.unified-view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.view));if(b.dataset.view==='dailyTab'){renderJobs()}if(b.dataset.view==='reportTab'){renderReports()}if(b.dataset.view==='routeStackTab'){renderStackHistory()}}));
 
 // Route & stacking simulator (uses the same device-local storage as the calculator)
 let stackJobCount=0;
@@ -878,7 +882,7 @@ function loadStackPlan(index){
  $('stackActualKm').value=p.actual?.km??'';$('stackActualFuel').value=p.actual?.fuel??'';
  $('stackActualToll').value=p.actual?.toll??'';$('stackActualOther').value=p.actual?.other??'';
  $('stackStatus').textContent='Saved plan loaded. Enter actual odometer and expenses, then save actual result.';
- calculateStack();document.querySelector('[data-view="stack"]').click();window.scrollTo({top:0,behavior:'smooth'});
+ calculateStack();document.querySelector('[data-view="routeStackTab"]').click();window.scrollTo({top:0,behavior:'smooth'});
 }
 $('addStackJob').addEventListener('click',()=>addStackJob());$('openStackMaps').addEventListener('click',openMapsRoute);
 function updateActualFuelHint(){const km=Math.max(0,parseFloat($('stackActualKm').value)||0),price=Math.max(0,parseFloat($('stackFuelPrice').value)||0),traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5);$('stackActualFuel').placeholder=km&&price?`Auto estimate: RM ${(km/eff*price).toFixed(2)} if left blank`:'Calculated automatically if left blank';}
@@ -886,7 +890,7 @@ function updateActualFuelHint(){const km=Math.max(0,parseFloat($('stackActualKm'
 
 ['stackHelper','stackCommission','stackRestDay','stackMapsKm','stackMapsHours','stackMapsMinutes','stackBuffer','stackTraffic','stackFuelPrice','stackWear','stackToll' ,'stackOther'].forEach(id=>$(id).addEventListener('input',calculateStack));
 $('saveStack').addEventListener('click',()=>{const p=calculateStack();if(!p.gross||!p.mapsKm){$('stackStatus').textContent='Enter at least one payout and the complete Maps distance before saving.';return}p.kind='Estimate';const s=settings();s.stackPlans=s.stackPlans||[];s.stackPlans.unshift(p);editingStackIndex=0;localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Route estimate saved on this device. Tap it below to reopen later.';renderStackHistory()});
-$('saveStackActual').addEventListener('click',()=>{const p=calculateStack(),akm=Math.max(0,parseFloat($('stackActualKm').value)||0),eff=p.efficiency||10.5,actualFuelInput=$('stackActualFuel').value.trim(),afuel=actualFuelInput===''?(p.fuelPrice>0?akm/eff*p.fuelPrice:NaN):Math.max(0,parseFloat(actualFuelInput)||0);if(!p.gross||!akm||!Number.isFinite(afuel)){$('stackStatus').textContent='Enter job payouts, actual odometer kilometres and a valid fuel price. Actual fuel will be calculated automatically if its field is left blank.';return}const atoll=$('stackActualToll').value===''?p.toll:Math.max(0,parseFloat($('stackActualToll').value)||0),aother=$('stackActualOther').value===''?p.other:Math.max(0,parseFloat($('stackActualOther').value)||0),awear=akm*p.wearRate,acosts=afuel+awear+atoll+aother,aprofit=p.afterCommission-acosts;p.kind='Actual';p.actual={km:akm,fuel:afuel,toll:atoll,other:aother,wear:awear,fuelCost:afuel,wearCost:awear,tollCost:atoll,costs:acosts,profit:aprofit,netKm:aprofit/akm};const s=settings();s.stackPlans=s.stackPlans||[];if(editingStackIndex!==null&&s.stackPlans[editingStackIndex]){s.stackPlans[editingStackIndex]={...s.stackPlans[editingStackIndex],...p,kind:'Actual',actual:p.actual};}else{s.stackPlans.unshift(p);editingStackIndex=0;}localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Actual result saved against the selected estimate.';renderStackHistory()});
+$('saveStackActual').addEventListener('click',()=>{const p=calculateStack(),akm=Math.max(0,parseFloat($('stackActualKm').value)||0),eff=p.efficiency||10.5,actualFuelInput=$('stackActualFuel').value.trim(),afuel=actualFuelInput===''?(p.fuelPrice>0?akm/eff*p.fuelPrice:NaN):Math.max(0,parseFloat(actualFuelInput)||0);if(!p.gross||!akm||!Number.isFinite(afuel)){$('stackStatus').textContent='Enter job payouts, actual odometer kilometres and a valid fuel price. Actual fuel will be calculated automatically if its field is left blank.';return}const atoll=$('stackActualToll').value===''?p.toll:Math.max(0,parseFloat($('stackActualToll').value)||0),aother=$('stackActualOther').value===''?p.other:Math.max(0,parseFloat($('stackActualOther').value)||0),awear=akm*p.wearRate,acosts=afuel+awear+atoll+aother,aprofit=p.afterCommission-acosts;p.kind='Actual';p.actual={km:akm,fuel:afuel,toll:atoll,other:aother,wear:awear,fuelCost:afuel,wearCost:awear,tollCost:atoll,costs:acosts,profit:aprofit,netKm:aprofit/akm};const s=settings();s.stackPlans=s.stackPlans||[];if(editingStackIndex!==null&&s.stackPlans[editingStackIndex]){s.stackPlans[editingStackIndex]={...s.stackPlans[editingStackIndex],...p,kind:'Actual',actual:p.actual};}else{s.stackPlans.unshift(p);editingStackIndex=0;}localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Actual result saved against the selected estimate. It is now included in Daily Jobs and Monthly Report.';renderStackHistory();renderJobs();renderReports()});
 $('resetStack').addEventListener('click',()=>{editingStackIndex=null;$('stackDate').value=localDateInputValue();$('stackJobs').innerHTML='';stackJobCount=0;addStackJob();addStackJob();$('stackMapsKm').value='';setDurationInputs(0);$('stackBuffer').value='5';$('stackCommission').value='20';$('stackRestDay').value='no';$('stackTraffic').value='mixed';$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;$('stackToll').value='';$('stackOther').value='0';$('stackHelper').checked=false;['stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>$(id).value='');$('stackStatus').textContent='Route cleared.';calculateStack()});
 
 
