@@ -524,18 +524,7 @@ function stackInputs(){return [...document.querySelectorAll('.stack-job')].map(e
 function stackRouteStops(){return stackInputs().filter(j=>j.address||j.postcode).map(j=>({address:j.address,postcode:j.postcode}));}
 function localDateInputValue(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function displayPlanDate(value){if(!value)return 'Date not set';const day=String(value).slice(0,10);const d=new Date(`${day}T12:00:00`);return Number.isNaN(d.getTime())?'Date not set':d.toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});}
-function openMapsRoute(){
- const jobs=stackInputs(),areas=jobs.map(j=>({address:j.address,postcode:j.postcode})).filter(j=>j.address||j.postcode).map(stopNavigationValue);
- const helper=$('stackHelper').checked;
- const waypoints=[];
- if(helper)waypoints.push('Gugusan Melur, Kota Damansara, Selangor, Malaysia');
- waypoints.push('Konica Minolta, Infinite Centre, Petaling Jaya, Selangor, Malaysia');
- areas.forEach(a=>waypoints.push(a));
- if(helper)waypoints.push('Gugusan Melur, Kota Damansara, Selangor, Malaysia');
- const params=new URLSearchParams({api:'1',origin:'Subang Bestari, Shah Alam, Selangor, Malaysia',destination:'Subang Bestari, Shah Alam, Selangor, Malaysia',travelmode:'driving'});
- if(waypoints.length)params.set('waypoints',waypoints.join('|'));
- window.open('https://www.google.com/maps/dir/?'+params.toString(),'_blank','noopener');
-}
+function openMapsRoute(){window.open(mapsUrl(false),'_blank','noopener');}
 function calculateStack(){
  const jobs=stackInputs(),gross=jobs.reduce((a,j)=>a+j.payout,0),commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
  const mapsKm=Math.max(0,parseFloat($('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs();
@@ -800,7 +789,31 @@ function routePoints(){
  p.push(home);
  return p.filter(Boolean);
 }
-function mapsUrl(avoidTolls=false){const p=routePoints();const origin=encodeURIComponent(p[0]||'Subang Bestari, Shah Alam, Selangor, Malaysia'),dest=encodeURIComponent(p[p.length-1]||origin),way=p.slice(1,-1).map(encodeURIComponent).join('%7C');return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${way?'&waypoints='+way:''}&travelmode=driving${avoidTolls?'&avoid=tolls':''}`}
+function mapsUrl(avoidTolls=false){
+ // Build the Full Loop in the explicitly requested stop order. Keep the
+ // standard Google Maps URLs endpoint and encode each waypoint separately.
+ const origin='Subang Bestari, Shah Alam, Selangor';
+ const destination='Subang Bestari, Shah Alam, Selangor';
+ const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Seksyen 13, Petaling Jaya, Selangor';
+ const helper='Gugusan Melur D, Kota Damansara';
+ const waypoints=[];
+ if($r('helper').checked)waypoints.push(helper);
+ const feeder=String($r('preHub').value||'').trim();
+ if(feeder)waypoints.push(normalizeMapPlace(feeder));
+ waypoints.push(hub);
+ stopRows().forEach(stop=>{
+  let value=String(stop.address||'').trim();
+  const postcode=String(stop.postcode||'').replace(/\D/g,'').slice(0,5);
+  if(postcode&&!new RegExp(`\\b${postcode}\\b`).test(value))value=value?`${value}, ${postcode}`:postcode;
+  if(!value)return;
+  if(!/\bSelangor\b/i.test(value))value+=', Selangor';
+  waypoints.push(value);
+ });
+ if($r('returnViaHub').checked)waypoints.push(hub);
+ if($r('helper').checked)waypoints.push(helper);
+ const encodedWaypoints=waypoints.map(w=>encodeURIComponent(w)).join('|');
+ return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&waypoints=${encodedWaypoints}&travelmode=driving${avoidTolls?'&avoid=tolls':''}`;
+}
 
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
 $r('maps').onclick=()=>window.open(mapsUrl(false),'_blank','noopener');

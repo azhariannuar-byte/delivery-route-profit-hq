@@ -31,3 +31,11 @@ Version 9 updates:
 - Added always-visible Google Maps and Waze nearby search shortcuts; once GPS is available, both links are centered on the live coordinates.
 - OpenStreetMap search automatically retries the Kumi Systems Overpass mirror if the primary endpoint fails or times out. Results remain filtered to 5,000 m.
 - Service worker cache is delivery-route-profit-hq-v9. No localStorage keys are cleared, reset, or migrated destructively.
+
+
+Version 10 update:
+- Rebuilt the Open Full Loop in Google Maps URL using Google's Maps Directions URL format (`/maps/dir/?api=1`) with explicit origin, destination, ordered waypoints, and driving mode.
+- Waypoint order: optional Gugusan Melur D helper; optional Pre-Hub Feeder Stop; fixed Konica Minolta Business Solutions (M) Sdn Bhd, Seksyen 13, Petaling Jaya hub; each non-empty delivery stop with postcode and Selangor; optional second Konica hub waypoint for 2-way return; optional second Gugusan Melur D helper waypoint.
+- Origin and destination are both Subang Bestari, Shah Alam, Selangor.
+- Service worker cache name is delivery-route-profit-hq-v10. No localStorage keys are cleared, reset, or migrated destructively. Shared route jobs and all other existing features are retained.
+- Google Maps itself limits Maps URL waypoints to three on mobile browsers and nine on other platforms, and Maps URLs are limited to 2,048 characters. A generated link includes all entered stops, but Google may ignore excess waypoints or reject an overlong URL depending on the device/platform. Review the imported stop list before driving.
