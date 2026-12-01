@@ -47,3 +47,11 @@ VERSION 11 UPDATE
 - Removed the obsolete Section 5 copy card from Toll & Route. Rate Reference is collapsed by default.
 - Service worker cache version: delivery-route-profit-hq-v11.
 - No localStorage keys are deleted or cleared by this update. Existing v8 auto-toll state remains readable.
+
+
+VERSION 12 UPDATE
+- Replaced the Full Loop Google Maps URL builder with a slash-separated `/maps/dir/` route path for Android's native Google Maps intent handling.
+- Stop order: Subang Bestari start; optional Gugusan Melur D helper; optional Pre-Hub Feeder Stop; Konica Minolta Seksyen 13 hub; all non-empty delivery stops; optional Konica return waypoint for 2-way return; optional helper return; Subang Bestari finish.
+- Every stop is encoded independently. Literal `/` characters in address text are converted to spaces before URL encoding so they cannot split route segments.
+- Existing shared jobs, Route A/B/C synchronisation, toll calculations, Solat strip and alerts are retained. No localStorage keys are cleared or destructively migrated.
+- Service worker cache name: delivery-route-profit-hq-v12.

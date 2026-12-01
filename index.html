@@ -786,29 +786,29 @@ function routePoints(){
  return p.filter(Boolean);
 }
 function mapsUrl(avoidTolls=false){
- // Build the Full Loop in the explicitly requested stop order. Keep the
- // standard Google Maps URLs endpoint and encode each waypoint separately.
+ // Android-friendly slash-separated Google Maps route path. Encode each stop
+ // independently and replace literal address slashes before encoding so they
+ // cannot be mistaken for route separators.
  const origin='Subang Bestari, Shah Alam, Selangor';
- const destination='Subang Bestari, Shah Alam, Selangor';
  const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Seksyen 13, Petaling Jaya, Selangor';
- const helper='Gugusan Melur D, Kota Damansara';
- const waypoints=[];
- if($r('helper').checked)waypoints.push(helper);
+ const helper='Gugusan Melur D, Kota Damansara, Selangor';
+ const allStops=[origin];
+ if($r('helper').checked)allStops.push(helper);
  const feeder=String($r('preHub').value||'').trim();
- if(feeder)waypoints.push(normalizeMapPlace(feeder));
- waypoints.push(hub);
+ if(feeder)allStops.push(`${feeder}, Selangor`);
+ allStops.push(hub);
  stopRows().forEach(stop=>{
-  let value=String(stop.address||'').trim();
+  const address=String(stop.address||'').trim();
   const postcode=String(stop.postcode||'').replace(/\D/g,'').slice(0,5);
-  if(postcode&&!new RegExp(`\\b${postcode}\\b`).test(value))value=value?`${value}, ${postcode}`:postcode;
-  if(!value)return;
-  if(!/\bSelangor\b/i.test(value))value+=', Selangor';
-  waypoints.push(value);
+  if(!address&&!postcode)return;
+  const parts=[address,postcode,'Selangor'].filter(Boolean);
+  allStops.push(parts.join(', '));
  });
- if($r('returnViaHub').checked)waypoints.push(hub);
- if($r('helper').checked)waypoints.push(helper);
- const encodedWaypoints=waypoints.map(w=>encodeURIComponent(w)).join('|');
- return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&waypoints=${encodedWaypoints}&travelmode=driving${avoidTolls?'&avoid=tolls':''}`;
+ if($r('returnViaHub').checked)allStops.push(hub);
+ if($r('helper').checked)allStops.push(helper);
+ allStops.push(origin);
+ const cleanStops=allStops.map(s=>encodeURIComponent(s.replace(/\//g,' ')));
+ return 'https://google.com/maps/dir/'+cleanStops.join('/')+(avoidTolls?'?avoid=tolls':'');
 }
 
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
