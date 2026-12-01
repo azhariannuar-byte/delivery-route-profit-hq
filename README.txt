@@ -80,3 +80,13 @@ VERSION 15 GOOGLE MAPS LINK FIX
 - Multi-leg routes remain split into connected segments to respect Android waypoint limits.
 - Existing localStorage and saved records are not cleared or migrated destructively.
 - Service worker cache version: delivery-route-profit-hq-v15.
+
+
+VERSION 16 GOOGLE MAPS POINT NORMALIZATION
+- Google Maps loop and route preview now share one destination normalizer.
+- Each delivery point is built as Company / Address + its postcode + Selangor, Malaysia.
+- A postcode already present in the company/address is not duplicated.
+- If company/address is blank, postcode-only navigation is used.
+- Corrected the default Konica Minolta destination to Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia.
+- Existing localStorage keys and saved records are not cleared or destructively migrated.
+- Service worker cache version: delivery-route-profit-hq-v16.
