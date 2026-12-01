@@ -137,7 +137,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <div id="stops"></div>
 <label class="two-way-global"><input type="checkbox" id="returnViaHub"> 2-way return via Konica Minolta after deliveries</label>
 <button class="secondary btn" id="add">+ Add delivery stop</button>
-<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn">Build &amp; Open Google Maps Route</button></div>
+<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn" type="button">Prepare Google Maps Route Links</button></div>
 <div id="mapsLegs" class="sub" style="margin-top:10px" aria-live="polite"></div>
 <p class="sub">Android Google Maps links have waypoint limits. Long loops are split into consecutive driving legs so no stop is silently dropped. Open each leg in order.</p>
 </section>
@@ -521,6 +521,7 @@ function stackInputs(){return [...document.querySelectorAll('.stack-job')].map(e
 function stackRouteStops(){return stackInputs().filter(j=>j.address||j.postcode).map(j=>({address:j.address,postcode:j.postcode}));}
 function localDateInputValue(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function displayPlanDate(value){if(!value)return 'Date not set';const day=String(value).slice(0,10);const d=new Date(`${day}T12:00:00`);return Number.isNaN(d.getTime())?'Date not set':d.toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});}
+function openMapsRoute(){window.open(mapsUrl(false),'_blank','noopener');}
 function calculateStack(){
  const jobs=stackInputs(),gross=jobs.reduce((a,j)=>a+j.payout,0),commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
  const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs();
@@ -826,12 +827,11 @@ function buildGoogleMapsLegs(){
 }
 function openMapsRoute(){
  const built=buildGoogleMapsLegs(),host=$('mapsLegs');
- if(!built.legs.length){if(host)host.textContent='Enter a home base and at least one route destination.';return;}
- if(host){
-  const routeList=built.allStops.map((s,i)=>`${i+1}. ${s}`).join('<br>');
-  host.innerHTML=`<strong>${built.allStops.length} ordered route points · ${built.legs.length} Google Maps leg${built.legs.length===1?'':'s'}</strong><br>Open each leg in order. Each link contains no more than three intermediate stops.<br><div style="display:grid;gap:8px;margin-top:8px">${built.legs.map(l=>`<a class="primary btn" style="display:block;text-align:center;text-decoration:none" href="${l.url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" target="_blank" rel="noopener">Open Leg ${l.number}: ${l.origin} → ${l.destination}</a>`).join('')}</div><details style="margin-top:8px"><summary>Show complete stop sequence</summary>${routeList}</details>`;
- }
- window.open(built.legs[0].url,'_blank','noopener');
+ if(!host)return;
+ if(!built.legs.length){host.textContent='Enter a home base and at least one route destination.';return;}
+ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ host.innerHTML=`<strong>${built.allStops.length} ordered route points · ${built.legs.length} Google Maps leg${built.legs.length===1?'':'s'}</strong><br>Tap a leg below to open it directly in Google Maps. Complete the legs in order; each leg starts where the previous one ends.<div style="display:grid;gap:8px;margin-top:10px">${built.legs.map(l=>`<a class="primary btn" style="display:block;text-align:center;text-decoration:none" href="${esc(l.url)}" target="_self" rel="noopener">Open Leg ${l.number}: ${esc(l.origin)} → ${esc(l.destination)}</a>`).join('')}</div><details style="margin-top:10px"><summary>Show complete stop sequence</summary><ol>${built.allStops.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>`;
+ host.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);

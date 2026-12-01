@@ -71,3 +71,12 @@ VERSION 14 ROUTE LINK UPDATE
 - The hub and helper destinations use the current editable fields in the route form.
 - No localStorage keys or saved records are cleared or migrated destructively.
 - Service worker cache version: delivery-route-profit-hq-v14.
+
+
+VERSION 15 GOOGLE MAPS LINK FIX
+- Removed window.open popup-dependent behaviour from the route builder.
+- The button now builds visible, direct-navigation Google Maps leg links.
+- Tap each Open Leg link to navigate directly; Android can hand the URL to Google Maps.
+- Multi-leg routes remain split into connected segments to respect Android waypoint limits.
+- Existing localStorage and saved records are not cleared or migrated destructively.
+- Service worker cache version: delivery-route-profit-hq-v15.
