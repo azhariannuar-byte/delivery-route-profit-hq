@@ -452,9 +452,18 @@ function addStackJob(name='',payout='',postcode=''){
  const routeLabel=String.fromCharCode(64+id),safe=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  wrap.innerHTML=`<div class="stack-job-top"><div class="field"><label>Route ${routeLabel} · Payout (RM)</label><input class="sj-payout" type="number" min="0" step=".01" placeholder="0.00" value="${safe(payout)}"></div><button class="danger btn sj-remove" type="button" aria-label="Remove route">×</button></div><div class="field"><label>Company / street address</label><input class="sj-name" placeholder="Company name and full street address" value="${safe(name)}"></div><div class="field"><label>Postcode</label><input class="sj-postcode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit postcode" value="${safe(postcode)}"></div>`;
  $('stackJobs').appendChild(wrap);
- wrap.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{calculateStack();if(window.__tollSyncReady&&!window.__routeSyncBusy)window.__syncStopsFromStack?.();}));
- wrap.querySelector('.sj-remove').addEventListener('click',()=>{wrap.remove();renumberStackRoutes();calculateStack();window.__syncStopsFromStack?.();});
- renumberStackRoutes();calculateStack();if(window.__tollSyncReady&&!window.__routeSyncBusy)window.__syncStopsFromStack?.();
+ wrap.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{
+  const index=[...$('stackJobs').querySelectorAll('.stack-job')].indexOf(wrap);
+  const field=x.classList.contains('sj-payout')?'payout':(x.classList.contains('sj-postcode')?'postcode':'address');
+  if(window.__editSharedRouteJob)window.__editSharedRouteJob(index,field,x.value,'stack');
+  calculateStack();
+ }));
+ wrap.querySelector('.sj-remove').addEventListener('click',()=>{
+  const index=[...$('stackJobs').querySelectorAll('.stack-job')].indexOf(wrap);
+  if(window.__removeSharedRouteJob)window.__removeSharedRouteJob(index,'stack');
+  else{wrap.remove();renumberStackRoutes();calculateStack();}
+ });
+ renumberStackRoutes();calculateStack();
 }
 function renumberStackRoutes(){[...document.querySelectorAll('.stack-job')].forEach((el,i)=>{const label=el.querySelector('.sj-payout').parentElement.querySelector('label');if(label)label.textContent=`Route ${String.fromCharCode(65+i)} · Payout (RM)`;});}
 function stackInputs(){return [...document.querySelectorAll('.stack-job')].map(el=>({name:el.querySelector('.sj-name').value.trim(),address:el.querySelector('.sj-name').value.trim(),postcode:el.querySelector('.sj-postcode')?.value.trim()||'',payout:Math.max(0,parseFloat(el.querySelector('.sj-payout').value)||0)}))}
@@ -532,16 +541,16 @@ function loadStackPlan(index){
  $('stackActualKm').value=p.actual?.km??'';$('stackActualFuel').value=p.actual?.fuel??'';
  $('stackActualToll').value=p.actual?.toll??'';$('stackActualOther').value=p.actual?.other??'';
  $('stackStatus').textContent='Saved plan loaded. Enter actual odometer and expenses, then save actual result.';
- calculateStack();window.__syncStopsFromStack?.();document.querySelector('[data-view="stack"]').click();window.scrollTo({top:0,behavior:'smooth'});
+ calculateStack();window.__setSharedRouteJobs?.(p.jobs||[],'stack');document.querySelector('[data-view="stack"]').click();window.scrollTo({top:0,behavior:'smooth'});
 }
-$('addStackJob').addEventListener('click',()=>addStackJob());
+$('addStackJob').addEventListener('click',()=>window.__addSharedRouteJob?window.__addSharedRouteJob('stack'):addStackJob());
 function updateActualFuelHint(){const km=Math.max(0,parseFloat($('stackActualKm').value)||0),price=Math.max(0,parseFloat($('stackFuelPrice').value)||0),traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5);$('stackActualFuel').placeholder=km&&price?`Auto estimate: RM ${(km/eff*price).toFixed(2)} if left blank`:'Calculated automatically if left blank';}
 ['stackActualKm','stackFuelPrice','stackTraffic'].forEach(id=>$(id).addEventListener('input',updateActualFuelHint));
 
 ['stackHelper','stackCommission','stackRestDay','stackMapsKm','stackMapsHours','stackMapsMinutes','stackBuffer','stackTraffic','stackFuelPrice','stackWear','stackToll' ,'stackOther'].forEach(id=>$(id).addEventListener('input',calculateStack));
 $('saveStack').addEventListener('click',()=>{const p=calculateStack();if(!p.gross||!p.mapsKm){$('stackStatus').textContent='Enter at least one payout and the complete Maps distance before saving.';return}p.kind='Estimate';const s=settings();s.stackPlans=s.stackPlans||[];s.stackPlans.unshift(p);editingStackIndex=0;localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Route estimate saved on this device. Tap it below to reopen later.';renderStackHistory()});
 $('saveStackActual').addEventListener('click',()=>{const p=calculateStack(),akm=Math.max(0,parseFloat($('stackActualKm').value)||0),eff=p.efficiency||10.5,actualFuelInput=$('stackActualFuel').value.trim(),afuel=actualFuelInput===''?(p.fuelPrice>0?akm/eff*p.fuelPrice:NaN):Math.max(0,parseFloat(actualFuelInput)||0);if(!p.gross||!akm||!Number.isFinite(afuel)){$('stackStatus').textContent='Enter job payouts, actual odometer kilometres and a valid fuel price. Actual fuel will be calculated automatically if its field is left blank.';return}const atoll=$('stackActualToll').value===''?p.toll:Math.max(0,parseFloat($('stackActualToll').value)||0),aother=$('stackActualOther').value===''?p.other:Math.max(0,parseFloat($('stackActualOther').value)||0),awear=akm*p.wearRate,acosts=afuel+awear+atoll+aother,aprofit=p.afterCommission-acosts;p.kind='Actual';p.actual={km:akm,fuel:afuel,toll:atoll,other:aother,wear:awear,fuelCost:afuel,wearCost:awear,tollCost:atoll,costs:acosts,profit:aprofit,netKm:aprofit/akm};const s=settings();s.stackPlans=s.stackPlans||[];if(editingStackIndex!==null&&s.stackPlans[editingStackIndex]){s.stackPlans[editingStackIndex]={...s.stackPlans[editingStackIndex],...p,kind:'Actual',actual:p.actual};}else{s.stackPlans.unshift(p);editingStackIndex=0;}localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Actual result saved against the selected estimate.';renderStackHistory()});
-$('resetStack').addEventListener('click',()=>{editingStackIndex=null;$('stackDate').value=localDateInputValue();$('stackJobs').innerHTML='';stackJobCount=0;addStackJob();addStackJob();$('stackMapsKm').value='';setDurationInputs(0);$('stackBuffer').value='5';$('stackCommission').value='20';$('stackRestDay').value='no';$('stackTraffic').value='mixed';$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;$('stackToll').value='';$('stackOther').value='0';$('stackHelper').checked=false;['stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>$(id).value='');$('stackStatus').textContent='Route cleared.';calculateStack();window.__syncStopsFromStack?.()});
+$('resetStack').addEventListener('click',()=>{editingStackIndex=null;$('stackDate').value=localDateInputValue();$('stackMapsKm').value='';setDurationInputs(0);$('stackBuffer').value='5';$('stackCommission').value='20';$('stackRestDay').value='no';$('stackTraffic').value='mixed';$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;$('stackToll').value='';$('stackOther').value='0';$('stackHelper').checked=false;['stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>$(id).value='');$('stackStatus').textContent='Route cleared.';window.__setSharedRouteJobs?.([],'stack');$('routeDate').value=$('stackDate').value;$('helper').checked=false;calculateStack()});
 
 
 // Permanent active-form draft. Separate from saved trip history and service-worker caches.
@@ -621,7 +630,19 @@ loadSettings();$('stackDate').value=localDateInputValue();$('historyMonth').valu
 // Public bridge used by the Toll & Route panel's independent module scope.
 window.__getStackJobs=()=>stackInputs();
 window.__getStackPayouts=()=>[...document.querySelectorAll('.stack-job .sj-payout')].map(x=>x.value);
-window.__replaceStackJobs=(rows,payouts=[])=>{window.__routeSyncBusy=true;$('stackJobs').innerHTML='';stackJobCount=0;(rows||[]).forEach((r,i)=>addStackJob(r.address??r.name??'',payouts[i]??'',r.postcode??''));renumberStackRoutes();window.__saveStackDraft?.();window.__routeSyncBusy=false;};
+// Pure renderer: rebuilds the visible Tab 1 rows from the one shared state array.
+window.__renderStackJobs=(rows)=>{
+ const host=$('stackJobs');if(!host)return;host.innerHTML='';stackJobCount=0;
+ const safe=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ (rows||[]).forEach((j,index)=>{
+  const wrap=document.createElement('div');wrap.className='stack-job';
+  wrap.innerHTML=`<div class="stack-job-top"><div class="field"><label>Route ${String.fromCharCode(65+index)} · Payout (RM)</label><input class="sj-payout" type="number" min="0" step=".01" placeholder="0.00" value="${safe(j.payout)}"></div><button class="danger btn sj-remove" type="button" aria-label="Remove route">×</button></div><div class="field"><label>Company / street address</label><input class="sj-name" placeholder="Company name and full street address" value="${safe(j.address??j.name??'')}"></div><div class="field"><label>Postcode</label><input class="sj-postcode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit postcode" value="${safe(j.postcode)}"></div>`;
+  host.appendChild(wrap);
+  wrap.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);const field=input.classList.contains('sj-payout')?'payout':(input.classList.contains('sj-postcode')?'postcode':'address');window.__editSharedRouteJob?.(idx,field,input.value,'stack');calculateStack();}));
+  wrap.querySelector('.sj-remove').addEventListener('click',()=>{const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);window.__removeSharedRouteJob?.(idx,'stack');});
+ });
+ stackJobCount=(rows||[]).length;renumberStackRoutes();calculateStack();saveActiveDraft();
+};
 window.__saveStackDraft=()=>saveActiveDraft();
 
 })();}catch(e){console.error("Profit Tracker initialisation failed",e);}
@@ -643,7 +664,7 @@ function addStop(address='',postcode=''){
  stopCount++;const wrap=document.createElement('div');wrap.className='stop';
  const safe=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  wrap.innerHTML=`<input class="stop-address" aria-label="Delivery stop ${stopCount} company or address" placeholder="Company / street address" value="${safe(address)}"><div class="stop-bottom"><input class="stop-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Delivery stop ${stopCount} postcode" placeholder="Postcode" value="${safe(postcode)}"><button type="button" class="stop-remove" aria-label="Remove stop">×</button></div>`;
- wrap.querySelector('.stop-remove').onclick=()=>{const index=[...$r('stops').children].indexOf(wrap);window.__routePayouts=window.__getStackPayouts?.()||[];if(index>=0)window.__routePayouts.splice(index,1);wrap.remove();if(!window.__routeSyncBusy)syncStackFromStops();saveTollDraft()};
+ wrap.querySelector('.stop-remove').onclick=()=>{const index=[...$r('stops').querySelectorAll('.stop')].indexOf(wrap);if(window.__removeSharedRouteJob)window.__removeSharedRouteJob(index,'toll');else wrap.remove();saveTollDraft()};
  wrap.querySelector('.stop-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});
  $r('stops').append(wrap);return wrap;
 }
@@ -658,33 +679,40 @@ function stopNavigationValue(stop){
 }
 function stops(){return stopRows().map(stopNavigationValue)}
 addStop();addStop();
-// Bidirectional single-entry route synchronisation. Guard prevents recursive input events.
-window.__routeSyncBusy=false;window.__tollSyncReady=true;
-function syncStopsFromStack(){
- if(window.__routeSyncBusy||!$r('stops'))return;window.__routeSyncBusy=true;
- const jobs=window.__getStackJobs?.()||[];$r('stops').innerHTML='';stopCount=0;
- jobs.forEach(j=>addStop(j.address,j.postcode));
- $r('routeDate').value=$r('stackDate').value||new Date().toISOString().slice(0,10);
- $r('helper').checked=$r('stackHelper').checked;
- saveTollDraft();window.__routeSyncBusy=false;
+// One source of truth for both tabs. Each edit changes one indexed object;
+// only the opposite tab is rendered, so rendering cannot trigger another sync.
+let sharedRouteJobs=[];
+const blankJob=j=>!String(j.address??j.name??j.area??'').trim()&&!String(j.postcode??'').trim()&&(!String(j.payout??'').trim()||Number(j.payout)===0);
+const hasJobData=rows=>(rows||[]).some(j=>!blankJob(j));
+function cleanSharedRows(rows){const out=(rows||[]).map(j=>{const address=String(j.address??j.name??j.area??'').trim(),postcode=String(j.postcode??'').trim(),raw=String(j.payout??'').trim();return {payout:(!address&&!postcode&&(!raw||Number(raw)===0))?'':raw,address,postcode};});while(out.length>2&&blankJob(out[out.length-1]))out.pop();if(!out.length)out.push({payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''});return out;}
+function renderTollFromShared(){
+ const host=$r('stops');if(!host)return;host.innerHTML='';stopCount=0;
+ const safe=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ sharedRouteJobs.forEach((job,index)=>{
+  stopCount++;const wrap=document.createElement('div');wrap.className='stop';
+  wrap.innerHTML=`<input class="stop-address" aria-label="Delivery stop ${index+1} company or address" placeholder="Company / street address" value="${safe(job.address)}"><div class="stop-bottom"><input class="stop-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Delivery stop ${index+1} postcode" placeholder="Postcode" value="${safe(job.postcode)}"><button type="button" class="stop-remove" aria-label="Remove stop">×</button></div>`;
+  wrap.querySelector('.stop-remove').addEventListener('click',()=>window.__removeSharedRouteJob?.(index,'toll'));
+  wrap.querySelector('.stop-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});
+  host.appendChild(wrap);
+ });
+ saveTollDraft();
 }
-window.__syncStopsFromStack=syncStopsFromStack;
-function syncStackFromStops(){
- if(window.__routeSyncBusy)return;window.__routeSyncBusy=true;
- const rows=allStopRows(),payouts=window.__routePayouts||window.__getStackPayouts?.()||[];
- window.__replaceStackJobs?.(rows,payouts);
- $r('stackDate').value=$r('routeDate').value||$r('stackDate').value;
- $r('stackHelper').checked=$r('helper').checked;
- window.__saveStackDraft?.();window.__routeSyncBusy=false;
-}
-function saveTollDraft(){try{const key='smart_route_planner_active_draft_v1';let d={fields:{},stops:[]};try{d=JSON.parse(localStorage.getItem(key)||'null')||d}catch(e){};d.fields=d.fields||{};d.fields.routeDate=$r('routeDate').value;d.fields.helper=$r('helper').checked;d.fields.returnViaHub=$r('returnViaHub').checked;d.stops=allStopRows();localStorage.setItem(key,JSON.stringify(d));}catch(e){}}
-$r('stackDate').addEventListener('change',()=>{if(!window.__routeSyncBusy){$r('routeDate').value=$r('stackDate').value;saveTollDraft();}});
-$r('stackHelper').addEventListener('change',()=>{if(!window.__routeSyncBusy){$r('helper').checked=$r('stackHelper').checked;saveTollDraft();}});
-$r('routeDate').addEventListener('change',()=>{if(!window.__routeSyncBusy){$r('stackDate').value=$r('routeDate').value;window.__saveStackDraft?.();}});
-$r('helper').addEventListener('change',()=>{if(!window.__routeSyncBusy){$r('stackHelper').checked=$r('helper').checked;window.__saveStackDraft?.();}});
+function renderStackFromShared(){window.__renderStackJobs?.(sharedRouteJobs);}
+function persistSharedState(){saveTollDraft();window.__saveStackDraft?.();}
+window.__editSharedRouteJob=(index,field,value,source)=>{if(index<0)return;while(sharedRouteJobs.length<=index)sharedRouteJobs.push({payout:'',address:'',postcode:''});sharedRouteJobs[index][field]=String(value??'');window.__sharedRouteJobs=sharedRouteJobs;if(source==='stack')renderTollFromShared();else renderStackFromShared();persistSharedState();};
+window.__addSharedRouteJob=(source)=>{sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
+window.__removeSharedRouteJob=(index,source)=>{if(index<0||index>=sharedRouteJobs.length)return;sharedRouteJobs.splice(index,1);while(sharedRouteJobs.length<2)sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
+window.__setSharedRouteJobs=(rows,source)=>{sharedRouteJobs=cleanSharedRows(rows);window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
+function saveTollDraft(){try{const key='smart_route_planner_active_draft_v1';let d={fields:{},stops:[]};try{d=JSON.parse(localStorage.getItem(key)||'null')||d}catch(e){};d.fields=d.fields||{};d.fields.routeDate=$r('routeDate').value;d.fields.helper=$r('helper').checked;d.fields.returnViaHub=$r('returnViaHub').checked;d.stops=sharedRouteJobs.length?sharedRouteJobs.map(j=>({address:j.address,postcode:j.postcode})):allStopRows();localStorage.setItem(key,JSON.stringify(d));}catch(e){}}
+function syncDateFromStack(){ $r('routeDate').value=$r('stackDate').value;saveTollDraft(); }
+function syncDateFromToll(){ $r('stackDate').value=$r('routeDate').value;window.__saveStackDraft?.(); }
+$r('stackDate').addEventListener('change',syncDateFromStack);
+$r('stackHelper').addEventListener('change',()=>{$r('helper').checked=$r('stackHelper').checked;saveTollDraft();});
+$r('routeDate').addEventListener('change',syncDateFromToll);
+$r('helper').addEventListener('change',()=>{$r('stackHelper').checked=$r('helper').checked;window.__saveStackDraft?.();});
 $r('returnViaHub').addEventListener('change',saveTollDraft);
-// Preserve payout by row position while Tab 2 address fields are edited.
-const tollHost=$r('stops');tollHost.addEventListener('input',()=>{if(!window.__routeSyncBusy){window.__routePayouts=window.__getStackPayouts?.()||[];syncStackFromStops();}});
+const tollHost=$r('stops');
+tollHost.addEventListener('input',e=>{const row=e.target.closest('.stop');if(!row)return;const index=[...tollHost.querySelectorAll('.stop')].indexOf(row);const field=e.target.classList.contains('stop-postcode')?'postcode':'address';if(window.__editSharedRouteJob)window.__editSharedRouteJob(index,field,e.target.value,'toll');});
 // Always start with the optional manual toll plaza list collapsed.
 $r('manualTollDetails').open=false;
 
@@ -720,7 +748,7 @@ function routePoints(){
 }
 function mapsUrl(avoidTolls=false){const p=routePoints();const origin=encodeURIComponent(p[0]||'Subang Bestari, Shah Alam, Selangor, Malaysia'),dest=encodeURIComponent(p[p.length-1]||origin),way=p.slice(1,-1).map(encodeURIComponent).join('%7C');return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${way?'&waypoints='+way:''}&travelmode=driving${avoidTolls?'&avoid=tolls':''}`}
 
-$r('add').onclick=()=>{window.__routePayouts=window.__getStackPayouts?.()||[];addStop();if(!window.__routeSyncBusy)syncStackFromStops();};$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
+$r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
 $r('maps').onclick=()=>window.open(mapsUrl(false),'_blank','noopener');
 $r('copy').onclick=async()=>{let c=calc(),km=+$r('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$r('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$r('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$r('status').textContent=txt}};
 $r('copyRoute').onclick=async()=>{let txt=routePoints().map((p,i)=>`${i+1}. ${p}`).join('\n');try{await navigator.clipboard.writeText(txt);$r('status').textContent='Stop sequence copied.'}catch(e){$r('status').textContent=txt}};
@@ -971,9 +999,14 @@ renderTolls(null);calc();
  }
  const restored=restore();
  if(!$r('stops').querySelector('.stop')){addStop();addStop();}
- const date=$r('routeDate');if(date&&!date.value)date.value=new Date().toISOString().slice(0,10);
- if(restored&&allStopRows().length){window.__routePayouts=window.__getStackPayouts?.()||[];syncStackFromStops();}
- else{syncStopsFromStack();}
+ const date=$r('routeDate');if(date&&!date.value)date.value=$r('stackDate').value||new Date().toISOString().slice(0,10);
+ const stackRows=window.__getStackJobs?.()||[],tollRows=allStopRows();
+ // Prefer populated Tab 1 rows because they retain each payout; otherwise recover Tab 2 draft stops.
+ sharedRouteJobs=cleanSharedRows(hasJobData(stackRows)?stackRows:tollRows);
+ window.__sharedRouteJobs=sharedRouteJobs;
+ // Remove old runaway blank rows on startup, retaining at least the two default rows.
+ renderStackFromShared();renderTollFromShared();
+ $r('stackDate').value=$r('routeDate').value;$r('helper').checked=$r('stackHelper').checked;
  $r('tollPlannerView')?.addEventListener('input',save);
  $r('tollPlannerView')?.addEventListener('change',save);
  window.addEventListener('pagehide',save);window.addEventListener('beforeunload',save);
