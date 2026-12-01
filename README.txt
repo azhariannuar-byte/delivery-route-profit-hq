@@ -55,3 +55,10 @@ VERSION 12 UPDATE
 - Every stop is encoded independently. Literal `/` characters in address text are converted to spaces before URL encoding so they cannot split route segments.
 - Existing shared jobs, Route A/B/C synchronisation, toll calculations, Solat strip and alerts are retained. No localStorage keys are cleared or destructively migrated.
 - Service worker cache name: delivery-route-profit-hq-v12.
+
+
+VERSION 13 REPAIR
+- Updated the Google Maps route path to the Android-compatible https://www.google.com/maps/dir/ host while preserving the ordered, individually encoded stop segments.
+- Removed the legacy corridor-only click handler from Auto-Estimate Route Tolls. The button now has one authoritative handler: the door-to-door estimator, which always adds the RM6.50 helper/home-base allowance, the selected postcode corridor amount, and the optional contingency, then syncs the resulting total to Tab 1.
+- No localStorage keys are cleared or removed. Shared jobs, saved trips, drafts, Solat alerts and other features are retained.
+- Service worker cache: delivery-route-profit-hq-v13.

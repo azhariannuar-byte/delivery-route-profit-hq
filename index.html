@@ -808,7 +808,7 @@ function mapsUrl(avoidTolls=false){
  if($r('helper').checked)allStops.push(helper);
  allStops.push(origin);
  const cleanStops=allStops.map(s=>encodeURIComponent(s.replace(/\//g,' ')));
- return 'https://google.com/maps/dir/'+cleanStops.join('/')+(avoidTolls?'?avoid=tolls':'');
+ return 'https://www.google.com/maps/dir/'+cleanStops.join('/')+'/' +(avoidTolls?'?avoid=tolls':'');
 }
 
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
@@ -881,7 +881,7 @@ function suggestCorridors(){
  calc();
  out.innerHTML=`<strong>Detected zone: ${profile.name}</strong><br>${profile.note}<br>Profile toll total: RM${profile.total.toFixed(2)} before 10% contingency. Selected: ${selected.length?selected.join('; '):'0 plazas'}. Postcode scan: Pre-Hub Feeder + Main Collection Hub + 5-digit postcodes from Pre-Hub Feeder, Main Collection Hub and Delivery Stop postcode boxes only; Home Base and Helper excluded.`;
 }
-$r('suggestTolls').onclick=suggestCorridors;
+// The button is bound once to estimateDoorToDoorToll in the v13 estimator block.
 $r('tollSearch').addEventListener('input',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
 $r('tollSearch').addEventListener('search',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
 document.querySelectorAll('.toll-filter').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1168,7 +1168,7 @@ function postcodeList(){const feeder=String($('preHub')?.value||'');const fromFe
 function corridorFor(n){if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};if(inRange(n,40000,40470)||inRange(n,46000,46990)||inRange(n,47300,47830))return {name:'West / Local Outer Ring',amount:0};return {name:'Local Outer Ring',amount:0};}
 let autoTollActive=false;
 function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const allowance=6.50;const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false;if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||base*(1+(buffered?0.10:0));if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v11','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper &amp; home-base corridor allowance: RM${allowance.toFixed(2)} (always included)<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
-$('suggestTolls')?.addEventListener('click',estimateDoorToDoorToll);
+if($('suggestTolls'))$('suggestTolls').onclick=estimateDoorToDoorToll;
 $('tollBufferEnabled')?.addEventListener('change',()=>{if(autoTollActive)estimateDoorToDoorToll();else $('buffer').value=$('tollBufferEnabled').checked?'10':'0';});
 let autoTollTimer=null;function scheduleAutoToll(){if(!autoTollActive)return;clearTimeout(autoTollTimer);autoTollTimer=setTimeout(estimateDoorToDoorToll,180);}
 ['preHub','helper','returnViaHub','stackHelper'].forEach(id=>$(id)?.addEventListener('change',scheduleAutoToll));
