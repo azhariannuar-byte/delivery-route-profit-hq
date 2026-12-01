@@ -107,3 +107,13 @@ VERSION 18 GOOGLE MAPS ROUTE ERROR FIX
 - Retains company/address + postcode normalization and connected Google Maps route legs.
 - Preserves existing localStorage data; no clearing or destructive migration added.
 - Service worker cache version: delivery-route-profit-hq-v18.
+
+
+VERSION 19 GOOGLE MAPS LOOP RESTORATION
+- Replaced the split-leg Google Maps builder with the same single-link Directions API pattern used by the working standalone app.
+- Uses https://www.google.com/maps/dir/?api=1 with origin, destination, travelmode=driving and ordered pipe-separated waypoints.
+- Ordered points come from the PWA route planner: home, optional helper pickup, optional feeder, main hub, each company/address + postcode delivery, optional hub return, optional helper drop-off, home.
+- No artificial split into multiple route legs.
+- Calls window.open directly from the user click handler and also displays a direct route link as fallback.
+- Existing localStorage data, shared jobs, toll estimator, Route A/B/C and Solat alerts are not cleared or destructively migrated.
+- Service worker cache version: delivery-route-profit-hq-v19.

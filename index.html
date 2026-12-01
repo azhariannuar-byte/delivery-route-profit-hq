@@ -807,34 +807,36 @@ function routePoints(){
  p.push(home);
  return p.filter(Boolean);
 }
-function buildGoogleMapsLegs(){
- // Same normalized Company/Address + Postcode points as the standalone route loop.
- // Split into connected legs to stay within Android Google Maps waypoint limits.
+function buildGoogleMapsRoute(){
+ // Match the working standalone app: one Google Maps Directions API URL,
+ // one origin, one destination, and an ordered pipe-separated waypoint list.
  const allStops=routePoints();
- if(allStops.length<2)return {allStops,legs:[]};
- const legs=[];
- let start=0;
- while(start<allStops.length-1){
-  const end=Math.min(start+4,allStops.length-1); // origin + up to 3 waypoints + destination
-  const origin=allStops[start],destination=allStops[end],waypoints=allStops.slice(start+1,end);
-  const params=new URLSearchParams();
-  params.set('api','1');
-  params.set('origin',origin);
-  params.set('destination',destination);
-  params.set('travelmode','driving');
-  if(waypoints.length)params.set('waypoints',waypoints.join('|'));
-  legs.push({number:legs.length+1,origin,destination,waypoints,url:'https://www.google.com/maps/dir/?'+params.toString()});
-  start=end;
- }
- return {allStops,legs};
+ if(allStops.length<2)return {allStops,url:''};
+ const origin=allStops[0];
+ const destination=allStops[allStops.length-1];
+ const waypoints=allStops.slice(1,-1);
+ const params=new URLSearchParams({
+  api:'1',
+  origin,
+  destination,
+  travelmode:'driving'
+ });
+ if(waypoints.length)params.set('waypoints',waypoints.join('|'));
+ return {allStops,origin,destination,waypoints,url:'https://www.google.com/maps/dir/?'+params.toString()};
 }
 function openMapsRoute(){
- const built=buildGoogleMapsLegs(),host=$r('mapsLegs');
- if(!host)return;
- if(!built.legs.length){host.textContent='Enter a home base and at least one route destination.';return;}
- const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
- host.innerHTML=`<strong>${built.allStops.length} ordered route points · ${built.legs.length} Google Maps leg${built.legs.length===1?'':'s'}</strong><br>Tap a leg below to open it directly in Google Maps. Complete the legs in order; each leg starts where the previous one ends.<div style="display:grid;gap:8px;margin-top:10px">${built.legs.map(l=>`<a class="primary btn" style="display:block;text-align:center;text-decoration:none" href="${esc(l.url)}" target="_self" rel="noopener">Open Leg ${l.number}: ${esc(l.origin)} → ${esc(l.destination)}</a>`).join('')}</div><details style="margin-top:10px"><summary>Show complete stop sequence</summary><ol>${built.allStops.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>`;
- host.scrollIntoView({behavior:'smooth',block:'nearest'});
+ const built=buildGoogleMapsRoute(),host=$r('mapsLegs');
+ if(!built.url){
+  if(host)host.textContent='Enter a home base and at least one route destination.';
+  return;
+ }
+ // Keep window.open directly inside the button's click call, as in the
+ // standalone app, so Android receives the user-initiated navigation.
+ const opened=window.open(built.url,'_blank','noopener');
+ if(host){
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  host.innerHTML=`<strong>Full loop prepared · ${built.allStops.length} route points · ${built.waypoints.length} intermediate stops</strong><br>${opened?'Google Maps route opened.':'If Google Maps did not open, use the link below.'}<br><a class="primary btn" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="${esc(built.url)}" target="_self" rel="noopener">Open complete route in Google Maps</a><details style="margin-top:9px"><summary>Show complete stop sequence</summary><ol>${built.allStops.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>`;
+ }
 }
 window.__drphOpenMapsRoute=openMapsRoute;
 
