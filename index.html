@@ -829,7 +829,7 @@ function buildGoogleMapsLegs(){
  return {allStops,legs};
 }
 function openMapsRoute(){
- const built=buildGoogleMapsLegs(),host=$('mapsLegs');
+ const built=buildGoogleMapsLegs(),host=$r('mapsLegs');
  if(!host)return;
  if(!built.legs.length){host.textContent='Enter a home base and at least one route destination.';return;}
  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

@@ -99,3 +99,11 @@ VERSION 17 GOOGLE MAPS BUTTON INITIALISATION FIX
 - Keeps Company/Address + postcode point formatting and connected Google Maps legs.
 - Existing localStorage data and saved trips are not cleared or migrated destructively.
 - Service worker cache version: delivery-route-profit-hq-v17.
+
+
+VERSION 18 GOOGLE MAPS ROUTE ERROR FIX
+- Corrected the route output element lookup inside the route planner scope from the unrelated $ helper to its local $r helper.
+- Fixes the reported runtime error: '$ is not defined'.
+- Retains company/address + postcode normalization and connected Google Maps route legs.
+- Preserves existing localStorage data; no clearing or destructive migration added.
+- Service worker cache version: delivery-route-profit-hq-v18.
