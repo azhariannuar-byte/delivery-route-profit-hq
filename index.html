@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d4836"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
+<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -13,6 +13,8 @@ h1{font-size:22px;margin:0;font-weight:850}.sub{font-size:12px;color:#d8eee4;mar
 nav{display:flex;gap:7px;overflow:auto;padding:12px 12px 2px;max-width:760px;margin:auto}
 nav button{white-space:nowrap;background:#e6efe9;color:#315246;padding:9px 12px;border-radius:999px;font-size:12px}
 nav button.active{background:var(--g);color:#fff}
+nav button[data-view="reports"]:not(.active){color:#1e293b!important}
+nav button[data-view="reports"].active{color:#ffffff!important}
 main{padding:12px;max-width:760px;margin:auto}.view{display:none}.view.active{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px;box-shadow:0 3px 12px #123e2b08}
 h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -262,13 +264,29 @@ nav button{min-width:0!important;width:100%!important;padding:9px 2px!important;
 </section></details></section>
 
 </main>
+
+<!-- Compatibility controls retained for shared legacy calculation/report functions; hidden because v5 uses the unified four-tab interface. -->
+<div id="legacyCompat" hidden aria-hidden="true">
+<input id="payout" value="0"><input id="outKm" value="0"><input id="returnKm" value="0"><input id="toll" value="0"><input id="parking" value="0"><input id="commission" value="20"><input id="fuelPrice" value="1.99"><input id="stopAllowance" value="0"><input id="traffic" value="smooth"><input id="wearRate" value="0.10">
+<select id="platform"><option value="uParcel">uParcel</option></select>
+<button id="resetCalc" type="button"></button><button id="saveJob" type="button"></button>
+<div id="calcStatus"></div><div id="fuelCost"></div><div id="grossPerKm"></div><div id="heroPerKm"></div><div id="heroProfit"></div><div id="netPayout"></div><div id="netPerKm"></div><div id="totalCosts"></div><div id="totalKm"></div><div id="verdict"></div>
+</div>
 <script>
 document.addEventListener("DOMContentLoaded",function(){
+// Defensive fallback: absent optional DOM controls cannot abort initialisation.
+const safeMissingElement=()=>({value:'',textContent:'',innerHTML:'',className:'',checked:false,style:{},addEventListener(){},appendChild(){},append(){},querySelectorAll(){return []},querySelector(){return null},focus(){},scrollIntoView(){},setAttribute(){},remove(){}});
+// Install a resilient navigation handler before feature initialisation.
+document.querySelectorAll('nav button[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
+ const target=btn.dataset.view; if(!document.getElementById(target)) return;
+ document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b===btn));
+ document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id===target));
+}));
 try{(function(){
 
-const $=id=>document.getElementById(id), KEY='deliveryProfitTrackerV1';
+const $=id=>document.getElementById(id)||safeMissingElement(), KEY='deliveryProfitTrackerV1';
 const DEFAULT_FUEL_PRICE=1.99, DEFAULT_WEAR_RATE=0.10;
-const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:0};
+const num=id=>{const el=$(id);if(!el)return 0;const v=parseFloat(el.value);return Number.isFinite(v)?v:0};
 const money=n=>'RM '+(Number.isFinite(n)?n:0).toFixed(2);
 function formatDuration(totalMinutes){const m=Math.max(0,Math.round(Number(totalMinutes)||0));const h=Math.floor(m/60),r=m%60;if(!m)return '0 min';return (h?`${h} hr`:'')+(h&&r?' ':'')+(r?`${r} min`:'');}
 function setDurationInputs(totalMinutes){const m=Math.max(0,Math.round(Number(totalMinutes)||0));$('stackMapsHours').value=Math.floor(m/60)||'';$('stackMapsMinutes').value=m%60||'';}
@@ -586,7 +604,7 @@ loadSettings();$('stackDate').value=localDateInputValue();$('historyMonth').valu
 })();}catch(e){console.error("Profit Tracker initialisation failed",e);}
 try{(function(){
 
-const $r=id=>document.getElementById(id);
+const $r=id=>document.getElementById(id)||safeMissingElement();
 const tollData=[
 ["LDP","Penchala",2.10],["LDP","Petaling Jaya Selatan",2.10],["LDP","Puchong Barat",2.10],["LDP","Puchong Selatan",2.10],
 ["SPRINT","Damansara",2.00],["SPRINT","Pantai",2.50],["SPRINT","Bukit Kiara",3.00],
