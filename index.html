@@ -137,8 +137,9 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <div id="stops"></div>
 <label class="two-way-global"><input type="checkbox" id="returnViaHub"> 2-way return via Konica Minolta after deliveries</label>
 <button class="secondary btn" id="add">+ Add delivery stop</button>
-<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn">Open Full Loop in Google Maps</button></div>
-<p class="sub">Google Maps/Waze may adjust the route or stop order. Check the route before driving. For long routes, Maps may require splitting stops across multiple routes.</p>
+<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn">Build &amp; Open Google Maps Route</button></div>
+<div id="mapsLegs" class="sub" style="margin-top:10px" aria-live="polite"></div>
+<p class="sub">Android Google Maps links have waypoint limits. Long loops are split into consecutive driving legs so no stop is silently dropped. Open each leg in order.</p>
 </section>
 
 <section class="card">
@@ -520,7 +521,6 @@ function stackInputs(){return [...document.querySelectorAll('.stack-job')].map(e
 function stackRouteStops(){return stackInputs().filter(j=>j.address||j.postcode).map(j=>({address:j.address,postcode:j.postcode}));}
 function localDateInputValue(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function displayPlanDate(value){if(!value)return 'Date not set';const day=String(value).slice(0,10);const d=new Date(`${day}T12:00:00`);return Number.isNaN(d.getTime())?'Date not set':d.toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});}
-function openMapsRoute(){window.open(mapsUrl(false),'_blank','noopener');}
 function calculateStack(){
  const jobs=stackInputs(),gross=jobs.reduce((a,j)=>a+j.payout,0),commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
  const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs();
@@ -785,34 +785,57 @@ function routePoints(){
  p.push(home);
  return p.filter(Boolean);
 }
-function mapsUrl(avoidTolls=false){
- // Android-friendly slash-separated Google Maps route path. Encode each stop
- // independently and replace literal address slashes before encoding so they
- // cannot be mistaken for route separators.
- const origin='Subang Bestari, Shah Alam, Selangor';
- const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Seksyen 13, Petaling Jaya, Selangor';
- const helper='Gugusan Melur D, Kota Damansara, Selangor';
- const allStops=[origin];
- if($r('helper').checked)allStops.push(helper);
+function buildGoogleMapsLegs(){
+ // Use Google's documented api=1 Directions URL. Mobile links are limited
+ // to three intermediary waypoints, so split long loops into overlapping legs.
+ const home=String($r('home').value||'').trim();
+ const helper=String($r('helperAddr').value||'').trim();
  const feeder=String($r('preHub').value||'').trim();
- if(feeder)allStops.push(`${feeder}, Selangor`);
- allStops.push(hub);
+ const hub=String($r('hub').value||'').trim();
+ const allStops=[];
+ if(home)allStops.push(home);
+ if($r('helper').checked&&helper)allStops.push(helper);
+ if(feeder)allStops.push(/Selangor|Malaysia/i.test(feeder)?feeder:`${feeder}, Selangor, Malaysia`);
+ if(hub)allStops.push(hub);
  stopRows().forEach(stop=>{
   const address=String(stop.address||'').trim();
   const postcode=String(stop.postcode||'').replace(/\D/g,'').slice(0,5);
   if(!address&&!postcode)return;
-  const parts=[address,postcode,'Selangor'].filter(Boolean);
+  const parts=[address,postcode,'Selangor','Malaysia'].filter(Boolean);
   allStops.push(parts.join(', '));
  });
- if($r('returnViaHub').checked)allStops.push(hub);
- if($r('helper').checked)allStops.push(helper);
- allStops.push(origin);
- const cleanStops=allStops.map(s=>encodeURIComponent(s.replace(/\//g,' ')));
- return 'https://www.google.com/maps/dir/'+cleanStops.join('/')+'/' +(avoidTolls?'?avoid=tolls':'');
+ if(hub&&$r('returnViaHub').checked)allStops.push(hub);
+ if($r('helper').checked&&helper)allStops.push(helper);
+ if(home)allStops.push(home);
+ if(allStops.length<2)return {allStops,legs:[]};
+ const legs=[];
+ let start=0;
+ while(start<allStops.length-1){
+  const end=Math.min(start+4,allStops.length-1); // origin + max 3 waypoints + destination
+  const origin=allStops[start], destination=allStops[end], waypoints=allStops.slice(start+1,end);
+  const params=new URLSearchParams();
+  params.set('api','1');
+  params.set('origin',origin);
+  params.set('destination',destination);
+  params.set('travelmode','driving');
+  if(waypoints.length)params.set('waypoints',waypoints.join('|'));
+  legs.push({number:legs.length+1,origin,destination,waypoints,url:'https://www.google.com/maps/dir/?'+params.toString()});
+  start=end;
+ }
+ return {allStops,legs};
+}
+function openMapsRoute(){
+ const built=buildGoogleMapsLegs(),host=$('mapsLegs');
+ if(!built.legs.length){if(host)host.textContent='Enter a home base and at least one route destination.';return;}
+ if(host){
+  const routeList=built.allStops.map((s,i)=>`${i+1}. ${s}`).join('<br>');
+  host.innerHTML=`<strong>${built.allStops.length} ordered route points · ${built.legs.length} Google Maps leg${built.legs.length===1?'':'s'}</strong><br>Open each leg in order. Each link contains no more than three intermediate stops.<br><div style="display:grid;gap:8px;margin-top:8px">${built.legs.map(l=>`<a class="primary btn" style="display:block;text-align:center;text-decoration:none" href="${l.url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" target="_blank" rel="noopener">Open Leg ${l.number}: ${l.origin} → ${l.destination}</a>`).join('')}</div><details style="margin-top:8px"><summary>Show complete stop sequence</summary>${routeList}</details>`;
+ }
+ window.open(built.legs[0].url,'_blank','noopener');
 }
 
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
-$r('maps').onclick=()=>window.open(mapsUrl(false),'_blank','noopener');
+$r('maps').onclick=openMapsRoute;
 $r('copy').onclick=async()=>{let c=calc(),km=+$r('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$r('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$r('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$r('status').textContent=txt}};
 $r('copyRoute').onclick=async()=>{let txt=routePoints().map((p,i)=>`${i+1}. ${p}`).join('\n');try{await navigator.clipboard.writeText(txt);$r('status').textContent='Stop sequence copied.'}catch(e){$r('status').textContent=txt}};
 

@@ -62,3 +62,12 @@ VERSION 13 REPAIR
 - Removed the legacy corridor-only click handler from Auto-Estimate Route Tolls. The button now has one authoritative handler: the door-to-door estimator, which always adds the RM6.50 helper/home-base allowance, the selected postcode corridor amount, and the optional contingency, then syncs the resulting total to Tab 1.
 - No localStorage keys are cleared or removed. Shared jobs, saved trips, drafts, Solat alerts and other features are retained.
 - Service worker cache: delivery-route-profit-hq-v13.
+
+
+VERSION 14 ROUTE LINK UPDATE
+- Google Maps directions now use the documented api=1 URL format.
+- Long Android routes are split into consecutive legs with up to three intermediate waypoints per leg.
+- Every route point is preserved in order across the legs; open each leg sequentially.
+- The hub and helper destinations use the current editable fields in the route form.
+- No localStorage keys or saved records are cleared or migrated destructively.
+- Service worker cache version: delivery-route-profit-hq-v14.
