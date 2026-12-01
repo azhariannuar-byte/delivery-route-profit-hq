@@ -1,8 +1,8 @@
-Delivery Route & Profit HQ — v7
+Delivery Route & Profit HQ — v9
 
 Files in this archive:
-- index.html: four-tab PWA interface and route/profit logic
-- sw.js: service worker with v7 cache name
+- index.html: five-tab PWA interface and route/profit logic
+- sw.js: service worker with v9 cache name
 - manifest.json: installable PWA metadata
 - icon-192.png, icon-512.png, icon-maskable-512.png: PWA icons
 
@@ -23,3 +23,11 @@ Version 8 updates: JAKIM prayer strip (AlAdhan method 17), GPS-based OpenStreetM
 
 
 Version 8 updates: JAKIM prayer strip (AlAdhan method 17), GPS-based OpenStreetMap masjid/surau search within a strict 5 km radius, optional notification/audio reminders, postcode-based door-to-door toll planning, and Tab 1 toll sync. Existing localStorage records and drafts are not deleted.
+
+
+Version 9 updates:
+- Added optional 10-minute Asar warning alongside the existing Zohor warning; both use the live/cached JAKIM method 17 timings.
+- Added a same-day .ics export with four event alarms (10:00 AM roll-out, Zohor, Asar, and the 4:10 PM Konica cutoff only when 2-way return is enabled). Calendar applications decide whether and how alarms make sound.
+- Added always-visible Google Maps and Waze nearby search shortcuts; once GPS is available, both links are centered on the live coordinates.
+- OpenStreetMap search automatically retries the Kumi Systems Overpass mirror if the primary endpoint fails or times out. Results remain filtered to 5,000 m.
+- Service worker cache is delivery-route-profit-hq-v9. No localStorage keys are cleared, reset, or migrated destructively.

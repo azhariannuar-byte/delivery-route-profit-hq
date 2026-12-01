@@ -78,6 +78,15 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 #masjidView .alert-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #masjidView button{border-radius:14px}
 .prayer-strip strong{color:#fff}
+
+/* v9 additions: nearby map shortcuts and paired prayer controls */
+#masjidView .live-map-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#masjidView .live-map-links a,#masjidView .sync-alarms-btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;background:#1b5e3a;color:#fff;border:0;border-radius:14px;padding:12px 9px;font-weight:850;font-size:12px;line-height:1.25;min-height:44px}
+#masjidView .sync-alarms-btn{width:100%;margin-top:9px;cursor:pointer;font-size:13px}
+#masjidView .early-prayer-options{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+#masjidView .early-prayer-options label{display:flex;align-items:center;gap:7px;font-size:13px}
+@media(max-width:420px){#masjidView .live-map-links{grid-template-columns:1fr 1fr}#masjidView .live-map-links a{font-size:11px;padding:10px 6px}}
+
 </style></head>
 <body>
 <header><div class="wrap brand"><div class="logo">📊</div><div><h1>Delivery Route &amp; Profit HQ</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div></div></header>
@@ -91,17 +100,19 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
   <h2>Masjid / Surau within 5 km</h2>
   <p class="sub">Uses your current GPS location and OpenStreetMap data. Results are filtered to a strict 5,000 m straight-line radius and sorted nearest first.</p>
   <div class="grid"><button id="refreshMasjidLocation" class="primary btn" type="button">Refresh My Location</button><button id="enableSoundAlerts" class="secondary btn" type="button">Enable Sound Alerts</button></div>
+  <div id="liveMapLinks" class="live-map-links" aria-label="Open nearby masjid and surau maps"><a id="googleNearbyLink" href="https://google.com" target="_blank" rel="noopener">Surau &amp; Masjid (Google Maps &lt;5 km)</a><a id="wazeNearbyLink" href="https://waze.com" target="_blank" rel="noopener">Nearest Surau (Waze)</a></div>
   <div id="gpsStatus" class="sub" aria-live="polite" style="margin-top:9px">Open this tab or refresh to request GPS permission.</div>
   <div id="masjidResults" aria-live="polite"><p class="sub">Masjid and surau results will appear here.</p></div>
  </section>
  <section class="card">
   <h2>Prayer &amp; shift sound alerts</h2>
   <p class="sub">Alerts run while this PWA is open and active. Browser and device notification permissions are required for system notifications.</p>
-  <label style="display:flex;align-items:center;gap:8px"><input id="earlyZohorAlert" type="checkbox" style="width:auto" checked> Zohor warning 10 minutes early</label>
+  <div class="early-prayer-options"><label><input id="earlyZohorAlert" type="checkbox" style="width:auto" checked> Zohor warning 10 minutes early</label><label><input id="earlyAsarAlert" type="checkbox" style="width:auto" checked> Asar warning 10 minutes early</label></div>
   <div class="alert-actions" style="margin-top:10px"><button id="testAlertSound" class="secondary btn" type="button">Test Alert Sound</button><button id="alertStatusButton" class="secondary btn" type="button" disabled>Alerts: Off</button></div>
+  <button id="syncTodaysAlarms" class="sync-alarms-btn" type="button">Sync Today’s Alarms to Phone (.ics)</button>
   <ul class="sub" style="padding-left:18px;margin-top:12px">
    <li><strong>10:00 AM</strong> — Roll-Out: reset Myvi trip meter to 0.0 km</li>
-   <li><strong>Zohor</strong> — Prayer time, based on JAKIM method 17</li>
+   <li><strong>Zohor &amp; Asar</strong> — Prayer times, based on today’s JAKIM method 17 timings</li>
    <li><strong>4:10 PM</strong> — Konica return cutoff; active only when the 2-way return checkbox is enabled</li>
   </ul>
   <div id="alertStatus" class="sub" aria-live="polite">Sound alerts are disabled.</div>
@@ -1079,15 +1090,31 @@ function haversine(a,b){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(b.lat-
 function distanceLabel(m){return m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1)} km`;}
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function requestGps(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('This browser does not support GPS location.'));return;}navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(new Error(e.message||'GPS permission denied')),{enableHighAccuracy:true,timeout:10000});});}
+function updateLiveMapLinks(){
+ const g=$('googleNearbyLink'),w=$('wazeNearbyLink');
+ if(!g||!w)return;
+ if(currentCoords){const {lat,lon}=currentCoords;g.href=`https://www.google.com/maps/search/masjid+surau/@${lat},${lon},15z`;w.href=`https://waze.com/ul?q=surau&ll=${lat}%2C${lon}&navigate=no`;}
+ else{g.href='https://google.com';w.href='https://waze.com';}
+}
+async function fetchOverpass(url,q,timeoutMs=12000){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({data:q}),signal:controller.signal});
+  if(!response.ok)throw new Error(`OpenStreetMap HTTP ${response.status}`);
+  return await response.json();
+ }finally{clearTimeout(timer);}
+}
 async function loadMasjids(){const status=$('gpsStatus'),host=$('masjidResults');status.textContent='Requesting current GPS location…';host.innerHTML='<p class="sub">Searching OpenStreetMap within 5 km…</p>';
- try{currentCoords=await requestGps();lastGpsRefresh=Date.now();status.textContent=`GPS acquired · accuracy ±${Math.round(currentCoords.accuracy)} m · 5 km radius`;await loadPrayerTimes(currentCoords);
+ try{currentCoords=await requestGps();lastGpsRefresh=Date.now();updateLiveMapLinks();status.textContent=`GPS acquired · accuracy ±${Math.round(currentCoords.accuracy)} m · 5 km radius`;await loadPrayerTimes(currentCoords);
  const {lat,lon}=currentCoords;const q=`[out:json][timeout:25];(node["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});relation["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon}););out center tags;`;
- const response=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({data:q})});if(!response.ok)throw new Error(`OpenStreetMap query failed (${response.status})`);const data=await response.json();
+ let data,primaryError;
+ try{data=await fetchOverpass('https://overpass-api.de/api/interpreter',q);status.textContent+=' · OpenStreetMap primary';}
+ catch(err){primaryError=err;status.textContent+=' · Primary unavailable; retrying Kumi mirror…';try{data=await fetchOverpass('https://overpass.kumi.systems/api/interpreter',q,15000);status.textContent+=' · Kumi mirror';}catch(mirrorErr){throw new Error(`Both OpenStreetMap services failed. Primary: ${primaryError.message}; Kumi mirror: ${mirrorErr.message}`);}}
  const places=(data.elements||[]).map(el=>{const p=el.lat!=null?{lat:el.lat,lon:el.lon}:{lat:el.center?.lat,lon:el.center?.lon};if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return null;const metres=haversine(currentCoords,p);return {...p,metres,tags:el.tags||{},osm:`${el.type}/${el.id}`};}).filter(p=>p&&p.metres<=5000).sort((a,b)=>a.metres-b.metres);
  const unique=[...new Map(places.map(p=>[p.osm,p])).values()];
- if(!unique.length){host.innerHTML='<p class="sub">No mapped Muslim places of worship were found within 5 km. OpenStreetMap coverage may be incomplete.</p>';return;}
- host.innerHTML=unique.map((p,i)=>{const name=p.tags.name||p.tags['name:ms']||p.tags['name:en']||(p.tags.building==='mosque'?'Masjid (unnamed)':'Surau / prayer place (unnamed)'),kind=(p.tags.amenity==='place_of_worship'?'Masjid / Surau':'Place of worship'),g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${kind} · ${safeText(p.tags.operator||p.tags['addr:suburb']||'OpenStreetMap listing')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Navigate (Google Maps)</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
- }catch(err){status.textContent='Location / search error: '+err.message;host.innerHTML='<p class="sub">Unable to retrieve nearby masjids. Check GPS permission and internet access, then refresh.</p>';}}
+ if(!unique.length){host.innerHTML='<p class="sub">No mapped Muslim places of worship were found within 5 km. OpenStreetMap coverage may be incomplete. Use the Google Maps or Waze shortcuts above.</p>';return;}
+ host.innerHTML=unique.map((p,i)=>{const name=p.tags.name||p.tags['name:ms']||p.tags['name:en']||(p.tags.building==='mosque'?'Masjid (unnamed)':'Surau / prayer place (unnamed)'),kind='Masjid / Surau',g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${kind} · ${safeText(p.tags.operator||p.tags['addr:suburb']||'OpenStreetMap listing')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Navigate (Google Maps)</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
+ }catch(err){updateLiveMapLinks();status.textContent='Location / search error: '+err.message;host.innerHTML='<p class="sub">Unable to retrieve nearby masjids. Check GPS permission and internet access, then use the Google Maps or Waze shortcuts above.</p>';}}
+updateLiveMapLinks();
 $('refreshMasjidLocation')?.addEventListener('click',loadMasjids);
 document.querySelector('nav button[data-view="masjidView"]')?.addEventListener('click',()=>{if(!lastGpsRefresh||Date.now()-lastGpsRefresh>5*60*1000)loadMasjids();});
 // Header is populated immediately from today's cache, then refreshed from AlAdhan JAKIM method 17.
@@ -1101,11 +1128,30 @@ $('testAlertSound')?.addEventListener('click',()=>{notify('Delivery HQ · Test A
 if(alertsEnabled){$('alertStatusButton').textContent='Alerts: On';if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 $('earlyZohorAlert')?.addEventListener('change',()=>localStorage.setItem('drph_early_zohor_v8',$('earlyZohorAlert').checked?'true':'false'));
 if(localStorage.getItem('drph_early_zohor_v8')==='false'&&$('earlyZohorAlert'))$('earlyZohorAlert').checked=false;
+$('earlyAsarAlert')?.addEventListener('change',()=>localStorage.setItem('drph_early_asar_v9',$('earlyAsarAlert').checked?'true':'false'));
+if(localStorage.getItem('drph_early_asar_v9')==='false'&&$('earlyAsarAlert'))$('earlyAsarAlert').checked=false;
 function todayMinute(){const d=new Date();return {date:localDate(),minute:d.getHours()*60+d.getMinutes()};}
-function fireOnce(key,title,body){const storageKey='drph_alert_fired_'+key;if(localStorage.getItem(storageKey)===localDate())return;localStorage.setItem(storageKey,localDate());notify(title,body);}
+function fireOnce(key,title,body){const storageKey='drph_alert_fired_'+key;if(localStorage.getItem(storageKey)===localDate())return;localStorage.setItem(storageKey,localDate());if($('alertStatus'))$('alertStatus').textContent=`ALERT: ${title} — ${body}`;notify(title,body);}
 function parsePrayerMinute(value){const m=String(value||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;}
-function checkAlerts(){if(!alertsEnabled)return;const t=todayMinute();if(t.minute===600)fireOnce('rollout','10:00 AM Roll-Out','Reset your Myvi trip meter to 0.0 km before departure.');const z=parsePrayerMinute(prayerTimes?.Dhuhr);if(z!==null){if($('earlyZohorAlert')?.checked&&t.minute===z-10)fireOnce('zohor-early','Zohor in 10 minutes','Prepare to stop for Zohor prayer.');if(t.minute===z)fireOnce('zohor','Zohor Prayer Time','It is Zohor prayer time.');}if($('returnViaHub')?.checked&&t.minute===970)fireOnce('konica-cutoff','4:10 PM Konica Return Cutoff','Begin the return leg via Konica Minolta.');}
+function checkAlerts(){if(!alertsEnabled)return;const t=todayMinute();if(t.minute===600)fireOnce('rollout','10:00 AM Roll-Out','Reset your Myvi trip meter to 0.0 km before departure.');
+ const z=parsePrayerMinute(prayerTimes?.Dhuhr),a=parsePrayerMinute(prayerTimes?.Asr);
+ if(z!==null){if($('earlyZohorAlert')?.checked&&t.minute===z-10)fireOnce('zohor-early','Zohor in 10 minutes','Prepare to stop for Zohor prayer.');if(t.minute===z)fireOnce('zohor','Zohor Prayer Time','It is Zohor prayer time.');}
+ if(a!==null){if($('earlyAsarAlert')?.checked&&t.minute===a-10)fireOnce('asar-early','Asar in 10 minutes','Prepare to stop for Asar prayer.');if(t.minute===a)fireOnce('asar','Asar Prayer Time','It is Asar prayer time.');}
+ if($('returnViaHub')?.checked&&t.minute===970)fireOnce('konica-cutoff','4:10 PM Konica Return Cutoff','Begin the return leg via Konica Minolta.');}
 setInterval(checkAlerts,15000);
+// Build a standards-compliant, single-day iCalendar export. Calendar apps control how imported alarms sound.
+function icsEscape(value){return String(value).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
+function icsUtcStamp(date,time){const [hh,mm]=time.split(':').map(Number);const d=new Date(date+'T00:00:00+08:00');d.setUTCHours(d.getUTCHours()+hh-8,d.getUTCMinutes()+mm,0,0);return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');}
+function icsLocalStamp(date,time){return date.replace(/-/g,'')+'T'+time.replace(':','')+'00';}
+function foldIcsLine(line){const out=[];let part='';for(const ch of line){if(new TextEncoder().encode(part+ch).length>73){out.push(part);part=' '+ch;}else part+=ch;}out.push(part);return out.join('\r\n');}
+function downloadTodaysAlarms(){const date=localDate(),z=fmtTime(prayerTimes?.Dhuhr),a=fmtTime(prayerTimes?.Asr);if(z==='--:--'||a==='--:--'){$('alertStatus').textContent='Cannot create today’s Solat alarms: JAKIM Zohor / Asar times are not available. Refresh GPS or wait for prayer times to load.';return;}
+ const events=[{time:'10:00',title:'10:00 AM Roll-Out',desc:'Reset Myvi Trip meter to 0.0 km'},{time:z,title:'JAKIM Zohor Prayer',desc:'Today’s JAKIM Zohor prayer time'},{time:a,title:'JAKIM Asar Prayer',desc:'Today’s JAKIM Asar prayer time'}];
+ if($('returnViaHub')?.checked)events.push({time:'16:10',title:'4:10 PM Konica Cutoff',desc:'Konica return cutoff — begin return via Konica Minolta'});
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Delivery Route Profit HQ//v9//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','X-LIC-LOCATION:Asia/Kuala_Lumpur','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
+ events.forEach((ev,i)=>{const uid=`drph-v9-${date}-${i}@delivery-route-profit-hq`;lines.push('BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kuala_Lumpur:${icsLocalStamp(date,ev.time)}`,'DURATION:PT1M',`SUMMARY:${icsEscape(ev.title)}`,`DESCRIPTION:${icsEscape(ev.desc)}`,'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0S','END:VALARM','END:VEVENT');});
+ lines.push('END:VCALENDAR');const ics=lines.map(foldIcsLine).join('\r\n')+'\r\n';const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`Delivery-HQ-Alarms-${date}.ics`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('alertStatus').textContent=`Downloaded ${events.length} calendar alarms for ${date}. Import the .ics into your phone calendar and allow calendar notifications.`;}
+$('syncTodaysAlarms')?.addEventListener('click',downloadTodaysAlarms);
 // Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
 const inRange=(n,a,b)=>n>=a&&n<=b;
 function postcodeList(){const feeder=String($('preHub')?.value||'');const fromFeeder=(feeder.match(/\b\d{5}\b/g)||[]).map(Number);const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
@@ -1125,71 +1171,5 @@ if(autoTollActive){$('stackToll')?.addEventListener('change',()=>{});}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
-<script>
-(()=>{
-'use strict';
-const $=id=>document.getElementById(id);
-const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const SHAH_ALAM={lat:3.0738,lon:101.5183};
-const PRAYER_KEY_PREFIX='drph_jakim_prayers_';
-const fmtTime=t=>{if(!t)return '--:--';const m=String(t).match(/(\d{1,2}:\d{2})/);return m?m[1]:'--:--'};
-let currentCoords=null,prayerTimes=null,alertsEnabled=localStorage.getItem('drph_sound_alerts_v8')==='true',lastGpsRefresh=0;
-function showPrayerStrip(data,source){const strip=$('prayerStrip');if(!strip)return;strip.textContent=`JAKIM Selangor · Zohor ${fmtTime(data?.Dhuhr)} · Asar ${fmtTime(data?.Asr)} · Maghrib ${fmtTime(data?.Maghrib)}${source==='offline'?' · Offline':''}`;}
-async function loadPrayerTimes(coords=SHAH_ALAM){
- const date=localDate(),key=PRAYER_KEY_PREFIX+date;let cached=null;
- try{cached=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
- if(cached?.times){prayerTimes=cached.times;showPrayerStrip(cached.times,'cache');}
- const [y,m,d]=date.split('-');const datePath=`${d}-${m}-${y}`;
- const url=`https://api.aladhan.com/v1/timings/${datePath}?latitude=${encodeURIComponent(coords.lat)}&longitude=${encodeURIComponent(coords.lon)}&method=17&school=0`;
- try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(`Aladhan HTTP ${response.status}`);const json=await response.json();if(json.code!==200||!json.data?.timings)throw new Error('Prayer-time response unavailable');prayerTimes=json.data.timings;localStorage.setItem(key,JSON.stringify({date,method:17,authority:'JAKIM',coords,times:prayerTimes,updatedAt:new Date().toISOString()}));showPrayerStrip(prayerTimes,'live');$('alertStatus').textContent='JAKIM prayer times loaded for today.';}
- catch(err){if(cached?.times){prayerTimes=cached.times;showPrayerStrip(cached.times,'offline');}else{showPrayerStrip(null,'offline');$('alertStatus').textContent='Prayer-time service unavailable and no cached times exist yet.';}}
-}
-function haversine(a,b){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(b.lat-a.lat),dLon=toRad(b.lon-a.lon),x=Math.sin(dLat/2)**2+Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
-function distanceLabel(m){return m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1)} km`;}
-function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function requestGps(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('This browser does not support GPS location.'));return;}navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(new Error(e.message||'GPS permission denied')),{enableHighAccuracy:true,timeout:10000});});}
-async function loadMasjids(){const status=$('gpsStatus'),host=$('masjidResults');status.textContent='Requesting current GPS location…';host.innerHTML='<p class="sub">Searching OpenStreetMap within 5 km…</p>';
- try{currentCoords=await requestGps();lastGpsRefresh=Date.now();status.textContent=`GPS acquired · accuracy ±${Math.round(currentCoords.accuracy)} m · 5 km radius`;await loadPrayerTimes(currentCoords);
- const {lat,lon}=currentCoords;const q=`[out:json][timeout:25];(node["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});relation["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon}););out center tags;`;
- const response=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({data:q})});if(!response.ok)throw new Error(`OpenStreetMap query failed (${response.status})`);const data=await response.json();
- const places=(data.elements||[]).map(el=>{const p=el.lat!=null?{lat:el.lat,lon:el.lon}:{lat:el.center?.lat,lon:el.center?.lon};if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return null;const metres=haversine(currentCoords,p);return {...p,metres,tags:el.tags||{},osm:`${el.type}/${el.id}`};}).filter(p=>p&&p.metres<=5000).sort((a,b)=>a.metres-b.metres);
- const unique=[...new Map(places.map(p=>[p.osm,p])).values()];
- if(!unique.length){host.innerHTML='<p class="sub">No mapped Muslim places of worship were found within 5 km. OpenStreetMap coverage may be incomplete.</p>';return;}
- host.innerHTML=unique.map((p,i)=>{const name=p.tags.name||p.tags['name:ms']||p.tags['name:en']||(p.tags.building==='mosque'?'Masjid (unnamed)':'Surau / prayer place (unnamed)'),kind=(p.tags.amenity==='place_of_worship'?'Masjid / Surau':'Place of worship'),g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${kind} · ${safeText(p.tags.operator||p.tags['addr:suburb']||'OpenStreetMap listing')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Navigate (Google Maps)</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
- }catch(err){status.textContent='Location / search error: '+err.message;host.innerHTML='<p class="sub">Unable to retrieve nearby masjids. Check GPS permission and internet access, then refresh.</p>';}}
-$('refreshMasjidLocation')?.addEventListener('click',loadMasjids);
-document.querySelector('nav button[data-view="masjidView"]')?.addEventListener('click',()=>{if(!lastGpsRefresh||Date.now()-lastGpsRefresh>5*60*1000)loadMasjids();});
-// Header is populated immediately from today's cache, then refreshed from AlAdhan JAKIM method 17.
-loadPrayerTimes(SHAH_ALAM);
-// Audio and notification helpers.
-function chime(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),now=ctx.currentTime;[880,1174.66,1396.91].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+i*.16);g.gain.exponentialRampToValueAtTime(.13,now+i*.16+.025);g.gain.exponentialRampToValueAtTime(.0001,now+i*.16+.28);o.connect(g);g.connect(ctx.destination);o.start(now+i*.16);o.stop(now+i*.16+.3);});setTimeout(()=>ctx.close(),1200);}catch(e){}}
-async function notify(title,body){chime();try{let reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',silent:false,vibrate:[200,100,200],tag:'drph-'+title.replace(/\W/g,'-')});return;}}catch(e){}if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,silent:false});}catch(e){}}}
-async function enableAlerts(){try{if(!('Notification'in window))throw new Error('Notifications are not supported in this browser.');const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');if('serviceWorker'in navigator){await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;}alertsEnabled=true;localStorage.setItem('drph_sound_alerts_v8','true');$('alertStatusButton').textContent='Alerts: On';$('alertStatus').textContent='Sound alerts enabled. Keep the PWA open for scheduled alerts.';}catch(e){$('alertStatus').textContent='Could not enable alerts: '+e.message;}}
-$('enableSoundAlerts')?.addEventListener('click',enableAlerts);
-$('testAlertSound')?.addEventListener('click',()=>{notify('Delivery HQ · Test Alert','Sound and notification test.');$('alertStatus').textContent='Test alert sent. If silent, check device volume and notification settings.';});
-if(alertsEnabled){$('alertStatusButton').textContent='Alerts: On';if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}
-$('earlyZohorAlert')?.addEventListener('change',()=>localStorage.setItem('drph_early_zohor_v8',$('earlyZohorAlert').checked?'true':'false'));
-if(localStorage.getItem('drph_early_zohor_v8')==='false'&&$('earlyZohorAlert'))$('earlyZohorAlert').checked=false;
-function todayMinute(){const d=new Date();return {date:localDate(),minute:d.getHours()*60+d.getMinutes()};}
-function fireOnce(key,title,body){const storageKey='drph_alert_fired_'+key;if(localStorage.getItem(storageKey)===localDate())return;localStorage.setItem(storageKey,localDate());notify(title,body);}
-function parsePrayerMinute(value){const m=String(value||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;}
-function checkAlerts(){if(!alertsEnabled)return;const t=todayMinute();if(t.minute===600)fireOnce('rollout','10:00 AM Roll-Out','Reset your Myvi trip meter to 0.0 km before departure.');const z=parsePrayerMinute(prayerTimes?.Dhuhr);if(z!==null){if($('earlyZohorAlert')?.checked&&t.minute===z-10)fireOnce('zohor-early','Zohor in 10 minutes','Prepare to stop for Zohor prayer.');if(t.minute===z)fireOnce('zohor','Zohor Prayer Time','It is Zohor prayer time.');}if($('returnViaHub')?.checked&&t.minute===970)fireOnce('konica-cutoff','4:10 PM Konica Return Cutoff','Begin the return leg via Konica Minolta.');}
-setInterval(checkAlerts,15000);
-// Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
-const inRange=(n,a,b)=>n>=a&&n<=b;
-function postcodeList(){const feeder=String($('preHub')?.value||'');const fromFeeder=(feeder.match(/\b\d{5}\b/g)||[]).map(Number);const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
-function corridorFor(n){if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};return {name:'Local Outer Ring',amount:0};}
-let autoTollActive=false;
-function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const helper=$('helper')?.checked,returnVia=$('returnViaHub')?.checked;const allowance=helper?6.50:(returnVia?2.30:0);const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false; if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||0;if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v8','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper / home-base allowance: RM${allowance.toFixed(2)}${helper?' (helper selected)':returnVia?' (2-way return selected)':' (not applied)'}<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
-$('suggestTolls')?.addEventListener('click',estimateDoorToDoorToll);
-$('tollBufferEnabled')?.addEventListener('change',()=>{if(autoTollActive)estimateDoorToDoorToll();else $('buffer').value=$('tollBufferEnabled').checked?'10':'0';});
-['preHub','helper','returnViaHub'].forEach(id=>$(id)?.addEventListener('change',()=>{if(autoTollActive)estimateDoorToDoorToll();}));
-document.getElementById('stops')?.addEventListener('change',e=>{if(e.target.classList.contains('stop-postcode')&&autoTollActive)estimateDoorToDoorToll();});
-// Restore active auto-estimate mode without clearing or replacing any user's stored data.
-autoTollActive=localStorage.getItem('drph_auto_toll_active_v8')==='true';
-if(autoTollActive){$('stackToll')?.addEventListener('change',()=>{});}
-// Service worker is cache-only; no localStorage keys are removed by this version.
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-})();
-</script>
+
 </body></html>
