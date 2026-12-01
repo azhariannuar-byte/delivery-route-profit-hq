@@ -1,4 +1,11 @@
-Delivery Route & Profit HQ v3
-Upload all seven files to the GitHub Pages repository root.
-No localStorage.clear() is used. The service worker only manages cached app files and never accesses localStorage. Saved route records, stacking plans, jobs and form drafts persist until manually deleted with confirmation. Import Backup replaces local tracker data by design; make a backup first.
-Tabs: Route & Stacking; Toll & Route; Daily Jobs; Monthly Report. Vehicle & Rates is nested under Monthly Report.
+Delivery Route & Profit HQ v4
+
+Upload all seven files to the root of your GitHub Pages repository.
+
+Tabs: Route & Stacking; Toll & Route; Daily Jobs; Monthly Report. Vehicle & Rates is embedded in Monthly Report.
+
+The Profit Tracker v13 stacking screen and Route Optimizer v18 planner are retained as separate isolated scripts.
+
+The service worker only caches application files. It never reads or clears localStorage. No localStorage.clear() call exists. Stacking plans, job records, route records and typed form drafts are persistent until the user manually deletes them. Import Backup is an explicit replacement operation and requires confirmation.
+
+Backup your data before importing or replacing app files.

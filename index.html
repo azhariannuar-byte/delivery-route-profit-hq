@@ -31,15 +31,21 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 .small{font-size:11px;color:var(--muted)}.tabsnote{font-size:12px;color:var(--muted);line-height:1.5}
 @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}.metric .v{font-size:18px}}
 
-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:7px 5px!important}nav button{min-width:0!important;padding:9px 2px!important;font-size:11.5px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important}.small,.tabsnote,.muted,.sub,.stop-meta{color:#334155!important;opacity:1!important}#routePlanner .sub,#routePlanner .small,#routePlanner p,#routePlanner li,#routePlanner summary{color:#334155!important;opacity:1!important}#routePlanner label{color:#1e293b!important}@media(max-width:380px){nav button{font-size:10.5px!important}}
+/* v4 mobile navigation and contrast corrections */
+nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:8px 8px 4px!important;max-width:100%!important;overflow:visible!important}
+nav button{min-width:0!important;width:100%!important;padding:9px 2px!important;font-size:11.5px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important}
+.small,.muted,.sub,.tabsnote,.stop-meta,.field small,.hint,.help,.caption{color:#334155!important;opacity:1!important}
+#tollPlannerView p,#tollPlannerView .sub,#tollPlannerView .small,#tollPlannerView li,#tollPlannerView summary,#tollPlannerView .stop-meta{color:#334155!important;opacity:1!important}
+#tollPlannerView label{color:#1e293b!important}
+@media(max-width:380px){nav{gap:3px!important;padding-left:5px!important;padding-right:5px!important}nav button{font-size:10.5px!important;padding:8px 1px!important}}
 </style></head>
 <body>
-<header><div class="wrap brand"><div class="logo">📊</div><div><h1>Delivery Route &amp; Profit HQ</h1><div class="sub">Route planning, toll budgeting and delivery profitability.</div></div></div></header>
+<header><div class="wrap brand"><div class="logo">📊</div><div><h1>Delivery Route &amp; Profit HQ</h1><div class="sub">Route stacking, toll planning, daily jobs and monthly profitability.</div></div></div></header>
 <nav>
-<button class="active" data-view="stack">Route &amp; Stacking</button><button data-view="routePlanner">Toll &amp; Route</button><button data-view="log">Daily Jobs</button><button data-view="reports">Monthly Report</button>
+<button class="active" data-view="stack">Route &amp; Stacking</button><button data-view="tollPlannerView">Toll &amp; Route</button><button data-view="log">Daily Jobs</button><button data-view="reports">Monthly Report</button>
 </nav>
 <main>
-<section id="routePlanner" class="view" hidden>
+<section id="tollPlannerView" class="view" hidden>
 <section class="card">
 <h2>Delivery date</h2>
 <label for="routeDate">Planned delivery date</label><input id="routeDate" type="date">
@@ -257,6 +263,9 @@ nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!importa
 
 </main>
 <script>
+document.addEventListener("DOMContentLoaded",function(){
+try{(function(){
+
 const $=id=>document.getElementById(id), KEY='deliveryProfitTrackerV1';
 const DEFAULT_FUEL_PRICE=1.99, DEFAULT_WEAR_RATE=0.10;
 const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:0};
@@ -289,7 +298,7 @@ $('platform').addEventListener('change',()=>{$('commission').value=$('platform')
 function saveJob(kind){const j=calculate();if(!j.payout||!j.km){$('calcStatus').textContent='Enter a payout and round-trip distance first.';return}j.kind=kind;const s=settings();s.jobs=s.jobs||[];s.jobs.unshift(j);localStorage.setItem(KEY,JSON.stringify(s));$('calcStatus').textContent=(kind==='Actual'?'Actual result':'Estimate')+' saved on this device. For actual results, replace estimates with the final measured km and costs before saving.';renderJobs();renderReports()}
 $('saveJob').addEventListener('click',()=>saveJob('Estimate'));
 $('saveActual').addEventListener('click',()=>saveJob('Actual'));
-$('resetCalc').addEventListener('click',()=>{if(!confirm('Clear the current calculator form? Saved records and plans will remain.'))return;['payout','outKm','returnKm'].forEach(id=>$(id).value='');$('fuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('wearRate').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;['toll','parking','stops'].forEach(id=>$(id).value='0');$('platform').value='uParcel';$('commission').value=settings().vehicle?.commission??20;$('traffic').value='smooth';$('stopAllowance').value='0';calculate()});
+$('resetCalc').addEventListener('click',()=>{['payout','outKm','returnKm'].forEach(id=>$(id).value='');$('fuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('wearRate').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;['toll','parking','stops'].forEach(id=>$(id).value='0');$('platform').value='uParcel';$('commission').value=settings().vehicle?.commission??20;$('traffic').value='smooth';$('stopAllowance').value='0';calculate()});
 $('saveSettings').addEventListener('click',()=>{persistSettings();$('calcStatus').textContent='Vehicle settings saved.';$('fuelPrice').value=num('defaultFuel');$('wearRate').value=num('defaultWear');$('stackFuelPrice').value=num('defaultFuel');$('stackWear').value=num('defaultWear');calculate();calculateStack()});
 ['defaultWear','defaultFuel'].forEach(id=>$(id).addEventListener('input',syncRateFields));
 function loadSettings(){const v=settings().vehicle||{};if(v.smooth)$('smoothRate').value=v.smooth;if(v.heavy)$('heavyRate').value=v.heavy;if(v.floor!=null)$('hardFloor').value=(Number(v.floor)===1?0.63:v.floor);if(v.target!=null)$('targetRate').value=v.target;if(v.commission!=null)$('defaultCommission').value=v.commission;const savedWear=(v.wear===0.25?DEFAULT_WEAR_RATE:(v.wear??DEFAULT_WEAR_RATE));const savedFuel=v.fuel??DEFAULT_FUEL_PRICE;$('defaultWear').value=savedWear;$('defaultFuel').value=savedFuel;$('fuelPrice').value=savedFuel;$('wearRate').value=savedWear;$('commission').value=v.commission??20;const s=settings();s.vehicle={...(s.vehicle||{}),wear:savedWear,fuel:savedFuel};localStorage.setItem(KEY,JSON.stringify(s));$('stackFuelPrice').value=savedFuel;$('stackWear').value=savedWear;syncRateFields()}
@@ -365,7 +374,6 @@ function reportSummary(records){
   fuelCost:records.reduce((a,r)=>a+(r.fuelCost||0),0),
   wearCost:records.reduce((a,r)=>a+(r.wearCost||0),0),
   tollCost:records.reduce((a,r)=>a+(r.tollCost||0),0),
-  otherCost:records.reduce((a,r)=>a+(r.other||0),0),
   net:records.reduce((a,r)=>a+r.profit,0),
   km:records.reduce((a,r)=>a+r.km,0)
  };
@@ -379,7 +387,6 @@ function summaryRows(s){
   ['Fuel MTD',money(s.fuelCost||0)],
   ['Wear & Tear MTD',money(s.wearCost||0)],
   ['Tolls MTD',money(s.tollCost||0)],
-  ['Parking / Other MTD',money(s.otherCost||0)],
   ['Net profit',money(s.net)],
   ['Total distance',s.km.toFixed(1)+' km'],
   ['Average net profit / km',money(s.km?s.net/s.km:0)]
@@ -565,7 +572,7 @@ function importTrackerBackup(statusId){
   if(!confirm('Import this backup? It will replace the saved jobs, stacking plans and vehicle settings on this device.'))return;
   localStorage.setItem(KEY,JSON.stringify(data.settings));
   if(typeof data.activeDraft==='string')localStorage.setItem(ACTIVE_DRAFT_KEY,data.activeDraft);
-  /* Preserve the existing active draft if imported backup has none. */
+  /* Preserve current active draft when imported backup has none. */
   $(statusId).textContent='Backup imported. Reloading tracker…';
   location.reload();
  }catch(e){$(statusId).textContent='Import failed: '+e.message;}
@@ -574,9 +581,12 @@ function importTrackerBackup(statusId){
 [['importBackupReport','backupStatusReport'],['importBackupSettings','backupStatusSettings']].forEach(([id,status])=>$(id).addEventListener('click',()=>importTrackerBackup(status)));
 
 loadSettings();$('stackDate').value=localDateInputValue();$('historyMonth').value=localDateInputValue().slice(0,7);$('reportMonth').value=localDateInputValue().slice(0,7);$('historyMonth').addEventListener('change',renderJobs);$('reportMonth').addEventListener('change',renderReports);calculate();renderJobs();renderReports();addStackJob();addStackJob();$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;restoreActiveDraft();updateActualFuelHint();renderStackHistory();calculate();calculateStack();saveActiveDraft();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 
+})();}catch(e){console.error("Profit Tracker initialisation failed",e);}
+try{(function(){
+
+const $r=id=>document.getElementById(id);
 const tollData=[
 ["LDP","Penchala",2.10],["LDP","Petaling Jaya Selatan",2.10],["LDP","Puchong Barat",2.10],["LDP","Puchong Selatan",2.10],
 ["SPRINT","Damansara",2.00],["SPRINT","Pantai",2.50],["SPRINT","Bukit Kiara",3.00],
@@ -592,9 +602,9 @@ function addStop(address="",postcode=""){
  stopCount++;const wrap=document.createElement('div');wrap.className='stop';
  const safe=x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  wrap.innerHTML=`<input class="stop-address" aria-label="Delivery stop ${stopCount} company or address" placeholder="Company / street address" value="${safe(address)}"><input class="stop-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Delivery stop ${stopCount} postcode" placeholder="Postcode" value="${safe(postcode)}"><button type="button" class="stop-remove" aria-label="Remove stop">×</button><div class="stop-meta"><input type="checkbox" class="two-way-return" id="returnStop${stopCount}"><label for="returnStop${stopCount}">2-way return via Konica Minolta after deliveries</label></div>`;
- wrap.querySelector('.stop-remove').onclick=()=>wrap.remove();wrap.querySelector('.stop-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});$('stops').append(wrap)
+ wrap.querySelector('.stop-remove').onclick=()=>wrap.remove();wrap.querySelector('.stop-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});$r('stops').append(wrap)
 }
-function stopRows(){return [...$('stops').querySelectorAll('.stop')].map(w=>({address:w.querySelector('.stop-address').value.trim(),postcode:w.querySelector('.stop-postcode').value.trim(),returnViaHub:w.querySelector('.two-way-return').checked})).filter(x=>x.address||x.postcode)}
+function stopRows(){return [...$r('stops').querySelectorAll('.stop')].map(w=>({address:w.querySelector('.stop-address').value.trim(),postcode:w.querySelector('.stop-postcode').value.trim(),returnViaHub:w.querySelector('.two-way-return').checked})).filter(x=>x.address||x.postcode)}
 function stopNavigationValue(stop){
  const address=(stop.address||'').trim();
  const postcode=(stop.postcode||'').replace(/\D/g,'').slice(0,5);
@@ -605,19 +615,19 @@ function stopNavigationValue(stop){
 function stops(){return stopRows().map(stopNavigationValue)}
 addStop();addStop();
 // Always start with the optional manual toll plaza list collapsed.
-$('manualTollDetails').open=false;
+$r('manualTollDetails').open=false;
 
 function renderTolls(corridors=null){
  if(corridors!==null) suggestedCorridors=corridors;
  const q=tollSearchText.trim().toLowerCase();
  const visible=tollData.map((t,i)=>({t,i})).filter(x=>(activeTollFilter==='ALL'||x.t[0]===activeTollFilter) && (!suggestedCorridors||suggestedCorridors.includes(x.t[0])) && (!q||x.t[0].toLowerCase().includes(q)||x.t[1].toLowerCase().includes(q)));
- $('tolls').innerHTML=visible.map(({t,i})=>`<div class="tollrow"><div><strong>${t[0]}</strong><small>${t[1]} · RM${t[2].toFixed(2)} / pass</small></div><input type="checkbox" aria-label="Select ${t[0]} ${t[1]}" data-i="${i}" class="tick"><input type="number" min="0" step="1" value="0" data-q="${i}" aria-label="Number of ${t[1]} passes"></div>`).join('');
- $('tolls').querySelectorAll('input').forEach(x=>x.addEventListener('input',calc));
- if(!visible.length)$('tollHint').textContent='No toll plazas match this filter. Try another highway or search term.';
- else $('tollHint').textContent='Showing '+visible.length+' toll plaza options. Selected pass counts are shown; verify against your navigation route.';
+ $r('tolls').innerHTML=visible.map(({t,i})=>`<div class="tollrow"><div><strong>${t[0]}</strong><small>${t[1]} · RM${t[2].toFixed(2)} / pass</small></div><input type="checkbox" aria-label="Select ${t[0]} ${t[1]}" data-i="${i}" class="tick"><input type="number" min="0" step="1" value="0" data-q="${i}" aria-label="Number of ${t[1]} passes"></div>`).join('');
+ $r('tolls').querySelectorAll('input').forEach(x=>x.addEventListener('input',calc));
+ if(!visible.length)$r('tollHint').textContent='No toll plazas match this filter. Try another highway or search term.';
+ else $r('tollHint').textContent='Showing '+visible.length+' toll plaza options. Selected pass counts are shown; verify against your navigation route.';
  calc();
 }
-function calc(){let known=0;$('tolls').querySelectorAll('.tick:checked').forEach(x=>{let i=+x.dataset.i;let q=+$('tolls').querySelector(`[data-q="${i}"]`).value||0;known+=tollData[i][2]*q});let manual=Math.max(0,+$('manual').value||0),buffer=Math.max(0,+$('buffer').value||0)/100;let total=(known+manual)*(1+buffer);$('knownTotal').textContent='RM'+known.toFixed(2);$('manualTotal').textContent='RM'+manual.toFixed(2);$('grandTotal').textContent='RM'+total.toFixed(2);return {known,manual,total}}
+function calc(){let known=0;$r('tolls').querySelectorAll('.tick:checked').forEach(x=>{let i=+x.dataset.i;let q=+$r('tolls').querySelector(`[data-q="${i}"]`).value||0;known+=tollData[i][2]*q});let manual=Math.max(0,+$r('manual').value||0),buffer=Math.max(0,+$r('buffer').value||0)/100;let total=(known+manual)*(1+buffer);$r('knownTotal').textContent='RM'+known.toFixed(2);$r('manualTotal').textContent='RM'+manual.toFixed(2);$r('grandTotal').textContent='RM'+total.toFixed(2);return {known,manual,total}}
 function normalizeMapPlace(value){
  const place=(value||'').trim();
  if(!place)return '';
@@ -626,7 +636,7 @@ function normalizeMapPlace(value){
  return `${place}, Selangor, Malaysia`;
 }
 function routePoints(){
- const home=$('home').value.trim(), helperOn=$('helper').checked, helper=$('helperAddr').value.trim(), feeder=normalizeMapPlace($('preHub').value), hub=normalizeMapPlace($('hub').value), rows=stopRows(), deliveries=rows.map(stopNavigationValue);
+ const home=$r('home').value.trim(), helperOn=$r('helper').checked, helper=$r('helperAddr').value.trim(), feeder=normalizeMapPlace($r('preHub').value), hub=normalizeMapPlace($r('hub').value), rows=stopRows(), deliveries=rows.map(stopNavigationValue);
  const p=[home];
  if(helperOn&&helper)p.push(helper);
  if(feeder)p.push(feeder);
@@ -639,25 +649,25 @@ function routePoints(){
 }
 function mapsUrl(avoidTolls=false){const p=routePoints();const origin=encodeURIComponent(p[0]||'Subang Bestari, Shah Alam, Selangor, Malaysia'),dest=encodeURIComponent(p[p.length-1]||origin),way=p.slice(1,-1).map(encodeURIComponent).join('%7C');return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${way?'&waypoints='+way:''}&travelmode=driving${avoidTolls?'&avoid=tolls':''}`}
 
-$('add').onclick=()=>addStop();$('tolls').addEventListener('input',calc);$('manual').addEventListener('input',calc);$('buffer').addEventListener('input',calc);
-$('maps').onclick=()=>window.open(mapsUrl(false),'_blank','noopener');$('mapsNoTolls').onclick=()=>window.open(mapsUrl(true),'_blank','noopener');
-$('waze').onclick=()=>{const p=routePoints();const firstLegDestination=p[1]||p[0];window.open('https://www.waze.com/ul?navigate=yes&q='+encodeURIComponent(firstLegDestination),'_blank','noopener')};
-$('copy').onclick=async()=>{let c=calc(),km=+$('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$('status').textContent=txt}};
-$('copyRoute').onclick=async()=>{let txt=routePoints().map((p,i)=>`${i+1}. ${p}`).join('\n');try{await navigator.clipboard.writeText(txt);$('status').textContent='Stop sequence copied.'}catch(e){$('status').textContent=txt}};
+$r('add').onclick=()=>addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
+$r('maps').onclick=()=>window.open(mapsUrl(false),'_blank','noopener');$r('mapsNoTolls').onclick=()=>window.open(mapsUrl(true),'_blank','noopener');
+$r('waze').onclick=()=>{const p=routePoints();const firstLegDestination=p[1]||p[0];window.open('https://www.waze.com/ul?navigate=yes&q='+encodeURIComponent(firstLegDestination),'_blank','noopener')};
+$r('copy').onclick=async()=>{let c=calc(),km=+$r('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$r('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$r('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$r('status').textContent=txt}};
+$r('copyRoute').onclick=async()=>{let txt=routePoints().map((p,i)=>`${i+1}. ${p}`).join('\n');try{await navigator.clipboard.writeText(txt);$r('status').textContent='Stop sequence copied.'}catch(e){$r('status').textContent=txt}};
 
 
 function resetAllTolls(){
- suggestedCorridors=null; activeTollFilter='ALL'; tollSearchText=''; $('tollSearch').value='';
+ suggestedCorridors=null; activeTollFilter='ALL'; tollSearchText=''; $r('tollSearch').value='';
  document.querySelectorAll('.toll-filter').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='ALL')));
  renderTolls();
- $('tolls').querySelectorAll('.tick').forEach(cb=>{cb.checked=false;});
- $('tolls').querySelectorAll('input[data-q]').forEach(q=>{q.value='0';});
+ $r('tolls').querySelectorAll('.tick').forEach(cb=>{cb.checked=false;});
+ $r('tolls').querySelectorAll('input[data-q]').forEach(q=>{q.value='0';});
  calc();
 }
 function detectZoneProfile(){
  // Only these fields are corridor evidence. Home Base and Helper Location are deliberately excluded.
  const rows=stopRows();
- const postcodeEvidence=[$('preHub').value.trim(),$('hub').value.trim(),...rows.map(x=>x.postcode)].filter(Boolean);
+ const postcodeEvidence=[$r('preHub').value.trim(),$r('hub').value.trim(),...rows.map(x=>x.postcode)].filter(Boolean);
  const postal=(postcodeEvidence.join(' ').match(/\b\d{5}\b/g)||[]).map(Number);
  const text=''; // Corridor classification is postcode-only; address keywords are deliberately ignored.
  const inRange=(n,a,b)=>n>=a&&n<=b;
@@ -694,25 +704,25 @@ function detectZoneProfile(){
 function suggestCorridors(){
  // Clear every selection, quantity and manual allowance before applying the detected profile.
  resetAllTolls();
- $('manual').value='0';
- const profile=detectZoneProfile(),out=$('suggestionResult');
+ $r('manual').value='0';
+ const profile=detectZoneProfile(),out=$r('suggestionResult');
  if(!profile){calc();out.textContent='No supported corridor matched the Pre-Hub Feeder, Main Collection Hub or Delivery Stops. All plazas remain unchecked, pass counts are 0 and manual allowance is RM0.00.';return;}
  const allPlazas=tollData.map((t,i)=>({t,i}));
  const selected=[];
  profile.plazas.forEach(([highway,plaza,passes])=>{
    const match=allPlazas.find(x=>x.t[0]===highway&&x.t[1]===plaza);
    if(!match)return;
-   const cb=$('tolls').querySelector(`.tick[data-i="${match.i}"]`);
-   const qty=$('tolls').querySelector(`[data-q="${match.i}"]`);
+   const cb=$r('tolls').querySelector(`.tick[data-i="${match.i}"]`);
+   const qty=$r('tolls').querySelector(`[data-q="${match.i}"]`);
    if(cb&&qty){cb.checked=true;qty.value=String(passes);selected.push(`${highway} ${plaza} ×${passes}`);}
  });
- $('manual').value=String(profile.manual||0);
+ $r('manual').value=String(profile.manual||0);
  calc();
  out.innerHTML=`<strong>Detected zone: ${profile.name}</strong><br>${profile.note}<br>Profile toll total: RM${profile.total.toFixed(2)} before 10% contingency. Selected: ${selected.length?selected.join('; '):'0 plazas'}. Postcode scan: Pre-Hub Feeder + Main Collection Hub + 5-digit postcodes from Pre-Hub Feeder, Main Collection Hub and Delivery Stop postcode boxes only; Home Base and Helper excluded.`;
 }
-$('suggestTolls').onclick=suggestCorridors;
-$('tollSearch').addEventListener('input',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
-$('tollSearch').addEventListener('search',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
+$r('suggestTolls').onclick=suggestCorridors;
+$r('tollSearch').addEventListener('input',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
+$r('tollSearch').addEventListener('search',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
 document.querySelectorAll('.toll-filter').forEach(btn=>btn.addEventListener('click',()=>{
  activeTollFilter=btn.dataset.filter;suggestedCorridors=null;
  document.querySelectorAll('.toll-filter').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
@@ -737,10 +747,10 @@ function setRouteRecords(records){
   const check=JSON.parse(localStorage.getItem(ROUTE_RECORDS_KEY)||'null');
   if(!Array.isArray(check)||check.length!==records.length)throw new Error('Storage verification failed');
 }
-function routeRecordDate(){return $('routeDate').value||new Date().toISOString().slice(0,10);}
+function routeRecordDate(){return $r('routeDate').value||new Date().toISOString().slice(0,10);}
 function currentRouteRecord(){
-  const km=Number($('km').value);
-  const toll=Number($('grandTotal').textContent.replace(/[^0-9.]/g,''))||0;
+  const km=Number($r('km').value);
+  const toll=Number($r('grandTotal').textContent.replace(/[^0-9.]/g,''))||0;
   return {date:routeRecordDate(),estimatedKm:km,estimatedToll:toll,savedAt:new Date().toISOString()};
 }
 
@@ -750,7 +760,7 @@ let selectedRecordId=null;
 
 function renderSavedRecords(){
  const records=getRouteRecords().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- const host=$('savedRecords');
+ const host=$r('savedRecords');
  if(!records.length){host.textContent='No saved routes yet.';return;}
  host.innerHTML=records.map(r=>`<div class="saved-route-card" style="padding:10px 0;border-bottom:1px solid var(--line)">
  <button type="button" class="secondary saved-route" data-record-id="${escapeHtml(r.id)}" style="display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--line);background:${r.id===selectedRecordId?'var(--pale)':'white'}">
@@ -769,23 +779,23 @@ function renderSavedRecords(){
   const id=btn.dataset.recordId,records=getRouteRecords(),r=records.find(x=>x.id===id);
   if(!r||!confirm(`Delete the saved route estimate for ${r.date||'this date'}? This cannot be undone.`))return;
   setRouteRecords(records.filter(x=>x.id!==id));
-  if(selectedRecordId===id){selectedRecordId=null;quickTollTaps=[];$('runningToll').textContent='RM0.00';$('actualToll').value='0.00';}
-  $('recordStatus').textContent='Saved route record deleted.';renderSavedRecords();
+  if(selectedRecordId===id){selectedRecordId=null;quickTollTaps=[];localStorage.removeItem(QUICK_TOLL_KEY);$r('runningToll').textContent='RM0.00';$r('actualToll').value='0.00';}
+  $r('recordStatus').textContent='Saved route record deleted.';renderSavedRecords();
  }));
 }
 function loadSavedEstimate(id){
  const records=getRouteRecords(),record=records.find(r=>r.id===id);
- if(!record){$('recordStatus').textContent='That saved estimate could not be found. Refresh the history list.';return;}
+ if(!record){$r('recordStatus').textContent='That saved estimate could not be found. Refresh the history list.';return;}
  selectedRecordId=id;
- $('routeDate').value=record.date||'';
- $('km').value=record.estimatedKm??'';
- $('actualKm').value=record.actualKm??'';
- $('actualToll').value=record.actualToll!=null?Number(record.actualToll).toFixed(2):Number(record.actualTollDraft||0).toFixed(2);
+ $r('routeDate').value=record.date||'';
+ $r('km').value=record.estimatedKm??'';
+ $r('actualKm').value=record.actualKm??'';
+ $r('actualToll').value=record.actualToll!=null?Number(record.actualToll).toFixed(2):Number(record.actualTollDraft||0).toFixed(2);
  quickTollTaps=Array.isArray(record.tollTaps)?record.tollTaps.slice():[];
  persistQuickTolls();
- $('recordStatus').textContent=`Loaded ${record.date} estimate. Add toll taps, enter final trip-meter km, then tap Save actual results.`;
+ $r('recordStatus').textContent=`Loaded ${record.date} estimate. Add toll taps, enter final trip-meter km, then tap Save actual results.`;
  renderSavedRecords();
- $('actualKm').scrollIntoView({behavior:'smooth',block:'center'});
+ $r('actualKm').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 const QUICK_TOLL_KEY='smartRouteOptimizerQuickTollV1';
@@ -794,7 +804,7 @@ let quickTollTaps=readQuickTolls();
 function quickTollTotal(){return quickTollTaps.reduce((sum,t)=>sum+Number(t.amount||0),0);}
 function persistQuickTolls(){
  localStorage.setItem(QUICK_TOLL_KEY,JSON.stringify(quickTollTaps));
- const total=quickTollTotal();$('runningToll').textContent='RM'+total.toFixed(2);$('actualToll').value=total.toFixed(2);
+ const total=quickTollTotal();$r('runningToll').textContent='RM'+total.toFixed(2);$r('actualToll').value=total.toFixed(2);
  if(selectedRecordId){
   const records=getRouteRecords(),idx=records.findIndex(r=>r.id===selectedRecordId);
   if(idx>=0){records[idx].tollTaps=quickTollTaps.slice();records[idx].actualTollDraft=Number(total.toFixed(2));setRouteRecords(records);}
@@ -803,73 +813,77 @@ function persistQuickTolls(){
 function addQuickToll(amount,label){
  if(!Number.isFinite(amount)||amount<=0)return;
  quickTollTaps.push({amount:Number(amount.toFixed(2)),label,at:new Date().toISOString()});persistQuickTolls();
- $('recordStatus').textContent=`Added ${label}: RM${amount.toFixed(2)}. Running toll total: RM${quickTollTotal().toFixed(2)}.`;
+ $r('recordStatus').textContent=`Added ${label}: RM${amount.toFixed(2)}. Running toll total: RM${quickTollTotal().toFixed(2)}.`;
 }
 document.querySelectorAll('.quick-toll').forEach(btn=>btn.addEventListener('click',()=>addQuickToll(Number(btn.dataset.amount),btn.textContent.replace(/^\+/,'').trim())));
-$('addCustomToll').addEventListener('click',()=>{
- const amount=Number($('customToll').value);
- if(!Number.isFinite(amount)||amount<=0){$('recordStatus').textContent='Enter a custom toll amount greater than RM0.00.';return;}
- addQuickToll(amount,'Custom toll');$('customToll').value='';
+$r('addCustomToll').addEventListener('click',()=>{
+ const amount=Number($r('customToll').value);
+ if(!Number.isFinite(amount)||amount<=0){$r('recordStatus').textContent='Enter a custom toll amount greater than RM0.00.';return;}
+ addQuickToll(amount,'Custom toll');$r('customToll').value='';
 });
-$('undoToll').addEventListener('click',()=>{
- if(!quickTollTaps.length){$('recordStatus').textContent='There is no toll tap to undo.';return;}
- const removed=quickTollTaps.pop();persistQuickTolls();$('recordStatus').textContent=`Undid ${removed.label}: RM${Number(removed.amount).toFixed(2)}. Running total RM${quickTollTotal().toFixed(2)}.`;
+$r('undoToll').addEventListener('click',()=>{
+ if(!quickTollTaps.length){$r('recordStatus').textContent='There is no toll tap to undo.';return;}
+ const removed=quickTollTaps.pop();persistQuickTolls();$r('recordStatus').textContent=`Undid ${removed.label}: RM${Number(removed.amount).toFixed(2)}. Running total RM${quickTollTotal().toFixed(2)}.`;
 });
-$('actualKm').value=localStorage.getItem('smartRouteOptimizerActualKmDraftV1')||'';
-$('actualKm').addEventListener('input',()=>localStorage.setItem('smartRouteOptimizerActualKmDraftV1',$('actualKm').value));
-$('actualToll').addEventListener('change',()=>{
- const value=Number($('actualToll').value);
- if($('actualToll').value.trim()===''||!Number.isFinite(value)||value<0)return;
+$r('actualKm').value=localStorage.getItem('smartRouteOptimizerActualKmDraftV1')||'';
+$r('actualKm').addEventListener('input',()=>localStorage.setItem('smartRouteOptimizerActualKmDraftV1',$r('actualKm').value));
+$r('actualToll').addEventListener('change',()=>{
+ const value=Number($r('actualToll').value);
+ if($r('actualToll').value.trim()===''||!Number.isFinite(value)||value<0)return;
  quickTollTaps=[{amount:Number(value.toFixed(2)),label:'Manual total',at:new Date().toISOString()}];
- localStorage.setItem(QUICK_TOLL_KEY,JSON.stringify(quickTollTaps));$('runningToll').textContent='RM'+value.toFixed(2);
+ localStorage.setItem(QUICK_TOLL_KEY,JSON.stringify(quickTollTaps));$r('runningToll').textContent='RM'+value.toFixed(2);
 });
-$('copyHistory').addEventListener('click',async()=>{
+$r('copyHistory').addEventListener('click',async()=>{
  const records=getRouteRecords(),quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const lines=[['Date','Corridor / Route','Estimated KM','Actual KM','Estimated Toll (RM)','Actual Toll (RM)'].join(',')];
  records.forEach(r=>lines.push([r.date,r.corridor||r.route,r.estimatedKm,r.actualKm,r.estimatedToll,r.actualToll].map(quote).join(',')));
  const csv=lines.join('\r\n');
- try{await navigator.clipboard.writeText(csv);$('recordStatus').textContent=`Copied ${records.length} saved trip record(s) as CSV.`;}
- catch(e){$('recordStatus').textContent='Clipboard unavailable. CSV: '+csv;}
+ try{await navigator.clipboard.writeText(csv);$r('recordStatus').textContent=`Copied ${records.length} saved trip record(s) as CSV.`;}
+ catch(e){$r('recordStatus').textContent='Clipboard unavailable. CSV: '+csv;}
 });
 
-$('deleteAllHistory').addEventListener('click',()=>{
+$r('deleteAllHistory').addEventListener('click',()=>{
  const records=getRouteRecords();
- if(!records.length){$('recordStatus').textContent='There are no saved records to delete.';return;}
+ if(!records.length){$r('recordStatus').textContent='There are no saved records to delete.';return;}
  if(!confirm(`Delete all ${records.length} saved route record(s)? This cannot be undone.`))return;
- localStorage.removeItem(ROUTE_RECORDS_KEY);
+ localStorage.removeItem(ROUTE_RECORDS_KEY);localStorage.removeItem(QUICK_TOLL_KEY);
  quickTollTaps=[];selectedRecordId=null;
- $('runningToll').textContent='RM0.00';$('actualToll').value='0.00';
- $('recordStatus').textContent='All saved route records deleted.';renderSavedRecords();
+ $r('runningToll').textContent='RM0.00';$r('actualToll').value='0.00';
+ $r('recordStatus').textContent='All saved route records deleted.';renderSavedRecords();
 });
-$('saveEstimate').addEventListener('click',()=>{
- const km=Number($('km').value);
- if(!$('km').value.trim()||!Number.isFinite(km)||km<=0){$('recordStatus').textContent='Enter a valid estimated complete-loop distance in km before saving.';$('km').focus();return;}
+$r('saveEstimate').addEventListener('click',()=>{
+ const km=Number($r('km').value);
+ if(!$r('km').value.trim()||!Number.isFinite(km)||km<=0){$r('recordStatus').textContent='Enter a valid estimated complete-loop distance in km before saving.';$r('km').focus();return;}
  const record=currentRouteRecord(),records=getRouteRecords();
  record.corridor=detectZoneProfile()?.name||'Unclassified route';record.route=routePoints().join(' → ');
  const existing=records.findIndex(r=>r.date===record.date&&!r.actualSavedAt);
  if(existing>=0){records[existing]={...records[existing],...record,id:records[existing].id||('route-'+Date.now())};selectedRecordId=records[existing].id;}
  else{record.id='route-'+Date.now();record.tollTaps=[];records.push(record);selectedRecordId=record.id;}
- try{setRouteRecords(records);$('recordStatus').textContent=`Estimate saved for ${record.date}: ${record.estimatedKm.toFixed(1)} km and RM${record.estimatedToll.toFixed(2)} estimated toll budget.`;renderSavedRecords();}
- catch(e){$('recordStatus').textContent='Save failed: '+(e&&e.message?e.message:'browser storage unavailable');}
+ try{setRouteRecords(records);$r('recordStatus').textContent=`Estimate saved for ${record.date}: ${record.estimatedKm.toFixed(1)} km and RM${record.estimatedToll.toFixed(2)} estimated toll budget.`;renderSavedRecords();}
+ catch(e){$r('recordStatus').textContent='Save failed: '+(e&&e.message?e.message:'browser storage unavailable');}
 });
-$('saveActual').addEventListener('click',()=>{
- const actualKm=$('actualKm').value.trim(),actualToll=$('actualToll').value.trim();
- if(!actualKm||!Number.isFinite(Number(actualKm))||Number(actualKm)<0){$('recordStatus').textContent='Enter the final trip-meter reading (km) before saving actual results.';$('actualKm').focus();return;}
- if(!actualToll||!Number.isFinite(Number(actualToll))||Number(actualToll)<0){$('recordStatus').textContent='Enter actual toll paid or use Quick Toll Tap before saving.';$('actualToll').focus();return;}
+$r('saveActual').addEventListener('click',()=>{
+ const actualKm=$r('actualKm').value.trim(),actualToll=$r('actualToll').value.trim();
+ if(!actualKm||!Number.isFinite(Number(actualKm))||Number(actualKm)<0){$r('recordStatus').textContent='Enter the final trip-meter reading (km) before saving actual results.';$r('actualKm').focus();return;}
+ if(!actualToll||!Number.isFinite(Number(actualToll))||Number(actualToll)<0){$r('recordStatus').textContent='Enter actual toll paid or use Quick Toll Tap before saving.';$r('actualToll').focus();return;}
  const records=getRouteRecords(),date=routeRecordDate();
  let idx=selectedRecordId?records.findIndex(r=>r.id===selectedRecordId&&!r.actualSavedAt):-1;
  if(idx<0)idx=records.findIndex(r=>r.date===date&&!r.actualSavedAt);
- if(idx<0){$('recordStatus').textContent=`No unsaved estimate found for ${date}. Tap a saved estimate first or save a new estimate.`;return;}
+ if(idx<0){$r('recordStatus').textContent=`No unsaved estimate found for ${date}. Tap a saved estimate first or save a new estimate.`;return;}
  records[idx]={...records[idx],corridor:records[idx].corridor||detectZoneProfile()?.name||'Unclassified route',route:records[idx].route||routePoints().join(' → '),actualKm:Number(actualKm),actualToll:Number(actualToll),actualSavedAt:new Date().toISOString(),completed:true};
  try{
-  setRouteRecords(records);selectedRecordId=null;quickTollTaps=[];
-  
-  
-  $('recordStatus').textContent=`Trip saved for ${date}. Actual ${Number(actualKm).toFixed(1)} km and RM${Number(actualToll).toFixed(2)} toll. Quick Toll Tap reset for the next trip.`;
+  setRouteRecords(records);selectedRecordId=null;quickTollTaps=[];localStorage.removeItem(QUICK_TOLL_KEY);
+  $r('runningToll').textContent='RM0.00';$r('actualToll').value='0.00';$r('actualKm').value='';$r('customToll').value='';
+  localStorage.removeItem('smartRouteOptimizerActualKmDraftV1');
+  $r('recordStatus').textContent=`Trip saved for ${date}. Actual ${Number(actualKm).toFixed(1)} km and RM${Number(actualToll).toFixed(2)} toll. Quick Toll Tap reset for the next trip.`;
   renderSavedRecords();
- }catch(e){$('recordStatus').textContent='Save failed: '+(e&&e.message?e.message:'browser storage unavailable');}
+ }catch(e){$r('recordStatus').textContent='Save failed: '+(e&&e.message?e.message:'browser storage unavailable');}
 });
 persistQuickTolls();renderSavedRecords();
 
 renderTolls(null);calc();
-(function(){const K='smart_route_planner_active_draft_v1';const ids=['routeDate','home','helper','helperAddr','preHub','hub','km','manual','buffer','actualKm','actualToll','customToll','tollSearch'];function save(){const d={fields:{},stops:[]};ids.forEach(id=>{const e=document.getElementById(id);if(e)d.fields[id]=e.type==='checkbox'?e.checked:e.value});document.querySelectorAll('#routePlanner .stop').forEach(w=>d.stops.push({address:w.querySelector('.stop-address')?.value||'',postcode:w.querySelector('.stop-postcode')?.value||'',returnViaHub:!!w.querySelector('.two-way-return')?.checked}));try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}function restore(){let d;try{d=JSON.parse(localStorage.getItem(K)||'null')}catch(e){return}if(!d)return;Object.entries(d.fields||{}).forEach(([id,v])=>{const e=document.getElementById(id);if(e){if(e.type==='checkbox')e.checked=!!v;else e.value=v}});(d.stops||[]).forEach(s=>{addStop(s.address,s.postcode);const w=document.querySelector('#routePlanner #stops .stop:last-child');if(w?.querySelector('.two-way-return'))w.querySelector('.two-way-return').checked=!!s.returnViaHub})}restore();document.getElementById('routePlanner')?.addEventListener('input',save);document.getElementById('routePlanner')?.addEventListener('change',save);window.addEventListener('pagehide',save);window.addEventListener('beforeunload',save)})();</script></body></html>
+
+(()=>{const K='smart_route_planner_active_draft_v1';const ids=['routeDate','home','helper','helperAddr','preHub','hub','km','manual','buffer','actualKm','actualToll','customToll','tollSearch'];function save(){const d={fields:{},stops:[]};ids.forEach(id=>{const e=document.getElementById(id);if(e)d.fields[id]=e.type==='checkbox'?e.checked:e.value});document.querySelectorAll('#tollPlannerView .stop').forEach(w=>d.stops.push({address:w.querySelector('.stop-address')?.value||'',postcode:w.querySelector('.stop-postcode')?.value||'',returnViaHub:!!w.querySelector('.two-way-return')?.checked}));try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}function restore(){let d;try{d=JSON.parse(localStorage.getItem(K)||'null')}catch(e){return}if(!d)return;Object.entries(d.fields||{}).forEach(([id,v])=>{const e=document.getElementById(id);if(e){if(e.type==='checkbox')e.checked=!!v;else e.value=v}});(d.stops||[]).forEach(s=>{addStop(s.address,s.postcode);const w=document.querySelector('#tollPlannerView #stops .stop:last-child');if(w?.querySelector('.two-way-return'))w.querySelector('.two-way-return').checked=!!s.returnViaHub})}restore();const date=document.getElementById('routeDate');if(date&&!date.value){const n=new Date();date.value=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-')}document.getElementById('tollPlannerView')?.addEventListener('input',save);document.getElementById('tollPlannerView')?.addEventListener('change',save);window.addEventListener('pagehide',save);window.addEventListener('beforeunload',save)})();
+})();}catch(e){console.error("Route Planner initialisation failed",e);}
+});
+</script></body></html>
