@@ -39,3 +39,11 @@ Version 10 update:
 - Origin and destination are both Subang Bestari, Shah Alam, Selangor.
 - Service worker cache name is delivery-route-profit-hq-v10. No localStorage keys are cleared, reset, or migrated destructively. Shared route jobs and all other existing features are retained.
 - Google Maps itself limits Maps URL waypoints to three on mobile browsers and nine on other platforms, and Maps URLs are limited to 2,048 characters. A generated link includes all entered stops, but Google may ignore excess waypoints or reject an overlong URL depending on the device/platform. Review the imported stop list before driving.
+
+
+VERSION 11 UPDATE
+- Synchronises the two route-distance inputs through one shared estimatedKm state.
+- Auto-estimated tolls always include RM6.50 helper / home-base corridor allowance, plus the detected corridor amount and optional 10% contingency. Estimated toll is copied into the Delivery Profit Tracker toll field.
+- Removed the obsolete Section 5 copy card from Toll & Route. Rate Reference is collapsed by default.
+- Service worker cache version: delivery-route-profit-hq-v11.
+- No localStorage keys are deleted or cleared by this update. Existing v8 auto-toll state remains readable.

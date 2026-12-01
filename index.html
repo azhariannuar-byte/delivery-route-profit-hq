@@ -201,14 +201,8 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <div class="row" style="align-items:center;margin-top:14px;flex-wrap:wrap"><h3 style="font-size:15px;margin:0">Saved route records</h3><button type="button" class="secondary" id="copyHistory" style="width:auto">Copy History (CSV)</button><button type="button" class="secondary" id="deleteAllHistory" style="width:auto">Delete all records</button></div><div id="savedRecords" class="sub">No saved routes yet.</div>
 </section>
 <section class="card">
-<h2>5. Copy to Delivery Profit Tracker</h2>
-<p class="sub">Enter Google Maps' total distance after checking the route. The app adds your estimated toll budget to the copied text.</p>
-<p class="sub">Uses the estimated distance and toll budget entered above.</p>
-<div class="actions"><button id="copy">Copy distance + toll</button><button class="secondary" id="copyRoute">Copy stop sequence</button></div>
-<div id="status" aria-live="polite"></div>
-</section>
-<section class="card">
-<h2>Rate references</h2>
+<details id="rateReferenceDetails">
+<summary style="cursor:pointer;font-weight:700;color:var(--green);padding:8px 0">Rate Reference (Tap to expand)</summary>
 <p class="sub">Built-in reference values are Class 1 car rates from the source list checked for this prototype. Where the source's plaza rate date is older, treat it as a planning reference and verify before use.</p>
 <ul class="sub">
 <li>LDP: Penchala, Petaling Jaya Selatan, Puchong Barat, Puchong Selatan — RM2.10 each.</li>
@@ -221,6 +215,8 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <li>BESRAYA: Mines (North/South) and Loke Yew RM1.85 each.</li>
 </ul>
 <p class="sub">Reference list: <a href="https://lapan-nav.com/ms/toll-fares" target="_blank" rel="noopener">LAPAN Nav toll table</a>; <a href="https://www.prolintas.com.my/dash/" target="_blank" rel="noopener">PROLINTAS DASH</a>; <a href="https://www.latar.com.my/kutipan-tol-di-plaza-tol-eco-grandeur-lebuhraya-latar-berkuat-kuasa-mulai-7-ogos-2026" target="_blank" rel="noopener">LATAR official notice</a>.</p>
+
+</details>
 </section>
 </section>
 <section id="stack" class="view active">
@@ -527,7 +523,7 @@ function displayPlanDate(value){if(!value)return 'Date not set';const day=String
 function openMapsRoute(){window.open(mapsUrl(false),'_blank','noopener');}
 function calculateStack(){
  const jobs=stackInputs(),gross=jobs.reduce((a,j)=>a+j.payout,0),commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
- const mapsKm=Math.max(0,parseFloat($('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs();
+ const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs();
  const traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5),fuelPrice=Math.max(0,parseFloat($('stackFuelPrice').value)||0),fuel=km/eff*fuelPrice,wearRate=Math.max(0,parseFloat($('stackWear').value)||0),wear=km*wearRate,toll=Math.max(0,parseFloat($('stackToll').value)||0),other=Math.max(0,parseFloat($('stackOther').value)||0),stops=[],extraStops=0,handling=0,workMins=mins+handling,costs=fuel+wear+toll+other,profit=after-costs,grossKm=km?gross/km:0,netKm=km?profit/km:0;
  $('stackGross').textContent='Gross: '+money(gross);$('stackProfit').textContent=money(profit);$('stackNetKm').textContent=money(netKm);$('stGross').textContent=money(gross);$('stAfter').textContent=money(after);$('stKm').textContent=km.toFixed(1);$('stFuel').textContent=fuelPrice>0?money(fuel):'Not set';$('stCosts').textContent=money(costs);$('stNetKm').textContent=money(netKm);$('stGrossKm').textContent=money(grossKm);$('stProfit').textContent=money(profit);$('stWorkTime').textContent=mins?formatDuration(workMins):'Enter Maps time';
  const floor=num('hardFloor'),target=num('targetRate');let msg='';if(!gross||!mapsKm)msg='Add job payouts and the complete Google Maps distance (including the return home).';else if(grossKm<floor)msg=`REJECT: combined gross payout is below your RM${floor.toFixed(2)}/km hard floor. Find another order.`;else if(grossKm<target)msg=`MEETS hard floor: at least RM${floor.toFixed(2)}/km, but below your preferred RM${target.toFixed(2)}/km target. Check net profit after every cost.`;else msg=`MEETS preferred gross target: at least RM${target.toFixed(2)}/km. Check net profit after every cost before accepting.`;
@@ -577,7 +573,7 @@ function loadStackPlan(index){
  const p=(settings().stackPlans||[])[index];if(!p)return;editingStackIndex=index;
  $('stackJobs').innerHTML='';stackJobCount=0;(p.jobs||[]).forEach(j=>addStackJob(j.address??j.area??j.name,j.payout,j.postcode??''));$('stackDate').value=String(p.date||localDateInputValue()).slice(0,10);$('stackHelper').checked=!!p.helper;
  $('stackCommission').value=(p.commissionRate||0)*100;$('stackRestDay').value=p.restDay?'yes':'no';
- $('stackMapsKm').value=p.mapsKm??'';setDurationInputs(p.minutes??0);
+ $('stackMapsKm').value=p.mapsKm??'';window.__setEstimatedKm?.($('stackMapsKm').value,'stack');setDurationInputs(p.minutes??0);
  $('stackBuffer').value=(p.buffer||0)*100;$('stackTraffic').value=p.traffic||'mixed';
  $('stackFuelPrice').value=p.fuelPrice??(settings().vehicle?.fuel??DEFAULT_FUEL_PRICE);$('stackWear').value=p.wearRate??(settings().vehicle?.wear??DEFAULT_WEAR_RATE);
  $('stackToll').value=p.toll??'';$('stackOther').value=p.other??0;
@@ -954,6 +950,7 @@ function loadSavedEstimate(id){
  selectedRecordId=id;
  $r('routeDate').value=record.date||'';
  $r('km').value=record.estimatedKm??'';
+ window.__setEstimatedKm?.($r('km').value,'toll');
  $r('actualKm').value=record.actualKm??'';
  $r('actualToll').value=record.actualToll!=null?Number(record.actualToll).toFixed(2):Number(record.actualTollDraft||0).toFixed(2);
  quickTollTaps=Array.isArray(record.tollTaps)?record.tollTaps.slice():[];
@@ -1168,9 +1165,9 @@ $('syncTodaysAlarms')?.addEventListener('click',downloadTodaysAlarms);
 // Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
 const inRange=(n,a,b)=>n>=a&&n<=b;
 function postcodeList(){const feeder=String($('preHub')?.value||'');const fromFeeder=(feeder.match(/\b\d{5}\b/g)||[]).map(Number);const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
-function corridorFor(n){if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};return {name:'Local Outer Ring',amount:0};}
+function corridorFor(n){if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};if(inRange(n,40000,40470)||inRange(n,46000,46990)||inRange(n,47300,47830))return {name:'West / Local Outer Ring',amount:0};return {name:'Local Outer Ring',amount:0};}
 let autoTollActive=false;
-function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const helper=$('helper')?.checked,returnVia=$('returnViaHub')?.checked;const allowance=helper?6.50:(returnVia?2.30:0);const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false; if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||0;if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v8','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper / home-base allowance: RM${allowance.toFixed(2)}${helper?' (helper selected)':returnVia?' (2-way return selected)':' (not applied)'}<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
+function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const allowance=6.50;const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false;if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||base*(1+(buffered?0.10:0));if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v11','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper &amp; home-base corridor allowance: RM${allowance.toFixed(2)} (always included)<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
 $('suggestTolls')?.addEventListener('click',estimateDoorToDoorToll);
 $('tollBufferEnabled')?.addEventListener('change',()=>{if(autoTollActive)estimateDoorToDoorToll();else $('buffer').value=$('tollBufferEnabled').checked?'10':'0';});
 let autoTollTimer=null;function scheduleAutoToll(){if(!autoTollActive)return;clearTimeout(autoTollTimer);autoTollTimer=setTimeout(estimateDoorToDoorToll,180);}
@@ -1178,7 +1175,15 @@ let autoTollTimer=null;function scheduleAutoToll(){if(!autoTollActive)return;cle
 document.getElementById('stops')?.addEventListener('input',e=>{if(e.target.classList.contains('stop-postcode'))scheduleAutoToll();});
 document.getElementById('stackJobs')?.addEventListener('input',e=>{if(e.target.classList.contains('sj-postcode'))scheduleAutoToll();});
 // Restore active auto-estimate mode without clearing or replacing any user's stored data.
-autoTollActive=localStorage.getItem('drph_auto_toll_active_v8')==='true';
+autoTollActive=localStorage.getItem('drph_auto_toll_active_v11')==='true'||localStorage.getItem('drph_auto_toll_active_v8')==='true';
+// Shared distance state: both distance inputs read/write this one value.
+let estimatedKm=String($('km')?.value||$('stackMapsKm')?.value||'');
+window.estimatedKm=estimatedKm;
+function setEstimatedKm(value,source){estimatedKm=String(value??'');window.estimatedKm=estimatedKm;const other=source==='toll'?'stackMapsKm':'km';if($(other)&&$(other).value!==estimatedKm)$(other).value=estimatedKm;window.__calculateStack?.();window.__saveStackDraft?.();}
+$('km')?.addEventListener('input',()=>setEstimatedKm($('km').value,'toll'));
+$('stackMapsKm')?.addEventListener('input',()=>setEstimatedKm($('stackMapsKm').value,'stack'));
+window.__setEstimatedKm=(value,source)=>setEstimatedKm(value,source||'stack');
+if($('km')&&$('stackMapsKm')){if($('km').value)estimatedKm=$('km').value;else if($('stackMapsKm').value)estimatedKm=$('stackMapsKm').value;$('km').value=estimatedKm;$('stackMapsKm').value=estimatedKm;window.estimatedKm=estimatedKm;}
 if(autoTollActive){$('stackToll')?.addEventListener('change',()=>{});}
 // Service worker is cache-only; no localStorage keys are removed by this version.
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
