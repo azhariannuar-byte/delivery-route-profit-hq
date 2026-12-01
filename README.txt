@@ -17,3 +17,9 @@ v7 fixes:
 
 Install/update:
 Upload all files to the same root directory on your static HTTPS host. Refresh the PWA after the service worker update is available. Do not clear browser site data if you want to retain device-local records and drafts.
+
+
+Version 8 updates: JAKIM prayer strip (AlAdhan method 17), GPS-based OpenStreetMap masjid/surau search within a strict 5 km radius, optional notification/audio reminders, postcode-based door-to-door toll planning, and Tab 1 toll sync. Existing localStorage records and drafts are not deleted.
+
+
+Version 8 updates: JAKIM prayer strip (AlAdhan method 17), GPS-based OpenStreetMap masjid/surau search within a strict 5 km radius, optional notification/audio reminders, postcode-based door-to-door toll planning, and Tab 1 toll sync. Existing localStorage records and drafts are not deleted.
