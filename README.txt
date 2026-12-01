@@ -90,3 +90,12 @@ VERSION 16 GOOGLE MAPS POINT NORMALIZATION
 - Corrected the default Konica Minolta destination to Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia.
 - Existing localStorage keys and saved records are not cleared or destructively migrated.
 - Service worker cache version: delivery-route-profit-hq-v16.
+
+
+VERSION 17 GOOGLE MAPS BUTTON INITIALISATION FIX
+- Registers the Google Maps button click listener before feature initialisation.
+- Exposes the route builder as a window function for the guaranteed click handler.
+- Displays a visible error in the route area if initialisation or route building fails.
+- Keeps Company/Address + postcode point formatting and connected Google Maps legs.
+- Existing localStorage data and saved trips are not cleared or migrated destructively.
+- Service worker cache version: delivery-route-profit-hq-v17.

@@ -137,7 +137,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <div id="stops"></div>
 <label class="two-way-global"><input type="checkbox" id="returnViaHub"> 2-way return via Konica Minolta after deliveries</label>
 <button class="secondary btn" id="add">+ Add delivery stop</button>
-<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn" type="button">Prepare Google Maps Route Links</button></div>
+<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn" type="button">Open Full Loop in Google Maps</button></div>
 <div id="mapsLegs" class="sub" style="margin-top:10px" aria-live="polite"></div>
 <p class="sub">Android Google Maps links have waypoint limits. Long loops are split into consecutive driving legs so no stop is silently dropped. Open each leg in order.</p>
 </section>
@@ -349,6 +349,19 @@ document.querySelectorAll('nav button[data-view]').forEach(btn=>btn.addEventList
  document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b===btn));
  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id===target));
 }));
+// Register the route button before feature initialisation. This prevents an
+// unrelated initialisation error from leaving the visible button inert.
+const mapsButton=document.getElementById('maps');
+if(mapsButton)mapsButton.addEventListener('click',()=>{
+ const host=document.getElementById('mapsLegs');
+ try{
+  if(typeof window.__drphOpenMapsRoute!=='function')throw new Error('Route planner did not finish initialising. Reload the latest v17 app files.');
+  window.__drphOpenMapsRoute();
+ }catch(err){
+  if(host)host.textContent='Google Maps route error: '+(err&&err.message?err.message:String(err));
+  console.error('Google Maps route error',err);
+ }
+});
 try{(function(){
 
 const $=id=>document.getElementById(id)||safeMissingElement(), KEY='deliveryProfitTrackerV1';
@@ -823,9 +836,10 @@ function openMapsRoute(){
  host.innerHTML=`<strong>${built.allStops.length} ordered route points · ${built.legs.length} Google Maps leg${built.legs.length===1?'':'s'}</strong><br>Tap a leg below to open it directly in Google Maps. Complete the legs in order; each leg starts where the previous one ends.<div style="display:grid;gap:8px;margin-top:10px">${built.legs.map(l=>`<a class="primary btn" style="display:block;text-align:center;text-decoration:none" href="${esc(l.url)}" target="_self" rel="noopener">Open Leg ${l.number}: ${esc(l.origin)} → ${esc(l.destination)}</a>`).join('')}</div><details style="margin-top:10px"><summary>Show complete stop sequence</summary><ol>${built.allStops.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>`;
  host.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+window.__drphOpenMapsRoute=openMapsRoute;
 
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
-$r('maps').onclick=openMapsRoute;
+
 $r('copy').onclick=async()=>{let c=calc(),km=+$r('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$r('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$r('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$r('status').textContent=txt}};
 $r('copyRoute').onclick=async()=>{let txt=routePoints().map((p,i)=>`${i+1}. ${p}`).join('\n');try{await navigator.clipboard.writeText(txt);$r('status').textContent='Stop sequence copied.'}catch(e){$r('status').textContent=txt}};
 
