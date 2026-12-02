@@ -117,3 +117,15 @@ VERSION 19 GOOGLE MAPS LOOP RESTORATION
 - Calls window.open directly from the user click handler and also displays a direct route link as fallback.
 - Existing localStorage data, shared jobs, toll estimator, Route A/B/C and Solat alerts are not cleared or destructively migrated.
 - Service worker cache version: delivery-route-profit-hq-v19.
+
+
+VERSION 21 UPDATE (built from v19 source)
+- Full-year rolling 365-day .ics export using AlAdhan Shah Alam, Malaysia calendarByCity data with method 17. Includes 10:00 AM roll-out, daily Zohor and Asar, optional 10-minute prayer warnings, and optional 4:10 PM Konica cutoff.
+- Alerts now show a sticky in-app dismissible banner, use a four-second repeating Web Audio chime after audio is unlocked by a screen tap, and request persistent heads-up system notifications. Existing alerts-enabled localStorage key is retained.
+- Removed Quick Toll Tap/custom accumulating toll controls and their code path. Actual toll and actual parking/other are direct numeric inputs synchronized between Toll & Route and Route & Stacking.
+- Added Start New Day (Reset Form Only) on both route tabs. It resets active route/job/actual draft inputs and dates only; saved Daily Jobs, Monthly Report, saved route records and saved stacking plans are not cleared.
+- Added automatic postcode/address geocoding + OSRM driving-loop distance/time estimation. If services fail, the app labels the fallback as Haversine ×1.32 road factor at 42 km/h. Estimates sync to Tab 1 and Tab 2.
+- Open Full Loop in Google Maps remains removed from the v19 route workflow. Toll estimate logic and existing JAKIM strip/Masjid-Surau feature are retained.
+- Service worker cache: delivery-route-profit-hq-v21. No upgrade code removes or clears localStorage keys.
+
+Operational note: OSRM/Nominatim are public services and may rate-limit or fail. Geocoding by postcode yields postcode-area estimates, not exact company entrances. Prayer times use AlAdhan method 17 (JAKIM calculation) for Shah Alam; this is not a direct import of JAKIM e-Solat's published timetable and can differ from the local zone timetable. OSRM driving time is route-profile based, not live traffic. Calendar alarms are delivered by the phone's calendar app; exact sound and heads-up behavior depends on Android/calendar notification settings.
