@@ -1120,18 +1120,21 @@ function foldIcsLine(line){const out=[];let part='';for(const ch of line){if(new
 async function buildFullYearIcs(){
  const start=new Date();start.setHours(0,0,0,0);const end=new Date(start);end.setDate(end.getDate()+364);
  const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- const years=[...new Set([start.getFullYear(),end.getFullYear()])],timingsByDate={};
- for(const year of years){
-  const url=`https://api.aladhan.com/v1/calendarByCity/${year}?city=${encodeURIComponent('Shah Alam')}&country=${encodeURIComponent('Malaysia')}&method=17`;
-  const res=await fetch(url);if(!res.ok)throw new Error(`JAKIM annual calendar HTTP ${res.status} for ${year}`);
-  const json=await res.json();if(json.code!==200||!Array.isArray(json.data))throw new Error(`JAKIM calendar data unavailable for ${year}`);
+ const timingsByDate={};
+ const monthCursor=new Date(start.getFullYear(),start.getMonth(),1),lastMonth=new Date(end.getFullYear(),end.getMonth(),1);
+ const months=[];
+ while(monthCursor<=lastMonth){months.push({year:monthCursor.getFullYear(),month:monthCursor.getMonth()+1});monthCursor.setMonth(monthCursor.getMonth()+1);}
+ for(const {year,month} of months){
+  const url=`https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=Shah%20Alam&country=Malaysia&method=17`;
+  const res=await fetch(url);if(!res.ok)throw new Error(`JAKIM monthly calendar HTTP ${res.status} for ${year}-${String(month).padStart(2,'0')}`);
+  const json=await res.json();if(json.code!==200||!Array.isArray(json.data))throw new Error(`JAKIM calendar data unavailable for ${year}-${String(month).padStart(2,'0')}`);
   const ingest=item=>{if(Array.isArray(item)){item.forEach(ingest);return;}if(!item||typeof item!=='object')return;const gd=item.date?.gregorian?.date;if(gd&&item.timings){const [dd,mm,yy]=gd.split('-');timingsByDate[`${yy}-${mm}-${dd}`]=item.timings;return;}Object.values(item).forEach(ingest);};ingest(json.data);
  }
  const includeCutoff=$('includeKonicaCalendar')?.checked===true,earlyZ=$('earlyZohorAlert')?.checked===true,earlyA=$('earlyAsarAlert')?.checked===true;
  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Delivery Route Profit HQ//v22//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Delivery HQ · 365-Day Solat & Shift Alarms','BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','X-LIC-LOCATION:Asia/Kuala_Lumpur','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Delivery Route Profit HQ//v23//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Delivery HQ · 365-Day Solat & Shift Alarms','BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','X-LIC-LOCATION:Asia/Kuala_Lumpur','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
  let eventCount=0;
- function addEvent(date,time,title,desc,early){const [hh,mi]=time.split(':').map(Number);if(!Number.isFinite(hh)||!Number.isFinite(mi))throw new Error(`Invalid prayer time ${time} on ${date}`);const uid=`drph-v22-${date}-${eventCount}@delivery-route-profit-hq`;lines.push('BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kuala_Lumpur:${icsLocalStamp(date,time)}`,'DURATION:PT1M',`SUMMARY:${icsEscape(title)}`,`DESCRIPTION:${icsEscape(desc)}`,'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0S','END:VALARM');if(early)lines.push('BEGIN:VALARM','ACTION:AUDIO','TRIGGER:-PT10M','END:VALARM');lines.push('END:VEVENT');eventCount++;}
+ function addEvent(date,time,title,desc,early){const [hh,mi]=time.split(':').map(Number);if(!Number.isFinite(hh)||!Number.isFinite(mi))throw new Error(`Invalid prayer time ${time} on ${date}`);const uid=`drph-v23-${date}-${eventCount}@delivery-route-profit-hq`;lines.push('BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kuala_Lumpur:${icsLocalStamp(date,time)}`,'DURATION:PT1M',`SUMMARY:${icsEscape(title)}`,`DESCRIPTION:${icsEscape(desc)}`,'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0S','END:VALARM');if(early)lines.push('BEGIN:VALARM','ACTION:AUDIO','TRIGGER:-PT10M','END:VALARM');lines.push('END:VEVENT');eventCount++;}
  for(let i=0;i<365;i++){const d=new Date(start);d.setDate(start.getDate()+i);const date=dateKey(d),t=timingsByDate[date];if(!t)throw new Error(`Calendar response is missing ${date}; export cancelled rather than generating inaccurate prayer times.`);
   addEvent(date,'10:00','10:00 AM Daily Roll-Out','Reset Myvi Trip A/B meter to 0.0 km',false);
   const z=fmtTime(t.Dhuhr),a=fmtTime(t.Asr);if(z==='--:--'||a==='--:--')throw new Error(`JAKIM Zohor / Asar time missing for ${date}; export cancelled.`);
@@ -1139,7 +1142,7 @@ async function buildFullYearIcs(){
   addEvent(date,a,'Asar Time Entered — Pray Asar','Exact AlAdhan method 17 Shah Alam prayer time',earlyA);
   if(includeCutoff)addEvent(date,'16:10','50 Mins Until 5:00 PM Konica Cutoff','Begin the planned Konica return cutoff at 4:10 PM',false);
  }
- lines.push('END:VCALENDAR');return {ics:lines.map(foldIcsLine).join('\r\n')+'\r\n',eventCount,startDate:dateKey(start)};
+ lines.push('END:VCALENDAR');return {ics:lines.map(foldIcsLine).join('\r\n')+'\r\n',eventCount,startDate:dateKey(start),monthsFetched:months.length};
 }
 let fullYearIcsText='',fullYearIcsBlobUrl='',fullYearIcsFileName='selangor-solat-shift-alarms.ics';
 async function exportFullYearAlarms(){
@@ -1164,8 +1167,8 @@ async function exportFullYearAlarms(){
  }catch(err){if(status){status.textContent='Full-year calendar export failed: '+(err?.message||String(err));}if($('alertStatus'))$('alertStatus').textContent='Full-year calendar export failed. See the visible ICS status box for details.';}
 }
 $('exportFullYearAlarms')?.addEventListener('click',exportFullYearAlarms);
-if(localStorage.getItem('drph_include_konica_ics_v21')==='true'&&$('includeKonicaCalendar'))$('includeKonicaCalendar').checked=true;
-$('includeKonicaCalendar')?.addEventListener('change',()=>localStorage.setItem('drph_include_konica_ics_v21',$('includeKonicaCalendar').checked?'true':'false'));
+if(localStorage.getItem('drph_include_konica_ics_v23')==='true'&&$('includeKonicaCalendar'))$('includeKonicaCalendar').checked=true;
+$('includeKonicaCalendar')?.addEventListener('change',()=>localStorage.setItem('drph_include_konica_ics_v23',$('includeKonicaCalendar').checked?'true':'false'));
 
 // Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
 const inRange=(n,a,b)=>n>=a&&n<=b;
@@ -1191,8 +1194,8 @@ window.__setEstimatedKm=(value,source)=>setEstimatedKm(value,source||'stack');
 if($('km')&&$('stackMapsKm')){if($('km').value)estimatedKm=$('km').value;else if($('stackMapsKm').value)estimatedKm=$('stackMapsKm').value;$('km').value=estimatedKm;$('stackMapsKm').value=estimatedKm;window.estimatedKm=estimatedKm;}
 if(autoTollActive){$('stackToll')?.addEventListener('change',()=>{});}
 // v21 automatic postcode/address route estimator (OSRM; Haversine fallback).
-const OSRM_CACHE_KEY='drph_osrm_route_cache_v21';
-const OSRM_GEO_CACHE_KEY='drph_osrm_geocode_cache_v21';
+const OSRM_CACHE_KEY='drph_osrm_route_cache_v23';
+const OSRM_GEO_CACHE_KEY='drph_osrm_geocode_cache_v23';
 let routeEstimateTimer=null,lastGeocodeRequest=0;
 function estimateStatus(text){document.querySelectorAll('[data-route-estimate-status]').forEach(el=>el.textContent=text);}
 function routeEstimateKey(){return JSON.stringify({date:$r('routeDate').value||$r('stackDate').value||localDate(),points:routePoints()});}
@@ -1219,27 +1222,40 @@ function writeEstimatedRoute(km,minutes,source){
  estimateStatus(`${source} · ${kmText} km · ${Math.floor(mins/60)} hr ${mins%60} min. Estimate is for planning; Waze remains your navigation app.`);
 }
 async function estimateRouteAutomatically(){
- const points=routePoints();const jobs=window.__sharedRouteJobs||[];if(!jobs.some(j=>String(j.address||'').trim()||String(j.postcode||'').trim())){estimateStatus('Add at least one delivery company/address or postcode. The estimator will then calculate the complete loop.');return;}if(points.length<2){estimateStatus('Enter the route points and delivery postcodes to estimate the complete loop.');return;}
- const key=routeEstimateKey(),cached=readRouteEstimateCache(key);if(cached){writeEstimatedRoute(cached.km,cached.minutes,cached.source+' (cached)');return;}
- estimateStatus('Resolving route points and requesting OSRM driving distance and duration…');
+ const points=routePoints(),jobs=window.__sharedRouteJobs||[];
+ if(!jobs.some(j=>String(j.address||'').trim()||String(j.postcode||'').trim())){estimateStatus('Add at least one delivery company/address or postcode. The estimator will then calculate the complete loop.');return;}
+ if(points.length<2){estimateStatus('Enter route points and delivery postcodes to estimate the complete loop.');return;}
+ const key=routeEstimateKey(),cached=readRouteEstimateCache(key);
+ if(cached&&/OSRM/.test(cached.source||'')){writeEstimatedRoute(cached.km,cached.minutes,cached.source+' (cached)');return;}
+ // Synchronous local fallback: immediately populate both tabs before any network request.
+ let fallbackCoords=[],fallbackKm=0,fallbackMinutes=0;
  try{
-  const coords=[];for(const point of points)coords.push(await geocodeRoutePoint(point));
-  const coordPath=coords.map(p=>`${p.lon},${p.lat}`).join(';');
+  fallbackCoords=points.map(point=>builtInPostcodeCoordinate(point));
+  const missing=points.find((point,i)=>!fallbackCoords[i]);
+  if(missing)throw new Error('A built-in postcode coordinate is unavailable for: '+missing+'. Enter a 5-digit postcode for this stop.');
+  for(let i=1;i<fallbackCoords.length;i++)fallbackKm+=haversineKm(fallbackCoords[i-1],fallbackCoords[i]);
+  fallbackKm*=1.32;fallbackMinutes=fallbackKm/42*60;
+  writeEstimatedRoute(fallbackKm,fallbackMinutes,'Instant postcode-centroid fallback (1.32× road factor, 42 km/h)');
+ }catch(fallbackError){estimateStatus('Cannot calculate a local estimate: '+fallbackError.message);return;}
+ estimateStatus('Instant postcode estimate shown. Requesting OSRM driving distance and duration to refine it…');
+ try{
+  const coordPath=fallbackCoords.map(p=>`${p.lon},${p.lat}`).join(';');
   const url=`https://router.project-osrm.org/route/v1/driving/${coordPath}?overview=false&steps=false`;
-  const response=await fetch(url);if(!response.ok)throw new Error('OSRM HTTP '+response.status);const data=await response.json();
-  if(data.code!=='Ok'||!data.routes?.length)throw new Error(data.message||'OSRM route unavailable');
+  const response=await fetch(url);if(!response.ok)throw new Error('OSRM HTTP '+response.status);
+  const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error(data.message||'OSRM route unavailable');
   const km=data.routes[0].distance/1000,minutes=data.routes[0].duration/60;
-  const value={km,minutes,source:'OSRM driving route',savedAt:new Date().toISOString()};saveRouteEstimateCache(key,value);writeEstimatedRoute(km,minutes,value.source);
+  const value={km,minutes,source:'OSRM driving route using postcode centroids',savedAt:new Date().toISOString()};saveRouteEstimateCache(key,value);writeEstimatedRoute(km,minutes,value.source);
  }catch(err){
-  try{let km=0;for(let i=1;i<points.length;i++){const a=await safeFallbackCoordinate(points[i-1]),b=await safeFallbackCoordinate(points[i]);km+=haversineKm(a,b);}
-   km*=1.32;const minutes=km/42*60;const value={km,minutes,source:'Offline Haversine fallback (1.32× road factor, 42 km/h)',error:String(err.message||err),savedAt:new Date().toISOString()};saveRouteEstimateCache(key,value);writeEstimatedRoute(km,minutes,value.source);
-  }catch(fallbackErr){estimateStatus('Route estimate unavailable: '+fallbackErr.message+'. Enter Maps km/time manually; no misleading zero estimate was written.');}
+  estimateStatus(`OSRM unavailable (${err.message||err}). Keeping the instant postcode estimate: ${fallbackKm.toFixed(1)} km · ${Math.round(fallbackMinutes)} min. Haversine estimate is approximate; Waze remains your navigation app.`);
  }
 }
 function builtInPostcodeCoordinate(place){
- const match=String(place||'').match(/\b(\d{5})\b/),pc=match?Number(match[1]):null;if(!pc){if(/Subang Bestari|Shah Alam/i.test(place))return SHAH_ALAM;if(/Gugusan Melur|Kota Damansara|Damansara/i.test(place))return {lat:3.1450,lon:101.5890};return null;}
- // Built-in representative town centroids for the Klang Valley / Selangor postcode corridor.
- // They are intentionally labelled approximate; OSRM geocoding is preferred when available.
+ const text=String(place||'');
+ // Exact route anchors: avoid geocoding a company name for these fixed points.
+ if(/Subang Bestari/i.test(text))return {lat:3.1785,lon:101.5515};
+ if(/Gugusan Melur D/i.test(text))return {lat:3.1536,lon:101.5867};
+ if(/Konica Minolta Business Solutions|Infinite Centre|Jalan 13\/6/i.test(text))return {lat:3.1165,lon:101.6368};
+ const match=text.match(/\b(\d{5})\b/),pc=match?Number(match[1]):null;if(!pc)return null;
  const exact={'40000':{lat:3.0738,lon:101.5183},'40100':{lat:3.0730,lon:101.5320},'40150':{lat:3.0830,lon:101.5310},'40200':{lat:3.0720,lon:101.5090},'43000':{lat:2.9930,lon:101.7870},'43300':{lat:3.0120,lon:101.7070},'47810':{lat:3.1430,lon:101.5850},'46200':{lat:3.1050,lon:101.6050},'47100':{lat:3.0320,lon:101.6160},'47500':{lat:3.0430,lon:101.5850},'48000':{lat:3.3210,lon:101.5760},'50000':{lat:3.1470,lon:101.6950},'50470':{lat:3.1260,lon:101.6730},'57000':{lat:3.1120,lon:101.7110},'62000':{lat:2.9260,lon:101.6960},'63000':{lat:2.9260,lon:101.6960},'64000':{lat:2.7500,lon:101.7000},'68000':{lat:3.1500,lon:101.7600},'68100':{lat:3.2370,lon:101.6840}};
  if(exact[String(pc)])return exact[String(pc)];
  const bands=[
@@ -1248,7 +1264,11 @@ function builtInPostcodeCoordinate(place){
   [46000,46999,{lat:3.1050,lon:101.6050}],[47000,47999,{lat:3.0800,lon:101.6000}],[48000,48999,{lat:3.3210,lon:101.5760}],[49000,49999,{lat:3.2000,lon:101.7000}],
   [50000,59999,{lat:3.1390,lon:101.6860}],[60000,61999,{lat:3.1390,lon:101.6860}],[62000,63999,{lat:2.9260,lon:101.6960}],
   [64000,65999,{lat:2.7500,lon:101.7000}],[66000,67999,{lat:2.9260,lon:101.6960}],[68000,68099,{lat:3.1500,lon:101.7600}],[68100,68100,{lat:3.2370,lon:101.6840}]
- ];for(const [lo,hi,coord] of bands)if(pc>=lo&&pc<=hi)return coord;return null;
+ ];
+ for(const [lo,hi,coord] of bands)if(pc>=lo&&pc<=hi)return coord;
+ // All postcode values in the requested built-in Klang Valley band have a safe local fallback.
+ if(pc>=40000&&pc<=68100)return {lat:3.0738,lon:101.5183};
+ return null;
 }
 async function safeFallbackCoordinate(place){
  const builtIn=builtInPostcodeCoordinate(place);if(builtIn)return builtIn;
@@ -1259,6 +1279,7 @@ $('calculateLoopToll')?.addEventListener('click',()=>estimateRouteAutomatically(
 ['home','helper','helperAddr','preHub','hub','returnViaHub','routeDate'].forEach(id=>$r(id)?.addEventListener('change',scheduleRouteEstimate));
 $r('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-address,.stop-postcode'))scheduleRouteEstimate();});
 $r('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-name,.sj-postcode'))scheduleRouteEstimate();});
+$r('stops')?.addEventListener('input',e=>{if(e.target.matches('.stop-address,.stop-postcode'))scheduleRouteEstimate();});
 $r('add')?.addEventListener('click',scheduleRouteEstimate);
 // Direct expense inputs stay identical across both route tabs.
 function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;}
@@ -1278,8 +1299,15 @@ function startNewDayForm(){
  if($r('returnViaHub'))$r('returnViaHub').checked=false;if($r('stackHelper'))$r('stackHelper').checked=false;
  if($r('stackToll'))$r('stackToll').value='';if($r('stackOther'))$r('stackOther').value='0';if($r('manual'))$r('manual').value='0';if($r('buffer'))$r('buffer').value=$r('tollBufferEnabled')?.checked?'10':'0';
  document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');calc();
- // Two blank Route A/B jobs are the shared active draft, not saved history.
- window.__setSharedRouteJobs?.([{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}],'stack');
+ // Write the active draft as blank Route A/B rows before the shared-job renderer runs.
+ // This key contains only the active form; saved Daily Jobs / Monthly Report records live elsewhere.
+ const blankRouteRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
+ try{
+  const activeFields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{activeFields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
+  const cleanDraft={version:1,savedAt:new Date().toISOString(),fields:activeFields,stackJobs:blankRouteRows,activeView:document.querySelector('.view.active')?.id||'stack'};
+  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify(cleanDraft));
+ }catch(e){if($('stackStatus'))$('stackStatus').textContent='Could not overwrite active draft: '+(e.message||String(e));}
+ window.__setSharedRouteJobs?.(blankRouteRows,'stack');
  window.__resetActiveStackDraft?.(today);window.__setEstimatedKm?.('','stack');
  // Reset actual values and quick-tap undo history only.
  ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});if($r('customTollTap'))$r('customTollTap').value='';

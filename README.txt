@@ -140,3 +140,13 @@ VERSION 22 FIXES
 - Start New Day resets active form values, sets date today, and creates exactly two blank shared jobs; tap history and actual expense inputs reset to zero. Saved Daily Jobs and Monthly Report records are not changed.
 - Removed the Google Maps loop button, generated Google Maps route link, and waypoint helper text. Waze workflow remains separate.
 - Existing localStorage is not cleared; service worker cache version: delivery-route-profit-hq-v22.
+
+
+VERSION 23 AUDIT / FIXES
+- ICS annual export now requests AlAdhan calendarByCity by year/month, for every month overlapping the 365-day date window. This fixes the invalid year-only calendarByCity request and supports a window crossing into the next year.
+- ICS export retains the visible download link and Share / Open in Calendar action.
+- Loop estimator now synchronously calculates a postcode-centroid Haversine estimate (1.32× road factor at 42 km/h) and populates both tabs before requesting OSRM. OSRM then refines the same estimate using the built-in route coordinates; if OSRM is unavailable, the instant fallback remains visible.
+- Exact route anchor coordinates used: Subang Bestari 3.1785,101.5515; Gugusan Melur Kota Damansara 3.1536,101.5867; Konica Minolta PJ 3.1165,101.6368.
+- Built-in postcode coordinate lookup covers 40000–68100 with exact common postcodes and representative postcode-band centroids. These are planning centroids, not exact company entrances.
+- Start New Day writes the clean active draft (2 blank route rows, cleared route/feeder/KM/time and zero actuals) before the shared route-row renderer. It does not modify the saved settings/history record store used by Daily Jobs and Monthly Report.
+- Service worker cache version: delivery-route-profit-hq-v23. No localStorage clear/remove operation was added.
