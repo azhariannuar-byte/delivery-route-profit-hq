@@ -1,6 +1,6 @@
-/* Delivery Route & Profit HQ service worker · v24
+/* Delivery Route & Profit HQ service worker · v25
    Cache-only shell. Does not read, write, or delete localStorage. */
-const CACHE_NAME = 'delivery-route-profit-hq-shell-v24';
+const CACHE_NAME = 'delivery-route-profit-hq-shell-v25';
 const INDEX_URL = './index.html';
 const SHELL_ASSETS = [
   './index.html',

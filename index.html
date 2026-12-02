@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v24"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v25"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1225,30 +1225,62 @@ function writeEstimatedRoute(km,minutes,source){
  window.__calculateStack?.();window.__saveStackDraft?.();saveTollDraft();
  estimateStatus(`${source} · ${kmText} km · ${Math.floor(mins/60)} hr ${mins%60} min. Estimate is for planning; Waze remains your navigation app.`);
 }
+function routePostcodesFromActiveForm(){
+ // Read the currently active route tab first; the shared job state is a fallback.
+ const activeView=document.querySelector('.view.active')?.id||'';
+ let raw=[];
+ if(activeView==='tollPlannerView')raw=[...document.querySelectorAll('#stops .stop-postcode')].map(el=>el.value);
+ else if(activeView==='stack')raw=[...document.querySelectorAll('#stackJobs .sj-postcode')].map(el=>el.value);
+ if(!raw.some(v=>String(v||'').trim()))raw=(window.__sharedRouteJobs||[]).map(j=>j.postcode||'');
+ return raw.map(v=>String(v||'').match(/\b(\d{5})\b/)?.[1]||'').filter(Boolean)
+  .map(Number).filter(n=>n>=40000&&n<=68100);
+}
+function routeCoordinateSequence(){
+ const HOME={lat:3.1785,lon:101.5515},HELPER={lat:3.1536,lon:101.5867},KONICA={lat:3.1165,lon:101.6368};
+ const helperOn=!!($r('helper')?.checked||$r('stackHelper')?.checked);
+ const feederText=String($r('preHub')?.value||'').trim();
+ const feederCode=(feederText.match(/\b(\d{5})\b/)||[])[1];
+ const postcodes=routePostcodesFromActiveForm();
+ if(!postcodes.length)throw new Error('Enter at least one valid 5-digit delivery postcode from 40000 to 68100.');
+ const points=[HOME];
+ if(helperOn)points.push(HELPER);
+ if(feederText){
+  if(!feederCode)throw new Error('Pre-Hub Feeder is filled but has no 5-digit postcode. Add its postcode so the instant estimate can calculate it.');
+  const feeder=builtInPostcodeCoordinate(feederCode);
+  if(!feeder)throw new Error('No built-in coordinate for Pre-Hub Feeder postcode '+feederCode+'.');
+  points.push(feeder);
+ }
+ points.push(KONICA);
+ postcodes.forEach(pc=>{
+  const coordinate=builtInPostcodeCoordinate(String(pc));
+  if(!coordinate)throw new Error('No built-in coordinate for delivery postcode '+pc+'.');
+  points.push(coordinate);
+ });
+ if($r('returnViaHub')?.checked)points.push(KONICA);
+ if(helperOn)points.push(HELPER);
+ points.push(HOME);
+ return points;
+}
 async function estimateRouteAutomatically(){
- const points=routePoints(),jobs=window.__sharedRouteJobs||[];
- if(!jobs.some(j=>String(j.address||'').trim()||String(j.postcode||'').trim())){estimateStatus('Add at least one delivery company/address or postcode. The estimator will then calculate the complete loop.');return;}
- if(points.length<2){estimateStatus('Enter route points and delivery postcodes to estimate the complete loop.');return;}
- const key=routeEstimateKey(),cached=readRouteEstimateCache(key);
- if(cached&&/OSRM/.test(cached.source||'')){writeEstimatedRoute(cached.km,cached.minutes,cached.source+' (cached)');return;}
- // Synchronous local fallback: immediately populate both tabs before any network request.
- let fallbackCoords=[],fallbackKm=0,fallbackMinutes=0;
- try{
-  fallbackCoords=points.map(point=>builtInPostcodeCoordinate(point));
-  const missing=points.find((point,i)=>!fallbackCoords[i]);
-  if(missing)throw new Error('A built-in postcode coordinate is unavailable for: '+missing+'. Enter a 5-digit postcode for this stop.');
-  for(let i=1;i<fallbackCoords.length;i++)fallbackKm+=haversineKm(fallbackCoords[i-1],fallbackCoords[i]);
-  fallbackKm*=1.32;fallbackMinutes=fallbackKm/42*60;
-  writeEstimatedRoute(fallbackKm,fallbackMinutes,'Instant postcode-centroid fallback (1.32× road factor, 42 km/h)');
- }catch(fallbackError){estimateStatus('Cannot calculate a local estimate: '+fallbackError.message);return;}
+ let coords;
+ try{coords=routeCoordinateSequence();}
+ catch(err){estimateStatus('Cannot calculate route: '+(err?.message||String(err)));return;}
+ // Instant synchronous fallback: write KM and driving time before the first network await.
+ let fallbackKm=0;
+ for(let i=1;i<coords.length;i++)fallbackKm+=haversineKm(coords[i-1],coords[i]);
+ fallbackKm*=1.32;
+ const fallbackMinutes=fallbackKm/42*60;
+ writeEstimatedRoute(fallbackKm,fallbackMinutes,'Instant postcode Haversine fallback (1.32× road factor, 42 km/h)');
  estimateStatus('Instant postcode estimate shown. Requesting OSRM driving distance and duration to refine it…');
+ const key=JSON.stringify({date:$r('routeDate')?.value||$r('stackDate')?.value||localDate(),coords});
  try{
-  const coordPath=fallbackCoords.map(p=>`${p.lon},${p.lat}`).join(';');
+  const coordPath=coords.map(p=>`${p.lon},${p.lat}`).join(';');
   const url=`https://router.project-osrm.org/route/v1/driving/${coordPath}?overview=false&steps=false`;
   const response=await fetch(url);if(!response.ok)throw new Error('OSRM HTTP '+response.status);
   const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error(data.message||'OSRM route unavailable');
   const km=data.routes[0].distance/1000,minutes=data.routes[0].duration/60;
-  const value={km,minutes,source:'OSRM driving route using postcode centroids',savedAt:new Date().toISOString()};saveRouteEstimateCache(key,value);writeEstimatedRoute(km,minutes,value.source);
+  const value={km,minutes,source:'OSRM driving route using built-in postcode coordinates',savedAt:new Date().toISOString()};
+  saveRouteEstimateCache(key,value);writeEstimatedRoute(km,minutes,value.source);
  }catch(err){
   estimateStatus(`OSRM unavailable (${err.message||err}). Keeping the instant postcode estimate: ${fallbackKm.toFixed(1)} km · ${Math.round(fallbackMinutes)} min. Haversine estimate is approximate; Waze remains your navigation app.`);
  }
@@ -1285,12 +1317,16 @@ function removeObsoleteRouteMapButtons(){
  });
 }
 removeObsoleteRouteMapButtons();
-function scheduleRouteEstimate(){clearTimeout(routeEstimateTimer);routeEstimateTimer=setTimeout(estimateRouteAutomatically,900);}
-$('calculateLoopToll')?.addEventListener('click',()=>estimateRouteAutomatically());$('calculateLoopStack')?.addEventListener('click',()=>estimateRouteAutomatically());
-['home','helper','helperAddr','preHub','hub','returnViaHub','routeDate'].forEach(id=>$r(id)?.addEventListener('change',scheduleRouteEstimate));
-$r('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-address,.stop-postcode'))scheduleRouteEstimate();});
-$r('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-name,.sj-postcode'))scheduleRouteEstimate();});
-$r('stops')?.addEventListener('input',e=>{if(e.target.matches('.stop-address,.stop-postcode'))scheduleRouteEstimate();});
+function scheduleRouteEstimate(){clearTimeout(routeEstimateTimer);routeEstimateTimer=setTimeout(estimateRouteAutomatically,450);}
+function triggerRouteEstimateNow(){clearTimeout(routeEstimateTimer);estimateRouteAutomatically();}
+$('calculateLoopToll')?.addEventListener('click',triggerRouteEstimateNow);$('calculateLoopStack')?.addEventListener('click',triggerRouteEstimateNow);
+['home','helper','helperAddr','preHub','hub','returnViaHub','routeDate'].forEach(id=>$r(id)?.addEventListener('change',triggerRouteEstimateNow));
+$r('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode'))scheduleRouteEstimate();});
+$r('tollPlannerView')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode'))triggerRouteEstimateNow();});
+$r('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-postcode'))scheduleRouteEstimate();});
+$r('stackJobs')?.addEventListener('change',e=>{if(e.target.matches('.sj-postcode'))triggerRouteEstimateNow();});
+$r('stops')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode'))scheduleRouteEstimate();});
+$r('stops')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode'))triggerRouteEstimateNow();});
 $r('add')?.addEventListener('click',scheduleRouteEstimate);
 // Direct expense inputs stay identical across both route tabs.
 function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;}
@@ -1298,41 +1334,40 @@ function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.v
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{if($(a)&&$(b)){if($(a).value==='')$(a).value=$(b).value;$(b).value=$(a).value;}});
 // Start New Day clears only active form/draft fields; saved history arrays are never touched.
 function startNewDayForm(){
- const today=localDate();selectedRecordId=null;
- // Only active form/draft values are reset. Saved route records and reports are never read or written here.
- const clearIds=['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes','actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'];
- clearIds.forEach(id=>{if($(id))$(id).value='0';});
- ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
+ const today=localDate();selectedRecordId=null;editingStackIndex=null;
+ const blankRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
+ const home='Subang Bestari, Shah Alam, Selangor, Malaysia';
+ const helperAddr='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';
+ const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';
  if($r('routeDate'))$r('routeDate').value=today;if($r('stackDate'))$r('stackDate').value=today;
- if($r('home'))$r('home').value='Subang Bestari, Shah Alam, Selangor, Malaysia';
- if($r('helper'))$r('helper').checked=false;if($r('helperAddr'))$r('helperAddr').value='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';
- if($r('preHub'))$r('preHub').value='';if($r('hub'))$r('hub').value='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';
- if($r('returnViaHub'))$r('returnViaHub').checked=false;if($r('stackHelper'))$r('stackHelper').checked=false;
- if($r('stackToll'))$r('stackToll').value='';if($r('stackOther'))$r('stackOther').value='0';if($r('manual'))$r('manual').value='0';if($r('buffer'))$r('buffer').value=$r('tollBufferEnabled')?.checked?'10':'0';
- document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');calc();
- // Write the active draft as blank Route A/B rows before the shared-job renderer runs.
- // This key contains only the active form; saved Daily Jobs / Monthly Report records live elsewhere.
- const blankRouteRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
- try{
-  const activeFields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{activeFields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
-  const cleanDraft={version:1,savedAt:new Date().toISOString(),fields:activeFields,stackJobs:blankRouteRows,activeView:document.querySelector('.view.active')?.id||'stack'};
-  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify(cleanDraft));
- }catch(e){if($('stackStatus'))$('stackStatus').textContent='Could not overwrite active draft: '+(e.message||String(e));}
- window.__setSharedRouteJobs?.(blankRouteRows,'stack');
- window.__resetActiveStackDraft?.(today);window.__setEstimatedKm?.('','stack');
- // Reset actual values and quick-tap undo history only.
- ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});if($r('customTollTap'))$r('customTollTap').value='';
- tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,JSON.stringify(tollTapHistory));}catch(e){};renderTollTapStatus();
- try{localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');}catch(e){}
- window.__calculateStack?.();window.__saveStackDraft?.();saveActiveDraft();saveTollDraft();window.__saveTollFormDraft?.();
- // Final reset pass: persist the actual final form state after shared renderers and autosave callbacks.
+ if($r('home'))$r('home').value=home;if($r('helperAddr'))$r('helperAddr').value=helperAddr;if($r('hub'))$r('hub').value=hub;
+ if($r('helper'))$r('helper').checked=false;if($r('stackHelper'))$r('stackHelper').checked=false;
+ if($r('preHub'))$r('preHub').value='';if($r('returnViaHub'))$r('returnViaHub').checked=false;
+ // Blank estimates and zero actual expense/odometer fields on both tabs.
  ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
  ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
- if($('customTollTap'))$('customTollTap').value='';
- saveActiveDraft();saveTollDraft();
+ if($r('stackToll'))$r('stackToll').value='0';if($r('stackOther'))$r('stackOther').value='0';
+ if($r('manual'))$r('manual').value='0';if($r('buffer'))$r('buffer').value=$r('tollBufferEnabled')?.checked?'10':'0';
+ if($r('customTollTap'))$r('customTollTap').value='';
+ document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');calc();
+ window.__setSharedRouteJobs?.(blankRows,'stack');window.__resetActiveStackDraft?.(today);window.__setEstimatedKm?.('','stack');
+ tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}renderTollTapStatus();
+ // Run the existing draft writers, then overwrite each active-draft store with the final clean state.
+ window.__calculateStack?.();window.__saveStackDraft?.();saveActiveDraft();saveTollDraft();window.__saveTollFormDraft?.();
+ ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
+ ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
+ if($r('preHub'))$r('preHub').value='';if($r('customTollTap'))$r('customTollTap').value='';
+ try{
+  const fields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{fields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
+  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({version:1,savedAt:new Date().toISOString(),fields,stackJobs:blankRows,activeView:document.querySelector('.view.active')?.id||'stack'}));
+  const routeFields={routeDate:today,returnViaHub:false,home,helper:false,helperAddr,preHub:'',hub,km:'',manual:'0',buffer:$r('buffer')?.value||'0',tollBufferEnabled:!!$r('tollBufferEnabled')?.checked,actualKm:'0',actualToll:'0',actualOther:'0',tollSearch:''};
+  localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify({fields:routeFields,stops:blankRows.map(()=>({address:'',postcode:''}))}));
+  localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');
+  localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');
+ }catch(e){if($('stackStatus'))$('stackStatus').textContent='Active draft reset could not be fully saved: '+(e.message||String(e));}
  if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were not changed.';
- if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved stacking plans were not changed.';
- estimateStatus('New day form is ready. Enter delivery stops, then tap Calculate Loop KM & Time.');
+ if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved history was not changed.';
+ estimateStatus('New day form is ready. Enter delivery postcodes, then tap Calculate Loop KM & Time.');
 }
 $('startNewDayToll')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
 // Keep service-worker notification presentation consistent for all notifications.
