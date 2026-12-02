@@ -1,6 +1,6 @@
-/* Delivery Route & Profit HQ service worker · v25
-   Cache-only shell. Does not read, write, or delete localStorage. */
-const CACHE_NAME = 'delivery-route-profit-hq-shell-v25';
+/* Delivery Route & Profit HQ service worker · v26
+   Cache shell update only. Does not read, write, or delete localStorage. */
+const CACHE_NAME = 'delivery-route-profit-hq-shell-v26';
 const INDEX_URL = './index.html';
 const SHELL_ASSETS = [
   './index.html',
@@ -13,7 +13,6 @@ const SHELL_ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Cache the main app shell first; optional icons/manifest must not fail install.
     await cache.add(INDEX_URL);
     await Promise.all(SHELL_ASSETS.filter(url => url !== INDEX_URL).map(async url => {
       try { await cache.add(url); } catch (_) {}
@@ -35,7 +34,6 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
