@@ -87,6 +87,11 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 #masjidView .early-prayer-options label{display:flex;align-items:center;gap:7px;font-size:13px}
 @media(max-width:420px){#masjidView .live-map-links{grid-template-columns:1fr 1fr}#masjidView .live-map-links a{font-size:11px;padding:10px 6px}}
 
+/* v22: compact Quick Toll Tap controls */
+.quick-toll-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.quick-toll-buttons .quick-toll{width:100%;min-width:0;padding:9px 5px!important;font-size:10.5px!important;line-height:1.2!important;white-space:normal}
+@media(max-width:380px){.quick-toll-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style></head>
 <body>
 <header><div class="wrap brand"><div class="logo">📊</div><div><h1>Delivery Route &amp; Profit HQ</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div></div></header>
@@ -112,7 +117,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
   <div class="alert-actions" style="margin-top:10px"><button id="testAlertSound" class="secondary btn" type="button">Test Alert Sound</button><button id="alertStatusButton" class="secondary btn" type="button" disabled>Alerts: Off</button></div>
   <div class="early-prayer-options"><label><input id="includeKonicaCalendar" type="checkbox" style="width:auto"> Include 4:10 PM Konica return cutoff in full-year calendar</label></div>
   <button id="exportFullYearAlarms" class="sync-alarms-btn" type="button">Export Full-Year Solat &amp; Shift Alarms (.ics)</button>
-  <button id="syncTodaysAlarms" class="secondary btn full" type="button" style="margin-top:8px">Sync Today’s Alarms to Phone (.ics)</button>
+  <div id="icsStatus" class="sub" aria-live="polite" style="display:block;background:#f0f7f2;border:1px solid #c8dfd0;border-radius:12px;padding:11px;margin-top:8px;color:#193229">Ready to export the 365-day JAKIM Shah Alam calendar.</div>
   <ul class="sub" style="padding-left:18px;margin-top:12px">
    <li><strong>10:00 AM</strong> — Roll-Out: reset Myvi trip meter to 0.0 km</li>
    <li><strong>Zohor &amp; Asar</strong> — Prayer times, based on today’s JAKIM method 17 timings</li>
@@ -141,9 +146,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <div id="stops"></div>
 <label class="two-way-global"><input type="checkbox" id="returnViaHub"> 2-way return via Konica Minolta after deliveries</label>
 <button class="secondary btn" id="add">+ Add delivery stop</button>
-<div class="actions" style="margin-top:14px"><button id="maps" class="primary full btn" type="button">Open Full Loop in Google Maps</button></div>
-<div id="mapsLegs" class="sub" style="margin-top:10px" aria-live="polite"></div>
-<p class="sub">Android Google Maps links have waypoint limits. Long loops are split into consecutive driving legs so no stop is silently dropped. Open each leg in order.</p>
+
 </section>
 
 <section class="card">
@@ -180,13 +183,14 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 
 <section class="card">
 <h2>4. Save estimate and record actuals</h2>
-<label for="km">Estimated complete-loop distance (km)</label><input id="km" type="number" min="0" step="0.1" placeholder="Google Maps total including return home">
+<button id="calculateLoopToll" type="button" class="primary btn full" style="margin-bottom:8px">Calculate Loop KM &amp; Time</button><div data-route-estimate-status class="sub" aria-live="polite" style="margin-bottom:8px"></div><label for="km">Estimated complete-loop distance (km)</label><input id="km" type="number" min="0" step="0.1" placeholder="Estimated complete-loop km">
 <div class="actions"><button id="saveEstimate">Save route estimate</button><button class="secondary" id="saveActual">Save actual results</button></div>
 <div class="grid" style="margin-top:10px">
 <div><label for="actualKm">Actual odometer distance (km)</label><input id="actualKm" type="number" min="0" step="0.1" placeholder="Actual trip km"></div>
 <div><label for="actualToll">Actual toll paid (RM)</label><input id="actualToll" type="number" min="0" step="0.01" placeholder="Enter actual toll"></div>
 <div><label for="actualOther">Actual parking / other (RM)</label><input id="actualOther" type="number" min="0" step="0.01" placeholder="Enter actual other costs"></div>
 </div>
+<div class="quick-toll-wrap card" style="margin-top:10px;background:#f7faf8"><label>Quick Toll Tap (adds once to actual toll)</label><div class="quick-toll-buttons"><button type="button" class="primary btn quick-toll" data-amount="2.10">+RM2.10 LDP</button><button type="button" class="primary btn quick-toll" data-amount="1.80">+RM1.80 SILK</button><button type="button" class="primary btn quick-toll" data-amount="1.85">+RM1.85 BESRAYA</button><button type="button" class="primary btn quick-toll" data-amount="1.75">+RM1.75 GCE</button><button type="button" class="primary btn quick-toll" data-amount="1.60">+RM1.60 NKVE</button></div><div class="grid" style="margin-top:8px"><input id="customTollTap" type="number" min="0" step="0.01" placeholder="Custom toll RM"><button id="addCustomTollTap" type="button" class="primary btn">Custom toll (+ Add)</button></div><button id="undoTollTap" type="button" class="secondary btn full" style="margin-top:8px">Undo last tap</button><div id="tollTapStatus" class="small" aria-live="polite" style="margin-top:6px">Tap history: 0</div></div>
 <div id="recordStatus" class="sub" aria-live="polite"></div>
 <div class="row" style="align-items:center;margin-top:14px;flex-wrap:wrap"><h3 style="font-size:15px;margin:0">Saved route records</h3><button type="button" class="secondary" id="copyHistory" style="width:auto">Copy History (CSV)</button><button type="button" class="secondary" id="deleteAllHistory" style="width:auto">Delete all records</button></div><div id="savedRecords" class="sub">No saved routes yet.</div>
 </section>
@@ -224,10 +228,10 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
  </div>
  <div class="card">
   <h2>2. Suggested complete delivery loop</h2>
-  <p class="small">Use the navigation button in Toll &amp; Route. The route uses the synced delivery stops and helper setting.</p>
+  <p class="small">Tap Calculate Loop KM &amp; Time in either route tab to estimate the complete loop. Use Waze separately for driving directions.</p>
   <div class="grid">
-   <div class="field"><label>Google Maps distance (km)</label><input id="stackMapsKm" type="number" min="0" step=".1" placeholder="Enter Maps total km"></div>
-   <div class="field"><label>Google Maps driving time</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackMapsHours" class="small">Hours</label><input id="stackMapsHours" type="number" min="0" step="1" placeholder="e.g. 3"></div><div><label for="stackMapsMinutes" class="small">Minutes</label><input id="stackMapsMinutes" type="number" min="0" max="59" step="1" placeholder="e.g. 14"></div></div><p class="small" style="margin:5px 0 0">Enter the time as shown in Google Maps, e.g. 3 hr 14 min.</p></div>
+   <div class="field"><button id="calculateLoopStack" type="button" class="primary btn full" style="margin-bottom:8px">Calculate Loop KM &amp; Time</button><div data-route-estimate-status class="small" aria-live="polite"></div><label>Estimated loop distance (km)</label><input id="stackMapsKm" type="number" min="0" step=".1" placeholder="Estimated complete-loop km"></div>
+   <div class="field"><label>Estimated driving time</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackMapsHours" class="small">Hours</label><input id="stackMapsHours" type="number" min="0" step="1" placeholder="e.g. 3"></div><div><label for="stackMapsMinutes" class="small">Minutes</label><input id="stackMapsMinutes" type="number" min="0" max="59" step="1" placeholder="e.g. 14"></div></div><p class="small" style="margin:5px 0 0">Enter the time as shown in Google Maps, e.g. 3 hr 14 min.</p></div>
    <div class="field"><label>Distance safety buffer (%)</label><input id="stackBuffer" type="number" min="0" max="30" step="1" value="5"></div>
    <div class="field"><label>Traffic / fuel estimate</label><select id="stackTraffic"><option value="smooth">Normal (13 km/L)</option><option value="mixed" selected>Mixed (10.5 km/L)</option><option value="heavy">Heavy (8.5 km/L)</option></select></div>
   </div>
@@ -329,19 +333,6 @@ document.querySelectorAll('nav button[data-view]').forEach(btn=>btn.addEventList
  document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b===btn));
  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id===target));
 }));
-// Register the route button before feature initialisation. This prevents an
-// unrelated initialisation error from leaving the visible button inert.
-const mapsButton=document.getElementById('maps');
-if(mapsButton)mapsButton.addEventListener('click',()=>{
- const host=document.getElementById('mapsLegs');
- try{
-  if(typeof window.__drphOpenMapsRoute!=='function')throw new Error('Route planner did not finish initialising. Reload the latest v17 app files.');
-  window.__drphOpenMapsRoute();
- }catch(err){
-  if(host)host.textContent='Google Maps route error: '+(err&&err.message?err.message:String(err));
-  console.error('Google Maps route error',err);
- }
-});
 try{(function(){
 
 const $=id=>document.getElementById(id)||safeMissingElement(), KEY='deliveryProfitTrackerV1';
@@ -788,39 +779,6 @@ function routePoints(){
  p.push(home);
  return p.filter(Boolean);
 }
-function buildGoogleMapsRoute(){
- // Match the working standalone app: one Google Maps Directions API URL,
- // one origin, one destination, and an ordered pipe-separated waypoint list.
- const allStops=routePoints();
- if(allStops.length<2)return {allStops,url:''};
- const origin=allStops[0];
- const destination=allStops[allStops.length-1];
- const waypoints=allStops.slice(1,-1);
- const params=new URLSearchParams({
-  api:'1',
-  origin,
-  destination,
-  travelmode:'driving'
- });
- if(waypoints.length)params.set('waypoints',waypoints.join('|'));
- return {allStops,origin,destination,waypoints,url:'https://www.google.com/maps/dir/?'+params.toString()};
-}
-function openMapsRoute(){
- const built=buildGoogleMapsRoute(),host=$r('mapsLegs');
- if(!built.url){
-  if(host)host.textContent='Enter a home base and at least one route destination.';
-  return;
- }
- // Keep window.open directly inside the button's click call, as in the
- // standalone app, so Android receives the user-initiated navigation.
- const opened=window.open(built.url,'_blank','noopener');
- if(host){
-  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  host.innerHTML=`<strong>Full loop prepared · ${built.allStops.length} route points · ${built.waypoints.length} intermediate stops</strong><br>${opened?'Google Maps route opened.':'If Google Maps did not open, use the link below.'}<br><a class="primary btn" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="${esc(built.url)}" target="_self" rel="noopener">Open complete route in Google Maps</a><details style="margin-top:9px"><summary>Show complete stop sequence</summary><ol>${built.allStops.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>`;
- }
-}
-window.__drphOpenMapsRoute=openMapsRoute;
-
 $r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
 
 $r('copy').onclick=async()=>{let c=calc(),km=+$r('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$r('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$r('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$r('status').textContent=txt}};
@@ -977,6 +935,20 @@ function syncActualExpense(source){
 window.__syncActualExpensePair=syncActualExpense;
 ['actualToll','stackActualToll'].forEach(id=>$r(id)?.addEventListener('input',()=>syncActualExpense(id)));
 ['actualOther','stackActualOther'].forEach(id=>$r(id)?.addEventListener('input',()=>syncActualExpense(id)));
+// v22 Quick Toll Tap: each click applies one fixed increment and never dispatches an input event.
+const QUICK_TOLL_HISTORY_KEY='drph_quick_toll_history_v22';
+let tollTapHistory=[];try{const saved=JSON.parse(localStorage.getItem(QUICK_TOLL_HISTORY_KEY)||'[]');if(Array.isArray(saved))tollTapHistory=saved.filter(x=>Number.isFinite(Number(x.amount))&&Number(x.amount)>0).map(x=>({label:String(x.label||'Toll'),amount:Number(x.amount)}));}catch(e){}
+function renderTollTapStatus(){const el=$r('tollTapStatus');if(el)el.textContent=`Tap history: ${tollTapHistory.length} · Added RM${tollTapHistory.reduce((s,x)=>s+x.amount,0).toFixed(2)}`;}
+function applyQuickTollTap(amount,label){const add=Math.round(Number(amount)*100)/100;if(!Number.isFinite(add)||add<=0){$r('tollTapStatus').textContent='Enter a custom toll amount greater than RM0.00.';return;}
+ const current=Math.max(0,Number($r('actualToll').value)||0),next=Math.round((current+add)*100)/100;
+ $r('actualToll').value=next.toFixed(2);$r('stackActualToll').value=next.toFixed(2);
+ tollTapHistory.push({label:String(label),amount:add});try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,JSON.stringify(tollTapHistory));}catch(e){}
+ syncActualExpense('actualToll');renderTollTapStatus();
+}
+document.querySelectorAll('.quick-toll[data-amount]').forEach(btn=>btn.addEventListener('click',()=>applyQuickTollTap(Number(btn.dataset.amount),btn.textContent.trim())));
+$r('addCustomTollTap')?.addEventListener('click',()=>{const value=Number($r('customTollTap').value);if(!Number.isFinite(value)||value<=0){$r('tollTapStatus').textContent='Enter a custom toll amount greater than RM0.00.';return;}applyQuickTollTap(value,'Custom toll');$r('customTollTap').value='';});
+$r('undoTollTap')?.addEventListener('click',()=>{const last=tollTapHistory.pop();if(!last){renderTollTapStatus();return;}const current=Math.max(0,Number($r('actualToll').value)||0),next=Math.max(0,Math.round((current-last.amount)*100)/100);$r('actualToll').value=next.toFixed(2);$r('stackActualToll').value=next.toFixed(2);try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,JSON.stringify(tollTapHistory));}catch(e){}syncActualExpense('actualToll');renderTollTapStatus();});
+renderTollTapStatus();
 $r('actualKm').value=localStorage.getItem('smartRouteOptimizerActualKmDraftV1')||'';
 $r('actualKm').addEventListener('input',()=>localStorage.setItem('smartRouteOptimizerActualKmDraftV1',$r('actualKm').value));
 $r('actualToll').addEventListener('input',()=>{const v=$r('actualToll').value;if(v!==''&&Number.isFinite(Number(v))&&Number(v)>=0){const recs=getRouteRecords();if(selectedRecordId){const i=recs.findIndex(x=>x.id===selectedRecordId);if(i>=0){recs[i].actualTollDraft=Number(v);setRouteRecords(recs);}}}});
@@ -1145,37 +1117,51 @@ function icsEscape(value){return String(value).replace(/\\/g,'\\\\').replace(/\n
 function icsUtcStamp(date,time){const [hh,mm]=time.split(':').map(Number);const d=new Date(date+'T00:00:00+08:00');d.setUTCHours(d.getUTCHours()+hh-8,d.getUTCMinutes()+mm,0,0);return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');}
 function icsLocalStamp(date,time){return date.replace(/-/g,'')+'T'+time.replace(':','')+'00';}
 function foldIcsLine(line){const out=[];let part='';for(const ch of line){if(new TextEncoder().encode(part+ch).length>73){out.push(part);part=' '+ch;}else part+=ch;}out.push(part);return out.join('\r\n');}
-function downloadTodaysAlarms(){const date=localDate(),z=fmtTime(prayerTimes?.Dhuhr),a=fmtTime(prayerTimes?.Asr);if(z==='--:--'||a==='--:--'){$('alertStatus').textContent='Cannot create today’s Solat alarms: JAKIM Zohor / Asar times are not available. Refresh GPS or wait for prayer times to load.';return;}
- const events=[{time:'10:00',title:'10:00 AM Roll-Out',desc:'Reset Myvi Trip meter to 0.0 km'},{time:z,title:'JAKIM Zohor Prayer',desc:'Today’s JAKIM Zohor prayer time'},{time:a,title:'JAKIM Asar Prayer',desc:'Today’s JAKIM Asar prayer time'}];
- if($('returnViaHub')?.checked)events.push({time:'16:10',title:'4:10 PM Konica Cutoff',desc:'Konica return cutoff — begin return via Konica Minolta'});
- const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Delivery Route Profit HQ//v9//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','X-LIC-LOCATION:Asia/Kuala_Lumpur','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
- events.forEach((ev,i)=>{const uid=`drph-v9-${date}-${i}@delivery-route-profit-hq`;lines.push('BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kuala_Lumpur:${icsLocalStamp(date,ev.time)}`,'DURATION:PT1M',`SUMMARY:${icsEscape(ev.title)}`,`DESCRIPTION:${icsEscape(ev.desc)}`,'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0S','END:VALARM','END:VEVENT');});
- lines.push('END:VCALENDAR');const ics=lines.map(foldIcsLine).join('\r\n')+'\r\n';const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`Delivery-HQ-Alarms-${date}.ics`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('alertStatus').textContent=`Downloaded ${events.length} calendar alarms for ${date}. Import the .ics into your phone calendar and allow calendar notifications.`;}
-$('syncTodaysAlarms')?.addEventListener('click',downloadTodaysAlarms);
-async function exportFullYearAlarms(){
+async function buildFullYearIcs(){
  const start=new Date();start.setHours(0,0,0,0);const end=new Date(start);end.setDate(end.getDate()+364);
  const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- const years=[...new Set([start.getFullYear(),end.getFullYear()])];
- const timingsByDate={};try{
-  for(const year of years){const url=`https://api.aladhan.com/v1/calendarByCity/${year}?city=${encodeURIComponent('Shah Alam')}&country=${encodeURIComponent('Malaysia')}&method=17`;
-   const res=await fetch(url);if(!res.ok)throw new Error(`JAKIM annual calendar HTTP ${res.status} for ${year}`);const json=await res.json();if(json.code!==200||!Array.isArray(json.data))throw new Error('AlAdhan annual calendar data unavailable');
-   const ingest=item=>{if(Array.isArray(item)){item.forEach(ingest);return;}if(!item||typeof item!=='object')return;const gd=item.date?.gregorian?.date;if(gd&&item.timings){const [dd,mm,yy]=gd.split('-');const iso=`${yy}-${mm}-${dd}`;timingsByDate[iso]=item.timings;return;}Object.values(item).forEach(ingest);};ingest(json.data);
-  }
- }catch(err){$('alertStatus').textContent='Full-year export failed: '+err.message+'. No partial calendar file was downloaded.';return;}
+ const years=[...new Set([start.getFullYear(),end.getFullYear()])],timingsByDate={};
+ for(const year of years){
+  const url=`https://api.aladhan.com/v1/calendarByCity/${year}?city=${encodeURIComponent('Shah Alam')}&country=${encodeURIComponent('Malaysia')}&method=17`;
+  const res=await fetch(url);if(!res.ok)throw new Error(`JAKIM annual calendar HTTP ${res.status} for ${year}`);
+  const json=await res.json();if(json.code!==200||!Array.isArray(json.data))throw new Error(`JAKIM calendar data unavailable for ${year}`);
+  const ingest=item=>{if(Array.isArray(item)){item.forEach(ingest);return;}if(!item||typeof item!=='object')return;const gd=item.date?.gregorian?.date;if(gd&&item.timings){const [dd,mm,yy]=gd.split('-');timingsByDate[`${yy}-${mm}-${dd}`]=item.timings;return;}Object.values(item).forEach(ingest);};ingest(json.data);
+ }
  const includeCutoff=$('includeKonicaCalendar')?.checked===true,earlyZ=$('earlyZohorAlert')?.checked===true,earlyA=$('earlyAsarAlert')?.checked===true;
  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Delivery Route Profit HQ//v21//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Delivery HQ · 365-Day Solat & Shift Alarms','BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','X-LIC-LOCATION:Asia/Kuala_Lumpur','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Delivery Route Profit HQ//v22//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Delivery HQ · 365-Day Solat & Shift Alarms','BEGIN:VTIMEZONE','TZID:Asia/Kuala_Lumpur','X-LIC-LOCATION:Asia/Kuala_Lumpur','BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:MYT','DTSTART:19700101T000000','END:STANDARD','END:VTIMEZONE'];
  let eventCount=0;
- function addEvent(date,time,title,desc,early){const [hh,mi]=time.split(':').map(Number);if(!Number.isFinite(hh)||!Number.isFinite(mi))return;const uid=`drph-v21-${date}-${eventCount}@delivery-route-profit-hq`;lines.push('BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kuala_Lumpur:${icsLocalStamp(date,time)}`,'DURATION:PT1M',`SUMMARY:${icsEscape(title)}`,`DESCRIPTION:${icsEscape(desc)}`,'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0S','END:VALARM');if(early){lines.push('BEGIN:VALARM','ACTION:AUDIO','TRIGGER:-PT10M','END:VALARM');}lines.push('END:VEVENT');eventCount++;}
- for(let i=0;i<365;i++){const d=new Date(start);d.setDate(start.getDate()+i);const date=dateKey(d),t=timingsByDate[date];if(!t){$('alertStatus').textContent=`Calendar response is missing ${date}. Export cancelled rather than generating inaccurate prayer times.`;return;}
+ function addEvent(date,time,title,desc,early){const [hh,mi]=time.split(':').map(Number);if(!Number.isFinite(hh)||!Number.isFinite(mi))throw new Error(`Invalid prayer time ${time} on ${date}`);const uid=`drph-v22-${date}-${eventCount}@delivery-route-profit-hq`;lines.push('BEGIN:VEVENT',`UID:${uid}`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kuala_Lumpur:${icsLocalStamp(date,time)}`,'DURATION:PT1M',`SUMMARY:${icsEscape(title)}`,`DESCRIPTION:${icsEscape(desc)}`,'BEGIN:VALARM','ACTION:AUDIO','TRIGGER:PT0S','END:VALARM');if(early)lines.push('BEGIN:VALARM','ACTION:AUDIO','TRIGGER:-PT10M','END:VALARM');lines.push('END:VEVENT');eventCount++;}
+ for(let i=0;i<365;i++){const d=new Date(start);d.setDate(start.getDate()+i);const date=dateKey(d),t=timingsByDate[date];if(!t)throw new Error(`Calendar response is missing ${date}; export cancelled rather than generating inaccurate prayer times.`);
   addEvent(date,'10:00','10:00 AM Daily Roll-Out','Reset Myvi Trip A/B meter to 0.0 km',false);
-  const z=fmtTime(t.Dhuhr),a=fmtTime(t.Asr);if(z==='--:--'||a==='--:--'){$('alertStatus').textContent=`JAKIM Zohor / Asar time missing for ${date}; export cancelled.`;return;}
+  const z=fmtTime(t.Dhuhr),a=fmtTime(t.Asr);if(z==='--:--'||a==='--:--')throw new Error(`JAKIM Zohor / Asar time missing for ${date}; export cancelled.`);
   addEvent(date,z,'Zohor Time Entered — Find Nearest Masjid/Surau','Exact AlAdhan method 17 Shah Alam prayer time',earlyZ);
   addEvent(date,a,'Asar Time Entered — Pray Asar','Exact AlAdhan method 17 Shah Alam prayer time',earlyA);
   if(includeCutoff)addEvent(date,'16:10','50 Mins Until 5:00 PM Konica Cutoff','Begin the planned Konica return cutoff at 4:10 PM',false);
  }
- lines.push('END:VCALENDAR');const ics=lines.map(foldIcsLine).join('\r\n')+'\r\n';const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`Delivery-HQ-JAKIM-365-Day-Alarms-${dateKey(start)}.ics`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);$('alertStatus').textContent=`Exported 365 days (${eventCount} calendar events) using AlAdhan method 17 Shah Alam calendar. Import the ICS once; phone calendar settings control notification sounds.`;
+ lines.push('END:VCALENDAR');return {ics:lines.map(foldIcsLine).join('\r\n')+'\r\n',eventCount,startDate:dateKey(start)};
+}
+let fullYearIcsText='',fullYearIcsBlobUrl='',fullYearIcsFileName='selangor-solat-shift-alarms.ics';
+async function exportFullYearAlarms(){
+ const status=$('icsStatus');if(status){status.style.display='block';status.textContent='Fetching 365-day JAKIM Selangor prayer calendar...';}
+ try{
+  const result=await buildFullYearIcs();fullYearIcsText=result.ics;
+  const blob=new Blob([fullYearIcsText],{type:'text/calendar;charset=utf-8'});
+  if(fullYearIcsBlobUrl)URL.revokeObjectURL(fullYearIcsBlobUrl);fullYearIcsBlobUrl=URL.createObjectURL(blob);
+  const dataUrl='data:text/calendar;charset=utf-8,'+encodeURIComponent(fullYearIcsText);
+  if(status){status.innerHTML=`<strong>Calendar ready:</strong> ${result.eventCount} alarms covering 365 days from ${result.startDate}. Tap Download or Share / Open in Calendar. Phone calendar settings control whether alarms make sound.<div style="display:grid;gap:8px;margin-top:10px"><a id="downloadFullYearIcs" class="primary btn full" style="display:block;text-align:center;text-decoration:none;background:#1b5e3a;color:#fff" href="${fullYearIcsBlobUrl}" download="selangor-solat-shift-alarms.ics">Download selangor-solat-shift-alarms.ics</a><button id="shareFullYearIcs" class="primary btn full" type="button" style="background:#1b5e3a;color:#fff">Share / Open in Calendar</button></div><div class="small" style="margin-top:7px">If the Android share sheet does not list Calendar, use the Download link and open the .ics file from Downloads.</div>`;
+   const share=$('shareFullYearIcs');share.addEventListener('click',async()=>{
+    const file=typeof File==='function'?new File([fullYearIcsText],fullYearIcsFileName,{type:'text/calendar;charset=utf-8'}):null;
+    if(navigator.share){
+     try{if(file&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'Selangor Solat & Shift Alarms',text:'365-day JAKIM Shah Alam calendar'});return;}}catch(e){if(e.name==='AbortError')return;}
+     try{await navigator.share({title:'Selangor Solat & Shift Alarms',text:'Open or save the 365-day calendar file.',url:dataUrl});return;}catch(e){if(e.name==='AbortError')return;}
+    }
+    // User tap directly opens the calendar data URI when file sharing is unsupported.
+    const opened=window.open(dataUrl,'_blank');if(!opened)window.location.href=dataUrl;
+   });
+  }
+  if($('alertStatus'))$('alertStatus').textContent=`Full-year calendar ready: ${result.eventCount} alarms for 365 days. Download or share the visible file in the status box.`;
+ }catch(err){if(status){status.textContent='Full-year calendar export failed: '+(err?.message||String(err));}if($('alertStatus'))$('alertStatus').textContent='Full-year calendar export failed. See the visible ICS status box for details.';}
 }
 $('exportFullYearAlarms')?.addEventListener('click',exportFullYearAlarms);
 if(localStorage.getItem('drph_include_konica_ics_v21')==='true'&&$('includeKonicaCalendar'))$('includeKonicaCalendar').checked=true;
@@ -1184,7 +1170,7 @@ $('includeKonicaCalendar')?.addEventListener('change',()=>localStorage.setItem('
 // Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
 const inRange=(n,a,b)=>n>=a&&n<=b;
 function postcodeList(){const feeder=String($('preHub')?.value||'');const fromFeeder=(feeder.match(/\b\d{5}\b/g)||[]).map(Number);const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
-function corridorFor(n){if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};if(inRange(n,40000,40470)||inRange(n,46000,46990)||inRange(n,47300,47830))return {name:'West / Local Outer Ring',amount:0};return {name:'Local Outer Ring',amount:0};}
+function corridorFor(n){if(inRange(n,50000,59999))return {name:'KL Inner-South / Local Outer Ring',amount:0};if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};if(inRange(n,40000,40470)||inRange(n,46000,46990)||inRange(n,47300,47830))return {name:'West / Local Outer Ring',amount:0};return {name:'Local Outer Ring',amount:0};}
 let autoTollActive=false;
 function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const allowance=6.50;const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false;if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||base*(1+(buffered?0.10:0));if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v11','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper &amp; home-base corridor allowance: RM${allowance.toFixed(2)} (always included)<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
 if($('suggestTolls'))$('suggestTolls').onclick=estimateDoorToDoorToll;
@@ -1208,7 +1194,7 @@ if(autoTollActive){$('stackToll')?.addEventListener('change',()=>{});}
 const OSRM_CACHE_KEY='drph_osrm_route_cache_v21';
 const OSRM_GEO_CACHE_KEY='drph_osrm_geocode_cache_v21';
 let routeEstimateTimer=null,lastGeocodeRequest=0;
-function estimateStatus(text){const el=$('routeEstimateStatus');if(el)el.textContent=text;}
+function estimateStatus(text){document.querySelectorAll('[data-route-estimate-status]').forEach(el=>el.textContent=text);}
 function routeEstimateKey(){return JSON.stringify({date:$r('routeDate').value||$r('stackDate').value||localDate(),points:routePoints()});}
 function saveRouteEstimateCache(key,value){try{const c=JSON.parse(localStorage.getItem(OSRM_CACHE_KEY)||'{}');c[key]=value;localStorage.setItem(OSRM_CACHE_KEY,JSON.stringify(c));}catch(e){}}
 function readRouteEstimateCache(key){try{return JSON.parse(localStorage.getItem(OSRM_CACHE_KEY)||'{}')[key]||null;}catch(e){return null;}}
@@ -1235,7 +1221,7 @@ function writeEstimatedRoute(km,minutes,source){
 async function estimateRouteAutomatically(){
  const points=routePoints();const jobs=window.__sharedRouteJobs||[];if(!jobs.some(j=>String(j.address||'').trim()||String(j.postcode||'').trim())){estimateStatus('Add at least one delivery company/address or postcode. The estimator will then calculate the complete loop.');return;}if(points.length<2){estimateStatus('Enter the route points and delivery postcodes to estimate the complete loop.');return;}
  const key=routeEstimateKey(),cached=readRouteEstimateCache(key);if(cached){writeEstimatedRoute(cached.km,cached.minutes,cached.source+' (cached)');return;}
- estimateStatus('Resolving route postcodes / addresses, then requesting OSRM driving distance and duration…');
+ estimateStatus('Resolving route points and requesting OSRM driving distance and duration…');
  try{
   const coords=[];for(const point of points)coords.push(await geocodeRoutePoint(point));
   const coordPath=coords.map(p=>`${p.lon},${p.lat}`).join(';');
@@ -1250,13 +1236,26 @@ async function estimateRouteAutomatically(){
   }catch(fallbackErr){estimateStatus('Route estimate unavailable: '+fallbackErr.message+'. Enter Maps km/time manually; no misleading zero estimate was written.');}
  }
 }
+function builtInPostcodeCoordinate(place){
+ const match=String(place||'').match(/\b(\d{5})\b/),pc=match?Number(match[1]):null;if(!pc){if(/Subang Bestari|Shah Alam/i.test(place))return SHAH_ALAM;if(/Gugusan Melur|Kota Damansara|Damansara/i.test(place))return {lat:3.1450,lon:101.5890};return null;}
+ // Built-in representative town centroids for the Klang Valley / Selangor postcode corridor.
+ // They are intentionally labelled approximate; OSRM geocoding is preferred when available.
+ const exact={'40000':{lat:3.0738,lon:101.5183},'40100':{lat:3.0730,lon:101.5320},'40150':{lat:3.0830,lon:101.5310},'40200':{lat:3.0720,lon:101.5090},'43000':{lat:2.9930,lon:101.7870},'43300':{lat:3.0120,lon:101.7070},'47810':{lat:3.1430,lon:101.5850},'46200':{lat:3.1050,lon:101.6050},'47100':{lat:3.0320,lon:101.6160},'47500':{lat:3.0430,lon:101.5850},'48000':{lat:3.3210,lon:101.5760},'50000':{lat:3.1470,lon:101.6950},'50470':{lat:3.1260,lon:101.6730},'57000':{lat:3.1120,lon:101.7110},'62000':{lat:2.9260,lon:101.6960},'63000':{lat:2.9260,lon:101.6960},'64000':{lat:2.7500,lon:101.7000},'68000':{lat:3.1500,lon:101.7600},'68100':{lat:3.2370,lon:101.6840}};
+ if(exact[String(pc)])return exact[String(pc)];
+ const bands=[
+  [40000,40999,{lat:3.0738,lon:101.5183}],[41000,41999,{lat:3.0449,lon:101.4450}],[42000,42999,{lat:3.0200,lon:101.4200}],
+  [43000,43999,{lat:3.0100,lon:101.7900}],[44000,44999,{lat:3.5700,lon:101.6500}],[45000,45999,{lat:3.3500,lon:101.2500}],
+  [46000,46999,{lat:3.1050,lon:101.6050}],[47000,47999,{lat:3.0800,lon:101.6000}],[48000,48999,{lat:3.3210,lon:101.5760}],[49000,49999,{lat:3.2000,lon:101.7000}],
+  [50000,59999,{lat:3.1390,lon:101.6860}],[60000,61999,{lat:3.1390,lon:101.6860}],[62000,63999,{lat:2.9260,lon:101.6960}],
+  [64000,65999,{lat:2.7500,lon:101.7000}],[66000,67999,{lat:2.9260,lon:101.6960}],[68000,68099,{lat:3.1500,lon:101.7600}],[68100,68100,{lat:3.2370,lon:101.6840}]
+ ];for(const [lo,hi,coord] of bands)if(pc>=lo&&pc<=hi)return coord;return null;
+}
 async function safeFallbackCoordinate(place){
- try{return await geocodeRoutePoint(place);}catch(e){const m=String(place||'').match(/\b(\d{5})\b/);const pc=m?m[1]:'';
-  const centroids={'40000':{lat:3.0738,lon:101.5183},'40100':{lat:3.073,lon:101.532},'40150':{lat:3.083,lon:101.531},'40200':{lat:3.072,lon:101.509},'47810':{lat:3.143,lon:101.585},'46200':{lat:3.105,lon:101.605}};
-  if(centroids[pc])return centroids[pc];if(/Subang Bestari|Shah Alam/i.test(place))return SHAH_ALAM;throw new Error('No cached coordinate or postcode centroid available for '+place);
- }
+ const builtIn=builtInPostcodeCoordinate(place);if(builtIn)return builtIn;
+ try{return await geocodeRoutePoint(place);}catch(e){throw new Error('No built-in postcode centroid or cached coordinate for '+place);}
 }
 function scheduleRouteEstimate(){clearTimeout(routeEstimateTimer);routeEstimateTimer=setTimeout(estimateRouteAutomatically,900);}
+$('calculateLoopToll')?.addEventListener('click',()=>estimateRouteAutomatically());$('calculateLoopStack')?.addEventListener('click',()=>estimateRouteAutomatically());
 ['home','helper','helperAddr','preHub','hub','returnViaHub','routeDate'].forEach(id=>$r(id)?.addEventListener('change',scheduleRouteEstimate));
 $r('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-address,.stop-postcode'))scheduleRouteEstimate();});
 $r('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-name,.sj-postcode'))scheduleRouteEstimate();});
@@ -1268,16 +1267,28 @@ function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.v
 // Start New Day clears only active form/draft fields; saved history arrays are never touched.
 function startNewDayForm(){
  const today=localDate();selectedRecordId=null;
- const clearIds=['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes','actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'];clearIds.forEach(id=>{if($(id))$(id).value='';});
- if($r('routeDate'))$r('routeDate').value=today;if($r('stackDate'))$r('stackDate').value=today;window.__resetActiveStackDraft?.(today);
- if($r('home'))$r('home').value='Subang Bestari, Shah Alam, Selangor, Malaysia';if($r('helper'))$r('helper').checked=false;if($r('helperAddr'))$r('helperAddr').value='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';if($r('preHub'))$r('preHub').value='';if($r('hub'))$r('hub').value='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';if($r('returnViaHub'))$r('returnViaHub').checked=false;
- if($r('stackHelper'))$r('stackHelper').checked=false;if($r('stackToll'))$r('stackToll').value='';if($r('stackOther'))$r('stackOther').value='0';if($r('manual'))$r('manual').value='0';if($r('buffer'))$r('buffer').value=$r('tollBufferEnabled')?.checked?'10':'0';document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');calc();
- if($r('actualToll'))$r('actualToll').value='';if($r('stackActualToll'))$r('stackActualToll').value='';if($r('actualOther'))$r('actualOther').value='';if($r('stackActualOther'))$r('stackActualOther').value='';
- window.__setSharedRouteJobs?.([],'stack');window.__setEstimatedKm?.('','stack');
- try{localStorage.setItem('smartRouteOptimizerActualKmDraftV1','');}catch(e){}window.__calculateStack?.();window.__saveStackDraft?.();saveActiveDraft();saveTollDraft();window.__saveTollFormDraft?.();
- if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs, Monthly Report and route history were not changed.';
- if($('stackStatus'))$('stackStatus').textContent='New day form reset. Saved stacking plans were not changed.';
- estimateStatus('New day form is ready. Route estimate will run after you enter delivery points.');
+ // Only active form/draft values are reset. Saved route records and reports are never read or written here.
+ const clearIds=['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes','actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'];
+ clearIds.forEach(id=>{if($(id))$(id).value='0';});
+ ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
+ if($r('routeDate'))$r('routeDate').value=today;if($r('stackDate'))$r('stackDate').value=today;
+ if($r('home'))$r('home').value='Subang Bestari, Shah Alam, Selangor, Malaysia';
+ if($r('helper'))$r('helper').checked=false;if($r('helperAddr'))$r('helperAddr').value='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';
+ if($r('preHub'))$r('preHub').value='';if($r('hub'))$r('hub').value='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';
+ if($r('returnViaHub'))$r('returnViaHub').checked=false;if($r('stackHelper'))$r('stackHelper').checked=false;
+ if($r('stackToll'))$r('stackToll').value='';if($r('stackOther'))$r('stackOther').value='0';if($r('manual'))$r('manual').value='0';if($r('buffer'))$r('buffer').value=$r('tollBufferEnabled')?.checked?'10':'0';
+ document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');calc();
+ // Two blank Route A/B jobs are the shared active draft, not saved history.
+ window.__setSharedRouteJobs?.([{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}],'stack');
+ window.__resetActiveStackDraft?.(today);window.__setEstimatedKm?.('','stack');
+ // Reset actual values and quick-tap undo history only.
+ ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});if($r('customTollTap'))$r('customTollTap').value='';
+ tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,JSON.stringify(tollTapHistory));}catch(e){};renderTollTapStatus();
+ try{localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');}catch(e){}
+ window.__calculateStack?.();window.__saveStackDraft?.();saveActiveDraft();saveTollDraft();window.__saveTollFormDraft?.();
+ if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were not changed.';
+ if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved stacking plans were not changed.';
+ estimateStatus('New day form is ready. Enter delivery stops, then tap Calculate Loop KM & Time.');
 }
 $('startNewDayToll')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
 // Keep service-worker notification presentation consistent for all notifications.

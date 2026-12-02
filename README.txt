@@ -129,3 +129,14 @@ VERSION 21 UPDATE (built from v19 source)
 - Service worker cache: delivery-route-profit-hq-v21. No upgrade code removes or clears localStorage keys.
 
 Operational note: OSRM/Nominatim are public services and may rate-limit or fail. Geocoding by postcode yields postcode-area estimates, not exact company entrances. Prayer times use AlAdhan method 17 (JAKIM calculation) for Shah Alam; this is not a direct import of JAKIM e-Solat's published timetable and can differ from the local zone timetable. OSRM driving time is route-profile based, not live traffic. Calendar alarms are delivered by the phone's calendar app; exact sound and heads-up behavior depends on Android/calendar notification settings.
+
+
+VERSION 22 FIXES
+- Full-year JAKIM 365-day ICS export now shows immediate progress and visible error/success status in #icsStatus.
+- Removed the single-day Sync Today ICS button. After export, a visible .ics download link and Share / Open in Calendar button are rendered; sharing uses a File when supported, otherwise a calendar data URI. No hidden anchor is auto-clicked after fetch.
+- Added fixed Quick Toll Tap buttons for LDP, SILK, BESRAYA, GCE and NKVE, custom amount, and undo. Each tap applies one amount directly to Actual Toll Paid and syncs the paired field without dispatching recursive input events.
+- Added Calculate Loop KM & Time buttons in both route tabs, using the existing OSRM estimator and built-in postcode-centroid Haversine fallback (1.32x road distance, 42 km/h). Centroid fallback is approximate; OSRM route result is preferred.
+- KL inner-south postcodes 50000-59999 (including 50470 and 57000) are classified Local Outer Ring RM0 before South-West matching.
+- Start New Day resets active form values, sets date today, and creates exactly two blank shared jobs; tap history and actual expense inputs reset to zero. Saved Daily Jobs and Monthly Report records are not changed.
+- Removed the Google Maps loop button, generated Google Maps route link, and waypoint helper text. Waze workflow remains separate.
+- Existing localStorage is not cleared; service worker cache version: delivery-route-profit-hq-v22.
