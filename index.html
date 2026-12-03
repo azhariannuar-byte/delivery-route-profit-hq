@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v44; live shared profitability, synchronized loop estimate, actual shift hours/minutes -->
+<!-- Delivery Route & Profit HQ v46; saved actual record integrity, separate actual expenses, active-input protection -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v44"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v46"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -69,6 +69,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 #masjidView .alert-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #masjidView button{border-radius:14px}
 .prayer-strip strong{color:#fff}
+.save-status-banner{display:block!important;background:#e8f4ec;border:1px solid #a8d0b6;border-radius:11px;padding:10px 12px;margin-top:10px;color:#145b3d!important;font-weight:800;}
 
 /* v8: high-contrast prayer strip and compact masjid directory */
 .prayer-strip{font-size:12px;font-weight:800;letter-spacing:.15px;color:#fff!important;margin-top:4px;line-height:1.35}
@@ -356,6 +357,7 @@ const $=id=>document.getElementById(id)||safeMissingElement(), KEY='deliveryProf
 const DEFAULT_FUEL_PRICE=1.99, DEFAULT_WEAR_RATE=0.10;
 const num=id=>{const el=$(id);if(!el)return 0;const v=parseFloat(el.value);return Number.isFinite(v)?v:0};
 const money=n=>'RM '+(Number.isFinite(n)?n:0).toFixed(2);
+function showStackStatus(message,success=true){const el=$('stackStatus');if(!el)return;el.textContent=message;el.className=success?'small save-status-banner':'small';if(!success){el.style.background='';el.style.border='';el.style.padding='';el.style.borderRadius='';el.style.color='';el.style.fontWeight='';}}
 function formatDuration(totalMinutes){const m=Math.max(0,Math.round(Number(totalMinutes)||0));const h=Math.floor(m/60),r=m%60;if(!m)return '0 min';return (h?`${h} hr`:'')+(h&&r?' ':'')+(r?`${r} min`:'');}
 function setDurationInputs(totalMinutes){const m=Math.max(0,Math.round(Number(totalMinutes)||0));$('stackMapsHours').value=Math.floor(m/60)||'';$('stackMapsMinutes').value=m%60||'';}
 function readDurationInputs(){const h=Math.max(0,parseInt($('stackMapsHours').value,10)||0),m=Math.max(0,Math.min(59,parseInt($('stackMapsMinutes').value,10)||0));return h*60+m;}
@@ -415,8 +417,8 @@ function reportRecords(){
   const km=Number(actual?.km??p.km)||0;
   const fuel=Number(actual?.fuel??p.fuel)||0;
   const wear=Number(actual?.wear??p.wear)||0;
-  const toll=Number(actual?.toll??p.toll)||0;
-  const other=Number(actual?.other??p.other)||0;
+  const toll=Number(actual?.actualToll??actual?.toll??p.actualToll??p.toll)||0;
+  const other=Number(actual?.actualParking??actual?.other??p.actualParking??p.other)||0;
   const costs=Number(actual?.costs??(isActual?(fuel+wear+toll+other):p.costs))||0;
   const profit=Number(actual?.profit??p.profit)||0;
   let fuelCost=Number(actual?.fuelCost??actual?.fuel??p.fuelCost??p.fuel);
@@ -630,21 +632,37 @@ $('addStackJob').addEventListener('click',()=>window.addJobRow?window.addJobRow(
 
 ['stackHelper','stackCommission','stackRestDay','stackMapsKm','stackMapsHours','stackMapsMinutes','stackBuffer','stackTraffic','stackFuelPrice','stackWear','stackToll' ,'stackOther'].forEach(id=>$(id).addEventListener('input',calculateStack));
 function newStackPlanId(){return 'stack-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);}
-$('saveStack').addEventListener('click',()=>{const p=calculateStack();if(!p.gross||!p.mapsKm){$('stackStatus').textContent='Enter at least one payout and the complete Maps distance before saving.';return}p.kind='Estimate';p.planId=newStackPlanId();const s=settings();s.stackPlans=s.stackPlans||[];s.stackPlans.unshift(p);editingStackIndex=0;localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Route estimate saved on this device. Tap it below to reopen later.';renderStackHistory()});
+$('saveStack').addEventListener('click',()=>{const p=calculateStack();if(!p.gross||!p.mapsKm){showStackStatus('Enter at least one payout and the complete Maps distance before saving.',false);return}p.date=$('stackDate').value||localDateInputValue();p.kind='Estimate';p.planId=newStackPlanId();const s=settings();s.stackPlans=s.stackPlans||[];s.stackPlans.unshift(p);editingStackIndex=0;localStorage.setItem(KEY,JSON.stringify(s));showStackStatus('Route estimate saved on this device. Tap it below to reopen later.');renderStackHistory();renderReports()});
 $('saveStackActual').addEventListener('click',()=>{
  const p=calculateStack(),actualKm=Math.max(0,parseFloat($('stackActualKm').value)||0),effectiveKm=actualKm>0?actualKm:Math.max(0,Number(p.mapsKm)||Number(p.km)||0);
  const actualFuel=(effectiveKm/13)*1.99;
- if(!p.gross||!effectiveKm){$('stackStatus').textContent='Enter job/feeder payouts and actual odometer kilometres, or provide an estimated route distance for the fuel fallback.';return;}
- const hours=Math.max(0,parseInt($('stackActualHours').value,10)||0),minutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes').value,10)||0)),totalActualHours=hours+minutes/60,actualToll=Math.max(0,parseFloat($('stackActualToll').value)||0),actualOther=Math.max(0,parseFloat($('stackActualOther').value)||0),actualWear=effectiveKm*p.wearRate,actualCosts=actualFuel+actualWear+actualToll+actualOther,actualNet=p.afterCommission-actualCosts,netKm=effectiveKm?actualNet/effectiveKm:0;
- p.kind='Actual';p.actualHours=hours;p.actualMinutes=minutes;p.totalActualHours=totalActualHours;p.actual={km:actualKm,fuel:actualFuel,toll:actualToll,other:actualOther,wear:actualWear,fuelCost:actualFuel,wearCost:actualWear,tollCost:actualToll,costs:actualCosts,profit:actualNet,netKm,actualHours:hours,actualMinutes:minutes,totalActualHours};
+ if(!p.gross||!effectiveKm){showStackStatus('Enter job/feeder payouts and actual odometer kilometres, or provide an estimated route distance for the fuel fallback.',false);return;}
+ const hours=Math.max(0,parseInt($('stackActualHours').value,10)||0),minutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes').value,10)||0)),totalActualHours=hours+minutes/60;
+ const actualToll=Math.max(0,parseFloat($('stackActualToll').value)||0),actualParking=Math.max(0,parseFloat($('stackActualOther').value)||0);
+ window.__actualExpenseState=window.__actualExpenseState||{actualToll:0,actualParking:0};
+ window.__actualExpenseState.actualToll=actualToll;window.__actualExpenseState.actualParking=actualParking;
+ const actualWear=effectiveKm*p.wearRate,actualCosts=actualFuel+actualWear+actualToll+actualParking,actualNet=p.afterCommission-actualCosts;
+ const actualNetPerKm=effectiveKm?actualNet/effectiveKm:0,actualNetPerHour=totalActualHours?actualNet/totalActualHours:0;
+ p.date=$('stackDate').value||localDateInputValue();p.kind='Actual';p.gross=Number(p.gross)||0;p.afterCommission=Number(p.afterCommission)||0;
+ p.actualHours=hours;p.actualMinutes=minutes;p.totalActualHours=totalActualHours;
+ p.actual={
+  ...(p.actual&&typeof p.actual==='object'?p.actual:{}),
+  gross:p.gross,netAfterComm:p.afterCommission,actualKm:actualKm,actualFuel:actualFuel,actualToll:actualToll,actualParking:actualParking,
+  actualHours:hours,actualMinutes:minutes,actualNetProfit:actualNet,actualNetPerKm:actualNetPerKm,actualNetPerHour:actualNetPerHour,
+  km:effectiveKm,fuel:actualFuel,toll:actualToll,other:actualParking,wear:actualWear,fuelCost:actualFuel,wearCost:actualWear,tollCost:actualToll,costs:actualCosts,profit:actualNet,netKm:actualNetPerKm,totalActualHours
+ };
  const s=settings();s.stackPlans=s.stackPlans||[];
  if(editingStackIndex!==null&&s.stackPlans[editingStackIndex]){
   const existing=s.stackPlans[editingStackIndex];
-  s.stackPlans[editingStackIndex]={...existing,...p,planId:existing.planId||p.planId||newStackPlanId(),kind:'Actual',actual:p.actual,actualHours:hours,actualMinutes:minutes,totalActualHours};
+  s.stackPlans[editingStackIndex]={...existing,...p,planId:existing.planId||p.planId||newStackPlanId(),kind:'Actual',date:p.date,actual:p.actual,actualHours:hours,actualMinutes:minutes,totalActualHours};
  }else{
   p.planId=p.planId||newStackPlanId();s.stackPlans.unshift(p);editingStackIndex=0;
  }
- localStorage.setItem(KEY,JSON.stringify(s));$('stackStatus').textContent='Actual result saved against the selected plan.';renderStackHistory();renderReports();
+ localStorage.setItem(KEY,JSON.stringify(s));
+ showStackStatus('Actual result saved!',true);
+ renderStackHistory();
+ renderReports();
+ renderJobs();
 });
 
 $('resetStack').addEventListener('click',()=>{editingStackIndex=null;$('stackDate').value=localDateInputValue();$('stackMapsKm').value='';setDurationInputs(0);$('stackBuffer').value='5';$('stackCommission').value='20';$('stackRestDay').value='no';$('stackTraffic').value='mixed';$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;$('stackToll').value='';$('stackOther').value='0';$('stackHelper').checked=false;['stackActualKm','stackActualHours','stackActualMinutes','stackActualToll','stackActualOther'].forEach(id=>$(id).value='');window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;$('stackStatus').textContent='Route cleared.';window.__setSharedRouteJobs?.([],'stack');$('routeDate').value=$('stackDate').value;$('helper').checked=false;calculateStack()});
@@ -1045,16 +1063,22 @@ function loadSavedEstimate(id){
  $r('km').value=record.estimatedKm??'';
  window.__setEstimatedKm?.($r('km').value,'toll');
  $r('actualKm').value=record.actualKm??'';$r('stackActualKm').value=record.actualKm??'';
- $r('actualToll').value=record.actualToll!=null?Number(record.actualToll).toFixed(2):Number(record.actualTollDraft||0).toFixed(2);$r('stackActualToll').value=$r('actualToll').value;$r('actualOther').value=record.actualOther??'';$r('stackActualOther').value=$r('actualOther').value;
+ $r('actualToll').value=record.actualToll!=null?Number(record.actualToll).toFixed(2):Number(record.actualTollDraft||0).toFixed(2);$r('stackActualToll').value=$r('actualToll').value;$r('actualOther').value=record.actualParking??record.actualOther??'';$r('stackActualOther').value=$r('actualOther').value;
  $r('recordStatus').textContent=`Loaded ${record.date} estimate. Enter direct actual expense totals, then tap Save actual results.`;
  renderSavedRecords();
  $r('stackActualKm').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 // v21: direct expense fields replace the old accumulating Quick Toll Tap implementation.
+window.__actualExpenseState=window.__actualExpenseState||{actualToll:0,actualParking:0};
 function syncActualExpense(source){
- const pairs=[['actualToll','stackActualToll'],['actualOther','stackActualOther']];
- pairs.forEach(([a,b])=>{const from=$r(source),to=$r(source===a?b:a);if(from&&to&&to.value!==from.value)to.value=from.value;});
+ const tollField=source==='actualToll'||source==='stackActualToll';
+ const stateKey=tollField?'actualToll':'actualParking';
+ const sourceId=source;
+ const sourceEl=$r(sourceId);
+ if(sourceEl)window.__actualExpenseState[stateKey]=Math.max(0,Number(sourceEl.value)||0);
+ const pairs=tollField?[['actualToll','stackActualToll']]:[['actualOther','stackActualOther']];
+ pairs.forEach(([a,b])=>{const from=$r(source),to=$r(source===a?b:a);if(from&&to&&to!==document.activeElement&&to.value!==from.value)to.value=from.value;});
  window.__saveStackDraft?.();saveTollDraft();
 }
 window.__syncActualExpensePair=syncActualExpense;
@@ -1114,7 +1138,7 @@ $r('saveActual').addEventListener('click',()=>{
  let idx=selectedRecordId?records.findIndex(r=>r.id===selectedRecordId&&!r.actualSavedAt):-1;
  if(idx<0)idx=records.findIndex(r=>r.date===date&&!r.actualSavedAt);
  if(idx<0){$r('recordStatus').textContent=`No unsaved estimate found for ${date}. Tap a saved estimate first or save a new estimate.`;return;}
- records[idx]={...records[idx],corridor:records[idx].corridor||detectZoneProfile()?.name||'Unclassified route',route:records[idx].route||routePoints().join(' → '),actualKm:Number(actualKm),actualToll:Number(actualToll),actualOther:actualOtherValue,actualSavedAt:new Date().toISOString(),completed:true};
+ records[idx]={...records[idx],corridor:records[idx].corridor||detectZoneProfile()?.name||'Unclassified route',route:records[idx].route||routePoints().join(' → '),actualKm:Number(actualKm),actualToll:Number(actualToll),actualParking:actualOtherValue,actualOther:actualOtherValue,actualSavedAt:new Date().toISOString(),completed:true};
  try{
   setRouteRecords(records);selectedRecordId=null;
   $r('actualToll').value='';$r('stackActualToll').value='';$r('actualOther').value='';$r('stackActualOther').value='';$r('actualKm').value='';
@@ -1780,8 +1804,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   const totalActualHours=actualHours+actualMinutes/60;
   const actualToll=Math.max(0,read('stackActualToll'));
   const actualParking=Math.max(0,read('stackActualOther'));
-  if($('actualToll'))$('actualToll').value=actualToll.toFixed(2);
-  if($('actualOther'))$('actualOther').value=actualParking.toFixed(2);
+  window.__actualExpenseState=window.__actualExpenseState||{actualToll:0,actualParking:0};
+  window.__actualExpenseState.actualToll=actualToll;
+  window.__actualExpenseState.actualParking=actualParking;
+  const activeInput=document.activeElement;
+  if($('actualToll')&&activeInput!==$('actualToll'))$('actualToll').value=actualToll.toFixed(2);
+  if($('actualOther')&&activeInput!==$('actualOther'))$('actualOther').value=actualParking.toFixed(2);
   const actualFuel=(actualKm/13)*1.99,actualWear=actualKm*0.10;
   const actualAllCosts=actualFuel+actualWear+actualToll+actualParking;
   const actualNet=afterCommission-actualAllCosts;
@@ -1917,7 +1945,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       let actualKm=Math.max(0,num(kmField?.value));
       if((!kmField||kmField.value.trim()==='')&&byId('actualKm')){
         actualKm=Math.max(0,num(byId('actualKm').value)||num(localStorage.getItem('smartRouteOptimizerActualKmDraftV1')));
-        if(kmField&&actualKm>0)kmField.value=String(actualKm);
+        if(kmField&&actualKm>0&&document.activeElement!==kmField)kmField.value=String(actualKm);
       }
       if(byId('actualKm'))byId('actualKm').value=String(actualKm);
 
