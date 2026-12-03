@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v42; live shared profitability, synchronized loop estimate, actual shift hours/minutes -->
+<!-- Delivery Route & Profit HQ v43; live shared profitability, synchronized loop estimate, actual shift hours/minutes -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v42"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v43"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -187,7 +187,6 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <button id="calculateLoopToll" type="button" class="primary btn full" style="margin-bottom:8px">Calculate Loop KM &amp; Time</button><div data-route-estimate-status class="sub" aria-live="polite" style="margin-bottom:8px"></div><label for="km">Estimated complete-loop distance (km)</label><input id="km" type="number" min="0" step="0.1" placeholder="Estimated complete-loop km">
 <div class="actions"><button id="saveEstimate">Save route estimate</button><button class="secondary" id="saveActual">Save actual results</button></div>
 <div class="grid" style="margin-top:10px">
-<div><label for="actualKm">Actual odometer distance (km)</label><input id="actualKm" type="number" min="0" step="0.1" placeholder="Actual trip km"></div>
 <div><label for="actualToll">Actual toll paid (RM)</label><input id="actualToll" type="number" min="0" step="0.01" placeholder="Enter actual toll"></div>
 <div><label for="actualOther">Actual parking / other (RM)</label><input id="actualOther" type="number" min="0" step="0.01" placeholder="Enter actual other costs"></div>
 </div>
@@ -234,7 +233,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
    <div class="field"><div data-route-estimate-status class="small" aria-live="polite"></div><label>Estimated loop distance (km)</label><input id="stackMapsKm" type="number" min="0" step=".1" placeholder="Estimated complete-loop km"></div>
    <div class="field"><label>Estimated driving time + stop handling</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackMapsHours" class="small">Hours</label><input id="stackMapsHours" type="number" min="0" step="1" placeholder="e.g. 3"></div><div><label for="stackMapsMinutes" class="small">Minutes</label><input id="stackMapsMinutes" type="number" min="0" max="59" step="1" placeholder="e.g. 14"></div></div><p class="small" style="margin:5px 0 0">Automatic route estimates include stop handling. Tap a time field to edit driving time only; 15 minutes per active feeder, delivery stop and Konica hub is added to total work time.</p></div>
    <div class="field"><label>Distance safety buffer (%)</label><input id="stackBuffer" type="number" min="0" max="30" step="1" value="5"></div>
-   <div class="field"><label>Traffic / fuel estimate</label><select id="stackTraffic"><option value="smooth">Normal (13 km/L)</option><option value="mixed" selected>Mixed (10.5 km/L)</option><option value="heavy">Heavy (8.5 km/L)</option></select></div>
+   <div class="field"><label>Traffic / fuel estimate</label><select id="stackTraffic"><option value="smooth" selected>Normal (13 km/L)</option><option value="mixed">Mixed (10.5 km/L)</option><option value="heavy">Heavy (8.5 km/L)</option></select></div>
   </div>
   <p class="small">The buffer is a conservative planning allowance for route variation. Set it to 0% if you want to use the exact Maps distance without adjustment. Replace estimated distance with odometer kilometres after the trip.</p>
  </div>
@@ -335,6 +334,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 
 <!-- Compatibility controls retained for shared legacy calculation/report functions; hidden because v5 uses the unified four-tab interface. -->
 <div id="legacyCompat" hidden aria-hidden="true">
+<input id="actualKm" type="hidden" value="">
 <input id="payout" value="0"><input id="outKm" value="0"><input id="returnKm" value="0"><input id="toll" value="0"><input id="parking" value="0"><input id="commission" value="20"><input id="fuelPrice" value="1.99"><input id="stopAllowance" value="0"><input id="traffic" value="smooth"><input id="wearRate" value="0.10">
 <select id="platform"><option value="uParcel">uParcel</option></select>
 <button id="resetCalc" type="button"></button><button id="saveJob" type="button"></button>
@@ -1044,11 +1044,11 @@ function loadSavedEstimate(id){
  $r('routeDate').value=record.date||'';
  $r('km').value=record.estimatedKm??'';
  window.__setEstimatedKm?.($r('km').value,'toll');
- $r('actualKm').value=record.actualKm??'';
+ $r('actualKm').value=record.actualKm??'';$r('stackActualKm').value=record.actualKm??'';
  $r('actualToll').value=record.actualToll!=null?Number(record.actualToll).toFixed(2):Number(record.actualTollDraft||0).toFixed(2);$r('stackActualToll').value=$r('actualToll').value;$r('actualOther').value=record.actualOther??'';$r('stackActualOther').value=$r('actualOther').value;
  $r('recordStatus').textContent=`Loaded ${record.date} estimate. Enter direct actual expense totals, then tap Save actual results.`;
  renderSavedRecords();
- $r('actualKm').scrollIntoView({behavior:'smooth',block:'center'});
+ $r('stackActualKm').scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 // v21: direct expense fields replace the old accumulating Quick Toll Tap implementation.
@@ -1075,8 +1075,8 @@ document.querySelectorAll('.quick-toll[data-amount]').forEach(btn=>btn.addEventL
 $r('addCustomTollTap')?.addEventListener('click',()=>{const value=Number($r('customTollTap').value);if(!Number.isFinite(value)||value<=0){$r('tollTapStatus').textContent='Enter a custom toll amount greater than RM0.00.';return;}applyQuickTollTap(value,'Custom toll');$r('customTollTap').value='';});
 $r('undoTollTap')?.addEventListener('click',()=>{const last=tollTapHistory.pop();if(!last){renderTollTapStatus();return;}const current=Math.max(0,Number($r('actualToll').value)||0),next=Math.max(0,Math.round((current-last.amount)*100)/100);$r('actualToll').value=next.toFixed(2);$r('stackActualToll').value=next.toFixed(2);try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,JSON.stringify(tollTapHistory));}catch(e){}syncActualExpense('actualToll');renderTollTapStatus();});
 renderTollTapStatus();
-$r('actualKm').value=localStorage.getItem('smartRouteOptimizerActualKmDraftV1')||'';
-$r('actualKm').addEventListener('input',()=>localStorage.setItem('smartRouteOptimizerActualKmDraftV1',$r('actualKm').value));
+$r('actualKm').value=$r('stackActualKm').value||localStorage.getItem('smartRouteOptimizerActualKmDraftV1')||'';
+$r('stackActualKm').addEventListener('input',()=>{ $r('actualKm').value=$r('stackActualKm').value;localStorage.setItem('smartRouteOptimizerActualKmDraftV1',$r('stackActualKm').value);window.recalculateAll?.(); });
 $r('actualToll').addEventListener('input',()=>{const v=$r('actualToll').value;if(v!==''&&Number.isFinite(Number(v))&&Number(v)>=0){const recs=getRouteRecords();if(selectedRecordId){const i=recs.findIndex(x=>x.id===selectedRecordId);if(i>=0){recs[i].actualTollDraft=Number(v);setRouteRecords(recs);}}}});
 $r('copyHistory').addEventListener('click',async()=>{
  const records=getRouteRecords(),quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -1107,8 +1107,8 @@ $r('saveEstimate').addEventListener('click',()=>{
  catch(e){$r('recordStatus').textContent='Save failed: '+(e&&e.message?e.message:'browser storage unavailable');}
 });
 $r('saveActual').addEventListener('click',()=>{
- const actualKm=$r('actualKm').value.trim(),actualToll=$r('actualToll').value.trim(),actualOtherValue=Math.max(0,Number($r('actualOther').value)||0);
- if(!actualKm||!Number.isFinite(Number(actualKm))||Number(actualKm)<0){$r('recordStatus').textContent='Enter the final trip-meter reading (km) before saving actual results.';$r('actualKm').focus();return;}
+ const actualKm=String($r('stackActualKm').value||'').trim(),actualToll=String($r('actualToll').value||'0').trim(),actualOtherValue=Math.max(0,Number($r('actualOther').value)||0);
+ if(!actualKm||!Number.isFinite(Number(actualKm))||Number(actualKm)<0){$r('recordStatus').textContent='Enter the final trip-meter reading (km) before saving actual results.';$r('stackActualKm').focus();return;}
  if(actualToll===''||!Number.isFinite(Number(actualToll))||Number(actualToll)<0){$r('recordStatus').textContent='Enter actual toll paid directly before saving.';$r('actualToll').focus();return;}
  const records=getRouteRecords(),date=routeRecordDate();
  let idx=selectedRecordId?records.findIndex(r=>r.id===selectedRecordId&&!r.actualSavedAt):-1;
@@ -1467,7 +1467,7 @@ $('stops')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode'))s
 $('stops')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode'))triggerRouteEstimateNow();});
 $('add')?.addEventListener('click',scheduleRouteEstimate);
 // Direct expense inputs stay identical across both route tabs.
-function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;}
+function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;window.recalculateAll?.();}
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{ $(a)?.addEventListener('input',()=>syncExpenseFields(a,b));$(b)?.addEventListener('input',()=>syncExpenseFields(b,a));});
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{if($(a)&&$(b)){if($(a).value==='')$(a).value=$(b).value;$(b).value=$(a).value;}});
 // Start New Day clears only active form/draft fields; saved history arrays are never touched.
@@ -1742,80 +1742,63 @@ document.addEventListener('DOMContentLoaded',()=>{
   persistState();recalculateAll();return true;
  }
  function recalculateAll(){
-  const feederGross=allFeeders().reduce((sum,f)=>sum+(Number(f.payout)||0),0);
-  const routeGross=state.jobs.reduce((sum,j)=>sum+(Number(j.payout)||0),0);
-  const gross=feederGross+routeGross;
-  window.__canonicalStackGross=gross;
-  let result=null;
-  try{result=window.__calculateStack?.()||null;}catch(e){}
-
-  // Keep the calculation independent of the legacy calculateStack return object.
-  const estKm=parseFloat($('stackMapsKm')?.value)||parseFloat($('km')?.value)||parseFloat(window.estimatedKm)||0;
-  const bufferPct=parseFloat($('stackBuffer')?.value)||0;
+  const safeNum=value=>{const n=parseFloat(value);return Number.isFinite(n)?n:0;};
+  const read=id=>safeNum($(id)?.value);
+  const feederGross=allFeeders().reduce((sum,f)=>sum+safeNum(f.payout),0);
+  const routeGross=state.jobs.reduce((sum,j)=>sum+safeNum(j.payout),0);
+  const gross=feederGross+routeGross;window.__canonicalStackGross=gross;
+  let result=null;try{result=window.__calculateStack?.()||null;}catch(e){}
+  const estKm=Math.max(0,read('stackMapsKm')||read('km')||safeNum(window.estimatedKm));
+  const bufferPct=Math.max(0,read('stackBuffer'));
   const adjustedKm=estKm*(1+bufferPct/100);
-  const commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission')?.value)||0))/100;
+  const commissionRate=Math.max(0,Math.min(100,read('stackCommission')))/100;
   const afterCommission=gross*(1-commissionRate);
-  const estToll=parseFloat($('stackToll')?.value)||0;
-  const fuelEst=(adjustedKm/13)*1.99;
-  const wearEst=adjustedKm*0.10;
-  const allCosts=fuelEst+wearEst+estToll;
+  const estToll=Math.max(0,read('stackToll'));
+  const fuelPrice=read('stackFuelPrice')>0?read('stackFuelPrice'):1.99;
+  const wearRate=$('stackWear')?.value!==''&&Number.isFinite(parseFloat($('stackWear').value))?Math.max(0,read('stackWear')):0.10;
+  const traffic=$('stackTraffic')?.value||'smooth';
+  const kmPerLiter=traffic==='heavy'?8.5:(traffic==='mixed'?10.5:13);
+  const fuelEst=(adjustedKm/(kmPerLiter>0?kmPerLiter:13))*fuelPrice;
+  const wearEst=adjustedKm*wearRate;
+  const otherCost=Math.max(0,read('stackOther'));
+  const allCosts=fuelEst+wearEst+estToll+otherCost;
   const estNet=afterCommission-allCosts;
   const netPerAdjustedKm=adjustedKm?estNet/adjustedKm:0;
   const grossPerAdjustedKm=adjustedKm?gross/adjustedKm:0;
-
-  const estHours=Math.max(0,parseInt($('stackMapsHours')?.value,10)||0);
-  const estMinutes=Math.max(0,Math.min(59,parseInt($('stackMapsMinutes')?.value,10)||0));
+  const estHours=Math.max(0,Math.floor(read('stackMapsHours')));
+  const estMinutes=Math.max(0,Math.min(59,Math.floor(read('stackMapsMinutes'))));
   const enteredMinutes=estHours*60+estMinutes;
-  const handling=typeof routeStopHandlingMinutes==='function'?routeStopHandlingMinutes():0;
+  const handling=typeof routeStopHandlingMinutes==='function'?safeNum(routeStopHandlingMinutes()):0;
   const totalWorkMinutes=enteredMinutes+(window.__routeDurationIncludesHandling?0:handling);
-  const workHours=Math.floor(totalWorkMinutes/60),workMinutes=totalWorkMinutes%60;
-  const workTime=enteredMinutes?`${workHours}h ${workMinutes}m`:'Enter Maps time';
-
+  const workTime=enteredMinutes?`${Math.floor(totalWorkMinutes/60)}h ${totalWorkMinutes%60}m`:'Enter Maps time';
   const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
-  set('stackGross',`Gross: RM ${gross.toFixed(2)}`);
-  set('stackGrossBreakdown',`Feeder gross RM ${feederGross.toFixed(2)} + Route gross RM ${routeGross.toFixed(2)}`);
-  set('stackProfit',`RM ${estNet.toFixed(2)}`);
-  set('stackNetKm',`RM ${netPerAdjustedKm.toFixed(2)}`);
-  set('stGross',`RM ${gross.toFixed(2)}`);
-  set('stAfter',`RM ${afterCommission.toFixed(2)}`);
-  set('stKm',adjustedKm.toFixed(1));
-  set('stFuel',money(fuelEst));
-  set('stCosts',money(allCosts));
-  set('stNetKm',money(netPerAdjustedKm));
-  set('stGrossKm',money(grossPerAdjustedKm));
-  set('stProfit',money(estNet));
-  set('stWorkTime',workTime);
-  set('actualStackGross',money(gross));
-  set('actualStackAfter',money(afterCommission));
-
-  // Actual Section 5 uses the entered odometer (not estimated loop km).
-  const actualKm=parseFloat($('stackActualKm')?.value)||0;
-  const actualHours=Math.max(0,parseInt($('stackActualHours')?.value,10)||0);
-  const actualMinutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes')?.value,10)||0));
+  // Tab 1 is the source of truth for actual odometer; keep the legacy storage field synchronized.
+  const actualKm=Math.max(0,read('stackActualKm'));
+  if($('actualKm'))$('actualKm').value=String(actualKm);
+  const actualHours=Math.max(0,Math.floor(read('stackActualHours')));
+  const actualMinutes=Math.max(0,Math.min(59,Math.floor(read('stackActualMinutes'))));
   const totalActualHours=actualHours+actualMinutes/60;
-  const actualToll=parseFloat($('stackActualToll')?.value)||0;
-  const actualParking=parseFloat($('stackActualOther')?.value)||0;
-  const actualFuel=(actualKm/13)*1.99;
-  const actualWear=actualKm*0.10;
+  const actualToll=Math.max(0,read('stackActualToll'));
+  const actualParking=Math.max(0,read('stackActualOther'));
+  if($('actualToll'))$('actualToll').value=actualToll.toFixed(2);
+  if($('actualOther'))$('actualOther').value=actualParking.toFixed(2);
+  const actualFuel=(actualKm/13)*1.99,actualWear=actualKm*0.10;
   const actualAllCosts=actualFuel+actualWear+actualToll+actualParking;
   const actualNet=afterCommission-actualAllCosts;
-  set('actualStackKm',actualKm.toFixed(1));
-  set('actualStackFuel',money(actualFuel));
-  set('actualStackCosts',money(actualAllCosts));
-  set('actualStackNetKm',actualKm?money(actualNet/actualKm):'—');
-  set('actualStackGrossKm',actualKm?money(gross/actualKm):'—');
+  set('stackGross',`Gross: RM ${gross.toFixed(2)}`);
+  set('stackGrossBreakdown',`Feeder gross RM ${feederGross.toFixed(2)} + Route gross RM ${routeGross.toFixed(2)}`);
+  set('stackProfit',money(estNet));set('stackNetKm',money(netPerAdjustedKm));
+  set('stGross',money(gross));set('stAfter',money(afterCommission));set('stKm',adjustedKm.toFixed(1));
+  set('stFuel',money(fuelEst));set('stCosts',money(allCosts));set('stNetKm',money(netPerAdjustedKm));
+  set('stGrossKm',money(grossPerAdjustedKm));set('stProfit',money(estNet));set('stWorkTime',workTime);
+  set('actualStackGross',money(gross));set('actualStackAfter',money(afterCommission));
+  set('actualStackKm',actualKm.toFixed(1));set('actualStackFuel',money(actualFuel));set('actualStackCosts',money(actualAllCosts));
+  set('actualStackNetKm',actualKm?money(actualNet/actualKm):money(0));
+  set('actualStackGrossKm',actualKm?money(gross/actualKm):money(0));
   set('actualStackProfit',money(actualNet));
-  set('actualStackHours',totalActualHours>0?`${actualHours}h ${actualMinutes}m`:'Enter shift time');
-  set('actualStackNetHour',totalActualHours>0?money(actualNet/totalActualHours)+'/hr':'Enter shift time');
-
-  if(result){
-   Object.assign(result,{
-    feederGross,routeGross,gross,commission:gross*commissionRate,afterCommission,
-    mapsKm:estKm,buffer:bufferPct/100,km:adjustedKm,fuel:fuelEst,wear:wearEst,
-    toll:estToll,costs:allCosts,profit:estNet,netKm:netPerAdjustedKm,
-    grossKm:grossPerAdjustedKm,workMinutes:totalWorkMinutes
-   });
-  }
+  set('actualStackHours',totalActualHours>0?`${actualHours}h ${actualMinutes}m`:'0h 0m');
+  set('actualStackNetHour',totalActualHours>0?money(actualNet/totalActualHours)+'/hr':money(0)+'/hr');
+  if(result)Object.assign(result,{feederGross,routeGross,gross,commission:gross*commissionRate,afterCommission,mapsKm:estKm,buffer:bufferPct/100,km:adjustedKm,fuel:fuelEst,wear:wearEst,toll:estToll,costs:allCosts,profit:estNet,netKm:netPerAdjustedKm,grossKm:grossPerAdjustedKm,workMinutes:totalWorkMinutes});
   return {feederGross,routeGross,gross,result,adjustedKm,fuelEst,allCosts,estNet,actualNet,totalActualHours};
  }
  // Replace all legacy patch bridges with one canonical model.
