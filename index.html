@@ -938,6 +938,7 @@ window.__syncActualExpensePair=syncActualExpense;
 // v22 Quick Toll Tap: each click applies one fixed increment and never dispatches an input event.
 const QUICK_TOLL_HISTORY_KEY='drph_quick_toll_history_v22';
 let tollTapHistory=[];try{const saved=JSON.parse(localStorage.getItem(QUICK_TOLL_HISTORY_KEY)||'[]');if(Array.isArray(saved))tollTapHistory=saved.filter(x=>Number.isFinite(Number(x.amount))&&Number(x.amount)>0).map(x=>({label:String(x.label||'Toll'),amount:Number(x.amount)}));}catch(e){}
+window.__clearQuickTollHistory=()=>{tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}renderTollTapStatus();};
 function renderTollTapStatus(){const el=$r('tollTapStatus');if(el)el.textContent=`Tap history: ${tollTapHistory.length} · Added RM${tollTapHistory.reduce((s,x)=>s+x.amount,0).toFixed(2)}`;}
 function applyQuickTollTap(amount,label){const add=Math.round(Number(amount)*100)/100;if(!Number.isFinite(add)||add<=0){$r('tollTapStatus').textContent='Enter a custom toll amount greater than RM0.00.';return;}
  const current=Math.max(0,Number($r('actualToll').value)||0),next=Math.round((current+add)*100)/100;
@@ -1391,6 +1392,81 @@ $('startNewDayStack')?.addEventListener('click',startNewDayForm);$('startNewDayS
 // Service worker is cache-only; no localStorage keys are removed by this version.
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{});
 setTimeout(scheduleRouteEstimate,1200);
+})();
+</script>
+
+
+<script>
+(()=>{
+'use strict';
+let resetting=false;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const $=id=>document.getElementById(id);
+const set=(id,value)=>{const el=$(id);if(el)el.value=value;};
+const check=(id,value)=>{const el=$(id);if(el)el.checked=value;};
+function resetNewDay(){
+ if(resetting)return;resetting=true;
+ const date=today(),blank=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
+ try{
+  // Set the shared route model first; it renders exactly two empty rows in both tabs.
+  if(typeof window.__setSharedRouteJobs==='function')window.__setSharedRouteJobs(blank,'reset');
+  else {
+   const stops=$('stops');if(stops)stops.innerHTML='';
+   const jobs=$('stackJobs');if(jobs)jobs.innerHTML='';
+  }
+  ['routeDate','stackDate'].forEach(id=>set(id,date));
+  ['helper','stackHelper','returnViaHub'].forEach(id=>check(id,false));
+  set('preHub','');set('customTollTap','');
+  ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>set(id,''));
+  ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>set(id,'0'));
+  set('stackToll','0');set('stackOther','0');set('manual','0');
+  if($('buffer')&&$('tollBufferEnabled'))$('buffer').value=$('tollBufferEnabled').checked?'10':'0';
+  document.querySelectorAll('#tolls .tick').forEach(el=>el.checked=false);
+  document.querySelectorAll('#tolls input[data-q]').forEach(el=>el.value='0');
+  if(typeof window.__clearQuickTollHistory==='function')window.__clearQuickTollHistory();
+  else {try{localStorage.setItem('drph_quick_toll_history_v22','[]');}catch(e){}}
+  // Explicitly normalize all active-draft stores. Saved records/history keys are not touched.
+  const fields={};
+  document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
+   fields[el.id]=(el.type==='checkbox'||el.type==='radio')
+    ?{type:el.type,value:el.checked}
+    :{type:el.tagName.toLowerCase(),value:el.value};
+  });
+  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({
+   version:1,savedAt:new Date().toISOString(),fields,
+   stackJobs:blank.map(j=>({payout:'',name:'',postcode:''})),
+   activeView:document.querySelector('.view.active')?.id||'stack'
+  }));
+  let routeDraft={fields:{},stops:[]};
+  try{routeDraft=JSON.parse(localStorage.getItem('smart_route_planner_active_draft_v1')||'null')||routeDraft;}catch(e){}
+  routeDraft.fields=routeDraft.fields||{};
+  Object.assign(routeDraft.fields,{
+   routeDate:date,stackDate:date,helper:false,stackHelper:false,returnViaHub:false,preHub:'',
+   km:'',stackMapsKm:'',estimatedDrivingHours:'',estimatedDrivingMinutes:'',
+   stackMapsHours:'',stackMapsMinutes:'',actualKm:'0',actualToll:'0',actualOther:'0',
+   stackActualKm:'0',stackActualFuel:'0',stackActualToll:'0',stackActualOther:'0',
+   manual:'0',tollSearch:''
+  });
+  routeDraft.stops=[{address:'',postcode:''},{address:'',postcode:''}];
+  localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify(routeDraft));
+  localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');
+  localStorage.setItem('drph_quick_toll_history_v22','[]');
+  // Save clean current state after render callbacks; this updates active drafts only.
+  window.__saveStackDraft?.();window.__saveTollFormDraft?.();
+  if($('tollTapStatus'))$('tollTapStatus').textContent='Tap history: 0 · Added RM0.00';
+  if($('recordStatus'))$('recordStatus').textContent='New day reset: 2 blank delivery rows, actual toll RM0.00. Saved history preserved.';
+  if($('stackStatus'))$('stackStatus').textContent='New day reset: 2 blank Route A/B rows. Saved history preserved.';
+  if($('estimateStatus'))$('estimateStatus').textContent='New day reset. Enter new delivery postcodes to calculate.';
+ }catch(err){
+  if($('stackStatus'))$('stackStatus').textContent='Reset failed: '+(err?.message||String(err));
+ }finally{resetting=false;}
+}
+document.addEventListener('click',event=>{
+ const button=event.target?.closest?.('#startNewDayStack,#startNewDayToll');
+ if(!button)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ resetNewDay();
+},true);
 })();
 </script>
 
