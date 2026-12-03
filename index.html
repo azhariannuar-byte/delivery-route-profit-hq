@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v37; gross calculation repair from user-uploaded index.html -->
+<!-- Delivery Route & Profit HQ v38; route stacking gross calculation fix -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v37"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v38"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -521,7 +521,11 @@ function addStackJob(name='',payout='',postcode=''){
  renumberStackRoutes();calculateStack();
 }
 function renumberStackRoutes(){[...document.querySelectorAll('.stack-job')].forEach((el,i)=>{const label=el.querySelector('.sj-payout').parentElement.querySelector('label');if(label)label.textContent=`Route ${String.fromCharCode(65+i)} · Payout (RM)`;});}
-function stackInputs(){return [...document.querySelectorAll('.stack-job')].map(el=>({name:el.querySelector('.sj-name').value.trim(),address:el.querySelector('.sj-name').value.trim(),postcode:el.querySelector('.sj-postcode')?.value.trim()||'',payout:Math.max(0,parseFloat(el.querySelector('.sj-payout').value)||0)}))}
+function stackInputs(){
+ const host=$('stackJobs');
+ const rows=host?[...host.querySelectorAll('.stack-job')]:[...document.querySelectorAll('.stack-job')];
+ return rows.map(el=>({name:el.querySelector('.sj-name')?.value.trim()||'',address:el.querySelector('.sj-name')?.value.trim()||'',postcode:el.querySelector('.sj-postcode')?.value.trim()||'',payout:Math.max(0,parseFloat(el.querySelector('.sj-payout')?.value)||0)}));
+}
 function stackRouteStops(){return stackInputs().filter(j=>j.address||j.postcode).map(j=>({address:j.address,postcode:j.postcode}));}
 function localDateInputValue(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function displayPlanDate(value){if(!value)return 'Date not set';const day=String(value).slice(0,10);const d=new Date(`${day}T12:00:00`);return Number.isNaN(d.getTime())?'Date not set':d.toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});}
@@ -555,7 +559,7 @@ function readFeederGross(){
  return (window.__feederStops||[]).reduce((sum,feeder)=>sum+Math.max(0,parseFloat(feeder.payout)||0),0);
 }
 function calculateStack(){
- const jobs=stackInputs(),routeGross=jobs.reduce((a,j)=>a+j.payout,0),feederGross=readFeederGross(),gross=routeGross+feederGross,commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
+ const jobs=stackInputs(),routePayoutInputs=[...document.querySelectorAll('#stackJobs .sj-payout')],routeGross=routePayoutInputs.length?routePayoutInputs.reduce((sum,input)=>sum+Math.max(0,parseFloat(input.value)||0),0):jobs.reduce((a,j)=>a+j.payout,0),feederGross=readFeederGross(),gross=routeGross+feederGross,commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
  const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs(),handling=routeStopHandlingMinutes(),timeIncludesHandling=!!window.__routeDurationIncludesHandling,drivingMinutes=Math.max(0,mins-(timeIncludesHandling?handling:0)),workMins=mins+(timeIncludesHandling?0:handling);
  const traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5),fuelPrice=Math.max(0,parseFloat($('stackFuelPrice').value)||0),fuel=km/eff*fuelPrice,wearRate=Math.max(0,parseFloat($('stackWear').value)||0),wear=km*wearRate,toll=Math.max(0,parseFloat($('stackToll').value)||0),other=Math.max(0,parseFloat($('stackOther').value)||0),stops=[],extraStops=0,costs=fuel+wear+toll+other,profit=after-costs,grossKm=km?gross/km:0,netKm=km?profit/km:0;
  $('stackGross').textContent='Gross: '+money(gross);const grossBreakdown=$('stackGrossBreakdown');if(grossBreakdown)grossBreakdown.textContent='Feeder gross '+money(feederGross)+' + Route gross '+money(routeGross)+' = '+money(gross);$('stackProfit').textContent=money(profit);$('stackNetKm').textContent=money(netKm);$('stGross').textContent=money(gross);$('stAfter').textContent=money(after);$('stKm').textContent=km.toFixed(1);$('stFuel').textContent=fuelPrice>0?money(fuel):'Not set';$('stCosts').textContent=money(costs);$('stNetKm').textContent=money(netKm);$('stGrossKm').textContent=money(grossKm);$('stProfit').textContent=money(profit);$('stWorkTime').textContent=mins?formatDuration(workMins):'Enter Maps time';
@@ -739,6 +743,19 @@ window.__renderStackJobs=(rows)=>{
  });
  stackJobCount=(rows||[]).length;renumberStackRoutes();calculateStack();saveActiveDraft();
 };
+// v38: recalculate gross from the live Route & Stacking inputs on every edit.
+document.addEventListener('input',event=>{
+ const target=event.target;
+ if(target?.matches?.('#stackJobs .sj-payout, #stackFeederStops .feeder-payout')){
+  calculateStack();
+ }
+},true);
+document.addEventListener('change',event=>{
+ const target=event.target;
+ if(target?.matches?.('#stackJobs .sj-payout, #stackFeederStops .feeder-payout')){
+  calculateStack();
+ }
+},true);
 window.__saveStackDraft=()=>saveActiveDraft();window.__calculateStack=calculateStack;window.__calculateStack=calculateStack;
 window.__resetActiveStackDraft=(date)=>{editingStackIndex=null;$('stackDate').value=date||localDateInputValue();$('stackMapsKm').value='';setDurationInputs(0);$('stackActualKm').value='';$('stackActualHours').value='';$('stackActualToll').value='';$('stackActualOther').value='';$('stackHelper').checked=false;$('stackToll').value='';$('stackOther').value='0';window.__renderStackJobs?.([{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}]);calculateStack();saveActiveDraft();};
 
