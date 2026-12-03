@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v36; patched from user-uploaded live index.html -->
+<!-- Delivery Route & Profit HQ v37; gross calculation repair from user-uploaded index.html -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v36"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v37"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -224,7 +224,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
   <h3 style="margin:12px 0 6px">Pre-Hub Feeder Stops (optional)</h3><p class="sub">Add pickup / feeder stops before Konica. Leave blank if not needed.</p><div id="stackFeederStops"></div><button type="button" class="secondary btn" id="addStackFeeder">+ Add feeder stop</button><div id="stackJobs"></div>
   <div class="field" style="margin-top:12px"><label style="display:flex;align-items:center;gap:9px"><input id="stackHelper" type="checkbox" style="width:auto;transform:scale(1.15)"> Helper accompanying me — include Gugusan Melur pickup and drop-off</label></div>
   <div class="warn">Suggested loop: Subang Bestari → (Gugusan Melur helper pickup, if selected) → Konica Minolta, Infinite Centre → Route A/B/C delivery areas in the order listed → (Gugusan Melur helper drop-off, if selected) → Subang Bestari.</div>
-  <div class="row" style="margin-top:8px"><button type="button" class="secondary btn" id="addStackJob">+ Add another job</button><strong id="stackGross">Gross: RM 0.00</strong></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="secondary btn" id="addStackJob">+ Add another job</button><strong id="stackGross">Gross: RM 0.00</strong></div><div id="stackGrossBreakdown" class="small" aria-live="polite">Feeder gross RM 0.00 + Route gross RM 0.00</div>
   <div class="grid" style="margin-top:12px"><div class="field"><label>Platform commission (%)</label><input id="stackCommission" type="number" min="0" max="100" step=".1" value="20"></div><div class="field"><label>Rest day?</label><select id="stackRestDay"><option value="no">No</option><option value="yes">Yes — Friday / day off</option></select></div></div>
  </div>
  <div class="card">
@@ -549,15 +549,20 @@ function renderActualStacking(p){
  set('actualStackHours',hours>0?hours.toFixed(1)+' hr':'Enter shift hours');
  set('actualStackNetHour',hours>0?money(actualNet/hours)+'/hr':'Enter shift hours');
 }
+function readFeederGross(){
+ const feederInputs=[...document.querySelectorAll('#stackFeederStops .feeder-payout')];
+ if(feederInputs.length)return feederInputs.reduce((sum,input)=>sum+Math.max(0,parseFloat(input.value)||0),0);
+ return (window.__feederStops||[]).reduce((sum,feeder)=>sum+Math.max(0,parseFloat(feeder.payout)||0),0);
+}
 function calculateStack(){
- const jobs=stackInputs(),feederGross=(window.__feederStops||[]).reduce((a,f)=>a+Math.max(0,parseFloat(f.payout)||0),0),gross=jobs.reduce((a,j)=>a+j.payout,0)+feederGross,commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
+ const jobs=stackInputs(),routeGross=jobs.reduce((a,j)=>a+j.payout,0),feederGross=readFeederGross(),gross=routeGross+feederGross,commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
  const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs(),handling=routeStopHandlingMinutes(),timeIncludesHandling=!!window.__routeDurationIncludesHandling,drivingMinutes=Math.max(0,mins-(timeIncludesHandling?handling:0)),workMins=mins+(timeIncludesHandling?0:handling);
  const traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5),fuelPrice=Math.max(0,parseFloat($('stackFuelPrice').value)||0),fuel=km/eff*fuelPrice,wearRate=Math.max(0,parseFloat($('stackWear').value)||0),wear=km*wearRate,toll=Math.max(0,parseFloat($('stackToll').value)||0),other=Math.max(0,parseFloat($('stackOther').value)||0),stops=[],extraStops=0,costs=fuel+wear+toll+other,profit=after-costs,grossKm=km?gross/km:0,netKm=km?profit/km:0;
- $('stackGross').textContent='Gross: '+money(gross);$('stackProfit').textContent=money(profit);$('stackNetKm').textContent=money(netKm);$('stGross').textContent=money(gross);$('stAfter').textContent=money(after);$('stKm').textContent=km.toFixed(1);$('stFuel').textContent=fuelPrice>0?money(fuel):'Not set';$('stCosts').textContent=money(costs);$('stNetKm').textContent=money(netKm);$('stGrossKm').textContent=money(grossKm);$('stProfit').textContent=money(profit);$('stWorkTime').textContent=mins?formatDuration(workMins):'Enter Maps time';
+ $('stackGross').textContent='Gross: '+money(gross);const grossBreakdown=$('stackGrossBreakdown');if(grossBreakdown)grossBreakdown.textContent='Feeder gross '+money(feederGross)+' + Route gross '+money(routeGross)+' = '+money(gross);$('stackProfit').textContent=money(profit);$('stackNetKm').textContent=money(netKm);$('stGross').textContent=money(gross);$('stAfter').textContent=money(after);$('stKm').textContent=km.toFixed(1);$('stFuel').textContent=fuelPrice>0?money(fuel):'Not set';$('stCosts').textContent=money(costs);$('stNetKm').textContent=money(netKm);$('stGrossKm').textContent=money(grossKm);$('stProfit').textContent=money(profit);$('stWorkTime').textContent=mins?formatDuration(workMins):'Enter Maps time';
  const floor=num('hardFloor'),target=num('targetRate');let msg='';if(!gross||!mapsKm)msg='Add job payouts and the complete Google Maps distance (including the return home).';else if(grossKm<floor)msg=`REJECT: combined gross payout is below your RM${floor.toFixed(2)}/km hard floor. Find another order.`;else if(grossKm<target)msg=`MEETS hard floor: at least RM${floor.toFixed(2)}/km, but below your preferred RM${target.toFixed(2)}/km target. Check net profit after every cost.`;else msg=`MEETS preferred gross target: at least RM${target.toFixed(2)}/km. Check net profit after every cost before accepting.`;
  if(!fuelPrice)msg+=' Enter the current BUDI95 price; net profit is incomplete.';if(!$('stackToll').value)msg+=' Confirm tolls; do not assume toll cost is zero.';if($('stackRestDay').value==='yes')msg+=' REST-DAY FLAG: this route uses a day off. Decide whether the net profit justifies giving up the rest day.';if(fuelPrice>0&&profit<0)msg+=' Estimated net profit is negative.';
  $('stackVerdict').textContent=msg;$('stackVerdict').className=(gross&&mapsKm&&grossKm>1.2&&fuelPrice>0&&profit>0)?'pill':'warn';
- const result={jobs:jobs.map((j,i)=>({...j,route:String.fromCharCode(65+i),area:j.name})),helper:$('stackHelper').checked,gross,commissionRate,commission,afterCommission:after,mapsKm,buffer,km,minutes:mins,drivingMinutes,timeIncludesHandling,traffic,efficiency:eff,fuelPrice,fuel,wearRate,wear,toll,other,costs,profit,grossKm,netKm,stops:stackRouteStops(),extraStops,handlingMinutes:handling,workMinutes:workMins,restDay:$('stackRestDay').value==='yes',date:($('stackDate').value||localDateInputValue()),feederStops:(window.__feederStops||[]).map(f=>({...f})),kind:'Estimate'};
+ const result={jobs:jobs.map((j,i)=>({...j,route:String.fromCharCode(65+i),area:j.name})),helper:$('stackHelper').checked,feederGross,routeGross,gross,commissionRate,commission,afterCommission:after,mapsKm,buffer,km,minutes:mins,drivingMinutes,timeIncludesHandling,traffic,efficiency:eff,fuelPrice,fuel,wearRate,wear,toll,other,costs,profit,grossKm,netKm,stops:stackRouteStops(),extraStops,handlingMinutes:handling,workMinutes:workMins,restDay:$('stackRestDay').value==='yes',date:($('stackDate').value||localDateInputValue()),feederStops:(window.__feederStops||[]).map(f=>({...f})),kind:'Estimate'};
  renderActualStacking(result);return result;
 }
 let editingStackIndex=null;
