@@ -718,6 +718,7 @@ function importTrackerBackup(statusId){
 
 loadSettings();$('stackDate').value=localDateInputValue();$('historyMonth').value=localDateInputValue().slice(0,7);$('reportMonth').value=localDateInputValue().slice(0,7);$('historyMonth').addEventListener('change',renderJobs);$('reportMonth').addEventListener('change',renderReports);calculate();renderJobs();renderReports();addStackJob();addStackJob();$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;restoreActiveDraft();updateActualFuelHint();renderStackHistory();calculate();calculateStack();saveActiveDraft();
 // Public bridge used by the Toll & Route panel's independent module scope.
+window.__fallbackAddStackJob=(address='',payout='',postcode='')=>addStackJob(address,payout,postcode);
 window.__getStackJobs=()=>stackInputs();
 window.__getStackPayouts=()=>[...document.querySelectorAll('.stack-job .sj-payout')].map(x=>x.value);
 // Pure renderer: rebuilds the visible Tab 1 rows from the one shared state array.
@@ -796,12 +797,28 @@ function renderTollFromShared(){
  });
  saveTollDraft();
 }
-function renderStackFromShared(){window.__renderStackJobs?.(sharedRouteJobs);}
+function renderStackFromShared(){
+ if(typeof window.__renderStackJobs==='function'){window.__renderStackJobs(sharedRouteJobs);return;}
+ // Fallback for cases where the primary tracker renderer did not finish initialising.
+ const host=document.getElementById('stackJobs');
+ if(!host)return;
+ host.innerHTML='';stackJobCount=0;
+ if(typeof window.__fallbackAddStackJob==='function'){
+  (sharedRouteJobs||[]).forEach(j=>window.__fallbackAddStackJob(j.address??j.name??'',j.payout??'',j.postcode??''));
+ }
+}
 function persistSharedState(){saveTollDraft();window.__saveStackDraft?.();}
 window.__editSharedRouteJob=(index,field,value,source)=>{if(index<0)return;while(sharedRouteJobs.length<=index)sharedRouteJobs.push({payout:'',address:'',postcode:''});sharedRouteJobs[index][field]=String(value??'');window.__sharedRouteJobs=sharedRouteJobs;if(source==='stack')renderTollFromShared();else renderStackFromShared();persistSharedState();};
-window.__addSharedRouteJob=(source)=>{sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
-// v34 fix: make Route & Stacking's '+ Add another job' reliably append to the shared rows.
-(()=>{const btn=document.getElementById('addStackJob');if(!btn)return;btn.type='button';document.addEventListener('click',event=>{const target=event.target?.closest?.('#addStackJob');if(!target)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();try{if(typeof window.__addSharedRouteJob==='function')window.__addSharedRouteJob('stack');else addStackJob();}catch(err){console.error('Add route job failed',err);const status=document.getElementById('stackStatus');if(status)status.textContent='Could not add route: '+(err?.message||String(err));}},true);})();
+window.__addSharedRouteJob=(source)=>{
+ sharedRouteJobs.push({payout:'',address:'',postcode:''});
+ window.__sharedRouteJobs=sharedRouteJobs;
+ try{renderStackFromShared();}catch(err){console.error('Route & Stacking render failed',err);}
+ try{renderTollFromShared();}catch(err){console.error('Toll & Route render failed',err);}
+ try{persistSharedState();}catch(err){console.error('Route job save failed',err);}
+ const status=document.getElementById('stackStatus');
+ if(status)status.textContent=`Added Route ${String.fromCharCode(64+sharedRouteJobs.length)}.`;
+};
+// v35: use the normal target-level button handler; avoid document capture interception.
 window.__removeSharedRouteJob=(index,source)=>{if(index<0||index>=sharedRouteJobs.length)return;sharedRouteJobs.splice(index,1);while(sharedRouteJobs.length<2)sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
 window.__setSharedRouteJobs=(rows,source)=>{sharedRouteJobs=cleanSharedRows(rows);window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
 function saveTollDraft(){try{const key='smart_route_planner_active_draft_v1';let d={fields:{},stops:[]};try{d=JSON.parse(localStorage.getItem(key)||'null')||d}catch(e){};d.fields=d.fields||{};d.fields.routeDate=$r('routeDate').value;d.fields.helper=$r('helper').checked;d.fields.returnViaHub=$r('returnViaHub').checked;d.fields.preHub=$r('preHub').value;d.fields.preHubPostcode=$r('preHubPostcode')?.value||'';d.stops=sharedRouteJobs.length?sharedRouteJobs.map(j=>({address:j.address,postcode:j.postcode})):allStopRows();localStorage.setItem(key,JSON.stringify(d));}catch(e){}}
