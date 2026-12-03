@@ -140,7 +140,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <label for="home">Home base / start and finish</label><input id="home" value="Subang Bestari, Shah Alam, Selangor, Malaysia">
 <div class="tog"><input type="checkbox" id="helper" checked><label for="helper" style="margin:0">Include helper pickup and drop-off at Gugusan Melur</label></div>
 <label for="helperAddr">Helper location</label><input id="helperAddr" value="Gugusan Melur D, Kota Damansara, Selangor, Malaysia">
-<label>Pre-Hub Feeder Stop (optional)</label><div class="stop" id="preHubFeederFields"><input id="preHub" aria-label="Pre-Hub Feeder company or street address" placeholder="Company / street address for feeder stop"><div class="stop-bottom"><input id="preHubPostcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Pre-Hub Feeder postcode" placeholder="5-digit postcode"><span class="sub" style="align-self:center;margin:0">Leave both blank if not needed</span></div></div>
+<label>Pre-Hub Feeder Stops (optional)</label><div id="tollFeederStops"></div><button type="button" class="secondary btn" id="addTollFeeder">+ Add feeder stop</button><input id="preHub" type="hidden"><input id="preHubPostcode" type="hidden">
 <label for="hub">Main collection hub</label><input id="hub" value="Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia">
 <label>Delivery stops</label><p class="sub">Enter the navigation address and postcode separately. The postcode is used for toll corridor estimation.</p>
 <div id="stops"></div>
@@ -220,7 +220,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
   <h2>1. Add jobs to this route</h2>
   <p class="tabsnote">Add every job you plan to combine. Enter each job's full payout before uParcel commission.</p>
   <div class="field"><label for="stackDate">Route date (planned / delivery date)</label><input id="stackDate" type="date"><div class="small">Choose a past date to backtrack or a future date to plan upcoming deliveries. Saved stacking plans will use this date.</div></div>
-  <div id="stackJobs"></div>
+  <h3 style="margin:12px 0 6px">Pre-Hub Feeder Stops (optional)</h3><p class="sub">Add pickup / feeder stops before Konica. Leave blank if not needed.</p><div id="stackFeederStops"></div><button type="button" class="secondary btn" id="addStackFeeder">+ Add feeder stop</button><div id="stackJobs"></div>
   <div class="field" style="margin-top:12px"><label style="display:flex;align-items:center;gap:9px"><input id="stackHelper" type="checkbox" style="width:auto;transform:scale(1.15)"> Helper accompanying me — include Gugusan Melur pickup and drop-off</label></div>
   <div class="warn">Suggested loop: Subang Bestari → (Gugusan Melur helper pickup, if selected) → Konica Minolta, Infinite Centre → Route A/B/C delivery areas in the order listed → (Gugusan Melur helper drop-off, if selected) → Subang Bestari.</div>
   <div class="row" style="margin-top:8px"><button class="secondary btn" id="addStackJob">+ Add another job</button><strong id="stackGross">Gross: RM 0.00</strong></div>
@@ -514,7 +514,7 @@ function calculateStack(){
  const floor=num('hardFloor'),target=num('targetRate');let msg='';if(!gross||!mapsKm)msg='Add job payouts and the complete Google Maps distance (including the return home).';else if(grossKm<floor)msg=`REJECT: combined gross payout is below your RM${floor.toFixed(2)}/km hard floor. Find another order.`;else if(grossKm<target)msg=`MEETS hard floor: at least RM${floor.toFixed(2)}/km, but below your preferred RM${target.toFixed(2)}/km target. Check net profit after every cost.`;else msg=`MEETS preferred gross target: at least RM${target.toFixed(2)}/km. Check net profit after every cost before accepting.`;
  if(!fuelPrice)msg+=' Enter the current BUDI95 price; net profit is incomplete.';if(!$('stackToll').value)msg+=' Confirm tolls; do not assume toll cost is zero.';if($('stackRestDay').value==='yes')msg+=' REST-DAY FLAG: this route uses a day off. Decide whether the net profit justifies giving up the rest day.';if(fuelPrice>0&&profit<0)msg+=' Estimated net profit is negative.';
  $('stackVerdict').textContent=msg;$('stackVerdict').className=(gross&&mapsKm&&grossKm>1.2&&fuelPrice>0&&profit>0)?'pill':'warn';
- return {jobs:jobs.map((j,i)=>({...j,route:String.fromCharCode(65+i),area:j.name})),helper:$('stackHelper').checked,gross,commissionRate,commission,afterCommission:after,mapsKm,buffer,km,minutes:mins,traffic,efficiency:eff,fuelPrice,fuel,wearRate,wear,toll,other,costs,profit,grossKm,netKm,stops:stackRouteStops(),extraStops,handlingMinutes:handling,workMinutes:workMins,restDay:$('stackRestDay').value==='yes',date:($('stackDate').value||localDateInputValue()),kind:'Estimate'};
+ return {jobs:jobs.map((j,i)=>({...j,route:String.fromCharCode(65+i),area:j.name})),helper:$('stackHelper').checked,gross,commissionRate,commission,afterCommission:after,mapsKm,buffer,km,minutes:mins,traffic,efficiency:eff,fuelPrice,fuel,wearRate,wear,toll,other,costs,profit,grossKm,netKm,stops:stackRouteStops(),extraStops,handlingMinutes:handling,workMinutes:workMins,restDay:$('stackRestDay').value==='yes',date:($('stackDate').value||localDateInputValue()),feederStops:(window.__feederStops||[]).map(f=>({...f})),kind:'Estimate'};
 }
 let editingStackIndex=null;
 
@@ -555,7 +555,7 @@ $('deleteAllStackPlans').addEventListener('click',()=>{
 });
 
 function loadStackPlan(index){
- const p=(settings().stackPlans||[])[index];if(!p)return;editingStackIndex=index;
+ const p=(settings().stackPlans||[])[index];if(!p)return;window.__setFeederStops?.(p.feederStops||[]);editingStackIndex=index;
  $('stackJobs').innerHTML='';stackJobCount=0;(p.jobs||[]).forEach(j=>addStackJob(j.address??j.area??j.name,j.payout,j.postcode??''));$('stackDate').value=String(p.date||localDateInputValue()).slice(0,10);$('stackHelper').checked=!!p.helper;
  $('stackCommission').value=(p.commissionRate||0)*100;$('stackRestDay').value=p.restDay?'yes':'no';
  $('stackMapsKm').value=p.mapsKm??'';window.__setEstimatedKm?.($('stackMapsKm').value,'stack');setDurationInputs(p.minutes??0);
@@ -723,7 +723,7 @@ function renderTollFromShared(){
  const safe=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
  sharedRouteJobs.forEach((job,index)=>{
   stopCount++;const wrap=document.createElement('div');wrap.className='stop';
-  wrap.innerHTML=`<input class="stop-address" aria-label="Delivery stop ${index+1} company or address" placeholder="Company / street address" value="${safe(job.address)}"><div class="stop-bottom"><input class="stop-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Delivery stop ${index+1} postcode" placeholder="Postcode" value="${safe(job.postcode)}"><button type="button" class="stop-remove" aria-label="Remove stop">×</button></div>`;
+  wrap.innerHTML=`<div class="field"><label>Route ${String.fromCharCode(65+index)} · Payout (RM)</label><input class="stop-payout" type="number" min="0" step=".01" placeholder="0.00" value="${safe(job.payout)}"></div><input class="stop-address" aria-label="Delivery stop ${index+1} company or address" placeholder="Company / street address" value="${safe(job.address)}"><div class="stop-bottom"><input class="stop-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Delivery stop ${index+1} postcode" placeholder="Postcode" value="${safe(job.postcode)}"><button type="button" class="stop-remove" aria-label="Remove stop">×</button></div>`;
   wrap.querySelector('.stop-remove').addEventListener('click',()=>window.__removeSharedRouteJob?.(index,'toll'));
   wrap.querySelector('.stop-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5)});
   host.appendChild(wrap);
@@ -745,7 +745,7 @@ $r('routeDate').addEventListener('change',syncDateFromToll);
 $r('helper').addEventListener('change',()=>{$r('stackHelper').checked=$r('helper').checked;window.__saveStackDraft?.();});
 $r('returnViaHub').addEventListener('change',saveTollDraft);
 const tollHost=$r('stops');
-tollHost.addEventListener('input',e=>{const row=e.target.closest('.stop');if(!row)return;const index=[...tollHost.querySelectorAll('.stop')].indexOf(row);const field=e.target.classList.contains('stop-postcode')?'postcode':'address';if(window.__editSharedRouteJob)window.__editSharedRouteJob(index,field,e.target.value,'toll');});
+tollHost.addEventListener('input',e=>{const row=e.target.closest('.stop');if(!row)return;const index=[...tollHost.querySelectorAll('.stop')].indexOf(row);const field=e.target.classList.contains('stop-payout')?'payout':(e.target.classList.contains('stop-postcode')?'postcode':'address');if(window.__editSharedRouteJob)window.__editSharedRouteJob(index,field,e.target.value,'toll');});
 // Always start with the optional manual toll plaza list collapsed.
 $r('manualTollDetails').open=false;
 
@@ -796,7 +796,7 @@ function resetAllTolls(){
 function detectZoneProfile(){
  // Only these fields are corridor evidence. Home Base and Helper Location are deliberately excluded.
  const rows=stopRows();
- const postcodeEvidence=[$r('preHubPostcode')?.value.trim(),$r('hub').value.trim(),...rows.map(x=>x.postcode)].filter(Boolean);
+ const postcodeEvidence=[...(window.__feederStops||[]).map(f=>f.postcode),$r('hub').value.trim(),...rows.map(x=>x.postcode)].filter(Boolean);
  const postal=(postcodeEvidence.join(' ').match(/\b\d{5}\b/g)||[]).map(Number);
  const text=''; // Corridor classification is postcode-only; address keywords are deliberately ignored.
  const inRange=(n,a,b)=>n>=a&&n<=b;
@@ -847,7 +847,7 @@ function suggestCorridors(){
  });
  $r('manual').value=String(profile.manual||0);
  calc();
- out.innerHTML=`<strong>Detected zone: ${profile.name}</strong><br>${profile.note}<br>Profile toll total: RM${profile.total.toFixed(2)} before 10% contingency. Selected: ${selected.length?selected.join('; '):'0 plazas'}. Postcode scan: Pre-Hub Feeder + Main Collection Hub + 5-digit postcodes from Pre-Hub Feeder, Main Collection Hub and Delivery Stop postcode boxes only; Home Base and Helper excluded.`;
+ out.innerHTML=`<strong>Detected zone: ${profile.name}</strong><br>${profile.note}<br>Profile toll total: RM${profile.total.toFixed(2)} before 10% contingency. Selected: ${selected.length?selected.join('; '):'0 plazas'}. Postcode scan: all Feeder Stop postcodes, Main Collection Hub and Delivery Stop postcodes; Home Base and Helper excluded.`;
 }
 // The button is bound once to estimateDoorToDoorToll in the v13 estimator block.
 $r('tollSearch').addEventListener('input',e=>{tollSearchText=e.target.value;if(tollSearchText.trim())suggestedCorridors=null;renderTolls();});
@@ -1177,7 +1177,7 @@ $('includeKonicaCalendar')?.addEventListener('change',()=>localStorage.setItem('
 
 // Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
 const inRange=(n,a,b)=>n>=a&&n<=b;
-function postcodeList(){const feeder=String($('preHubPostcode')?.value||'').match(/\b\d{5}\b/)?.[1]||'';const fromFeeder=feeder?[Number(feeder)]:[];const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
+function postcodeList(){const feeders=Array.isArray(window.__feederStops)?window.__feederStops:[];const fromFeeder=feeders.map(f=>String(f.postcode||'').match(/\b(\d{5})\b/)?.[1]||'').filter(Boolean).map(Number);const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
 function corridorFor(n){if(inRange(n,50000,59999))return {name:'Local Outer Ring',amount:0};if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};if(inRange(n,40000,40470)||inRange(n,46000,46990)||inRange(n,47300,47830))return {name:'West / Local Outer Ring',amount:0};return {name:'Local Outer Ring',amount:0};}
 let autoTollActive=false;
 function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const allowance=6.50;const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false;if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||base*(1+(buffered?0.10:0));if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v11','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper &amp; home-base corridor allowance: RM${allowance.toFixed(2)} (always included)<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
@@ -1240,19 +1240,18 @@ function routePostcodesFromActiveForm(){
 function routeCoordinateSequence(){
  const HOME={lat:3.1785,lon:101.5515},HELPER={lat:3.1536,lon:101.5867},KONICA={lat:3.1165,lon:101.6368};
  const helperOn=!!($('helper')?.checked||$('stackHelper')?.checked);
- const feederText=String($('preHub')?.value||'').trim();
- const feederCode=String($('preHubPostcode')?.value||'').match(/\b(\d{5})\b/)?.[1]||'';
- const feederOn=!!(feederText||feederCode);
+ const feederStops=Array.isArray(window.__feederStops)?window.__feederStops.filter(f=>String(f.address||f.postcode||'').trim()):[];
  const postcodes=routePostcodesFromActiveForm();
  if(!postcodes.length)throw new Error('Enter at least one valid 5-digit delivery postcode from 40000 to 68100.');
  const points=[HOME];
  if(helperOn)points.push(HELPER);
- if(feederOn){
-  if(!feederCode)throw new Error('Pre-Hub Feeder is filled but its postcode is blank. Enter the feeder postcode or clear both feeder fields.');
+ feederStops.forEach((f,index)=>{
+  const feederCode=String(f.postcode||'').match(/\b(\d{5})\b/)?.[1]||'';
+  if(!feederCode)throw new Error('Feeder stop '+String.fromCharCode(65+index)+' has no 5-digit postcode. Add it or remove that feeder.');
   const feeder=builtInPostcodeCoordinate(feederCode);
-  if(!feeder)throw new Error('No built-in coordinate for Pre-Hub Feeder postcode '+feederCode+'.');
+  if(!feeder)throw new Error('No built-in coordinate for feeder postcode '+feederCode+'.');
   points.push(feeder);
- }
+ });
  points.push(KONICA);
  postcodes.forEach(pc=>{
   const coordinate=builtInPostcodeCoordinate(String(pc));
@@ -1444,7 +1443,7 @@ function resetNewDay(){
   try{routeDraft=JSON.parse(localStorage.getItem('smart_route_planner_active_draft_v1')||'null')||routeDraft;}catch(e){}
   routeDraft.fields=routeDraft.fields||{};
   Object.assign(routeDraft.fields,{
-   routeDate:date,stackDate:date,helper:false,stackHelper:false,returnViaHub:false,preHub:'',preHubPostcode:'',preHubPostcode:'',
+   routeDate:date,stackDate:date,helper:false,stackHelper:false,returnViaHub:false,preHub:'',preHubPostcode:'',feederStops:[{address:'',postcode:''}],preHubPostcode:'',
    km:'',stackMapsKm:'',estimatedDrivingHours:'',estimatedDrivingMinutes:'',
    stackMapsHours:'',stackMapsMinutes:'',actualKm:'0',actualToll:'0',actualOther:'0',
    stackActualKm:'0',stackActualFuel:'0',stackActualToll:'0',stackActualOther:'0',
@@ -1468,6 +1467,7 @@ document.addEventListener('click',event=>{
  const button=event.target?.closest?.('#startNewDayStack,#startNewDayToll');
  if(!button)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ window.__resetFeederStops?.();
  resetNewDay();
 },true);
 })();
@@ -1476,4 +1476,62 @@ document.addEventListener('click',event=>{
 <script>
 (()=>{const el=document.getElementById('preHubPostcode');if(!el)return;el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,5);});})();
 </script>
+
+<script>
+(()=> {
+ 'use strict';
+ const KEY='drph_feeder_stops_v1';
+ const $=id=>document.getElementById(id);
+ const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ let feeders=[];
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(Array.isArray(saved))feeders=saved.map(f=>({address:String(f.address||''),postcode:String(f.postcode||'')})).slice(0,30);
+ }catch(e){}
+ if(!feeders.length){
+  const address=$('preHub')?.value||'',postcode=$('preHubPostcode')?.value||'';
+  feeders=[{address,postcode}];
+ }
+ const persist=()=>{
+  window.__feederStops=feeders.map(f=>({...f}));
+  try{
+   localStorage.setItem(KEY,JSON.stringify(window.__feederStops));
+   const k='smart_route_planner_active_draft_v1';let d={fields:{},stops:[]};
+   try{d=JSON.parse(localStorage.getItem(k)||'null')||d;}catch(e){}
+   d.fields=d.fields||{};d.fields.preHub=feeders[0]?.address||'';d.fields.preHubPostcode=feeders[0]?.postcode||'';
+   d.fields.feederStops=window.__feederStops;
+   localStorage.setItem(k,JSON.stringify(d));
+  }catch(e){}
+  $('preHub').value=feeders[0]?.address||'';
+  $('preHubPostcode').value=feeders[0]?.postcode||'';
+ };
+ const rowHTML=(f,i,source)=>`<div class="stop feeder-row" data-feeder-index="${i}"><div class="field"><label>Feeder ${String.fromCharCode(65+i)} · Company / street address</label><input class="feeder-address" aria-label="Feeder ${i+1} company or street address" placeholder="Company / street address" value="${esc(f.address)}"></div><div class="stop-bottom"><input class="feeder-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Feeder ${i+1} postcode" placeholder="5-digit postcode" value="${esc(f.postcode)}"><button type="button" class="stop-remove feeder-remove" aria-label="Remove feeder ${i+1}">×</button></div></div>`;
+ const render=()=>{
+  ['tollFeederStops','stackFeederStops'].forEach(id=>{
+   const host=$(id);if(!host)return;
+   host.innerHTML=feeders.map((f,i)=>rowHTML(f,i,id)).join('');
+   host.querySelectorAll('.feeder-row').forEach(row=>{
+    const idx=Number(row.dataset.feederIndex);
+    row.querySelector('.feeder-address').addEventListener('input',e=>{feeders[idx].address=e.target.value;persist();triggerUpdates();});
+    row.querySelector('.feeder-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);feeders[idx].postcode=e.target.value;persist();triggerUpdates();});
+    row.querySelector('.feeder-remove').addEventListener('click',()=>{if(feeders.length>1)feeders.splice(idx,1);else feeders=[{address:'',postcode:''}];persist();render();triggerUpdates();});
+   });
+  });
+ };
+ const triggerUpdates=()=>{
+  ['preHub','preHubPostcode'].forEach(id=>{const el=$(id);if(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
+  $('tollPlannerView')?.dispatchEvent(new Event('input',{bubbles:true}));
+  $('stack')?.dispatchEvent(new Event('input',{bubbles:true}));
+  window.__calculateStack?.();
+ };
+ const add=()=>{if(feeders.length>=30)return;feeders.push({address:'',postcode:''});persist();render();};
+ $('addTollFeeder')?.addEventListener('click',add);
+ $('addStackFeeder')?.addEventListener('click',add);
+ window.__feederStops=feeders.map(f=>({...f}));
+ persist();render();
+ window.__setFeederStops=(rows)=>{feeders=(Array.isArray(rows)?rows:[]).map(f=>({address:String(f.address||''),postcode:String(f.postcode||'')})).slice(0,30);if(!feeders.length)feeders=[{address:'',postcode:''}];persist();render();triggerUpdates();};
+ window.__resetFeederStops=()=>{feeders=[{address:'',postcode:''}];persist();render();};
+})();
+</script>
+
 </body></html>

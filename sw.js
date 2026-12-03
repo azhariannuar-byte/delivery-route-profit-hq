@@ -1,6 +1,6 @@
-/* Delivery Route & Profit HQ service worker · v30
+/* Delivery Route & Profit HQ service worker · v31
    Cache shell update only. Does not read, write, or delete saved history. */
-const CACHE_NAME = 'delivery-route-profit-hq-shell-v30';
+const CACHE_NAME = 'delivery-route-profit-hq-shell-v31';
 const INDEX_URL = './index.html';
 const SHELL_ASSETS = ['./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install', event => {
