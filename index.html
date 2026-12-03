@@ -140,7 +140,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <label for="home">Home base / start and finish</label><input id="home" value="Subang Bestari, Shah Alam, Selangor, Malaysia">
 <div class="tog"><input type="checkbox" id="helper" checked><label for="helper" style="margin:0">Include helper pickup and drop-off at Gugusan Melur</label></div>
 <label for="helperAddr">Helper location</label><input id="helperAddr" value="Gugusan Melur D, Kota Damansara, Selangor, Malaysia">
-<label for="preHub">Pre-Hub Feeder Stop (optional)</label><input id="preHub" placeholder="Optional pickup / feeder stop before Konica Minolta">
+<label>Pre-Hub Feeder Stop (optional)</label><div class="stop" id="preHubFeederFields"><input id="preHub" aria-label="Pre-Hub Feeder company or street address" placeholder="Company / street address for feeder stop"><div class="stop-bottom"><input id="preHubPostcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Pre-Hub Feeder postcode" placeholder="5-digit postcode"><span class="sub" style="align-self:center;margin:0">Leave both blank if not needed</span></div></div>
 <label for="hub">Main collection hub</label><input id="hub" value="Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia">
 <label>Delivery stops</label><p class="sub">Enter the navigation address and postcode separately. The postcode is used for toll corridor estimation.</p>
 <div id="stops"></div>
@@ -736,7 +736,7 @@ window.__editSharedRouteJob=(index,field,value,source)=>{if(index<0)return;while
 window.__addSharedRouteJob=(source)=>{sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
 window.__removeSharedRouteJob=(index,source)=>{if(index<0||index>=sharedRouteJobs.length)return;sharedRouteJobs.splice(index,1);while(sharedRouteJobs.length<2)sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
 window.__setSharedRouteJobs=(rows,source)=>{sharedRouteJobs=cleanSharedRows(rows);window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
-function saveTollDraft(){try{const key='smart_route_planner_active_draft_v1';let d={fields:{},stops:[]};try{d=JSON.parse(localStorage.getItem(key)||'null')||d}catch(e){};d.fields=d.fields||{};d.fields.routeDate=$r('routeDate').value;d.fields.helper=$r('helper').checked;d.fields.returnViaHub=$r('returnViaHub').checked;d.stops=sharedRouteJobs.length?sharedRouteJobs.map(j=>({address:j.address,postcode:j.postcode})):allStopRows();localStorage.setItem(key,JSON.stringify(d));}catch(e){}}
+function saveTollDraft(){try{const key='smart_route_planner_active_draft_v1';let d={fields:{},stops:[]};try{d=JSON.parse(localStorage.getItem(key)||'null')||d}catch(e){};d.fields=d.fields||{};d.fields.routeDate=$r('routeDate').value;d.fields.helper=$r('helper').checked;d.fields.returnViaHub=$r('returnViaHub').checked;d.fields.preHub=$r('preHub').value;d.fields.preHubPostcode=$r('preHubPostcode')?.value||'';d.stops=sharedRouteJobs.length?sharedRouteJobs.map(j=>({address:j.address,postcode:j.postcode})):allStopRows();localStorage.setItem(key,JSON.stringify(d));}catch(e){}}
 function syncDateFromStack(){ $r('routeDate').value=$r('stackDate').value;saveTollDraft(); }
 function syncDateFromToll(){ $r('stackDate').value=$r('routeDate').value;window.__saveStackDraft?.(); }
 $r('stackDate').addEventListener('change',syncDateFromStack);
@@ -768,7 +768,7 @@ function normalizeMapPlace(value){
  return `${place}, Selangor, Malaysia`;
 }
 function routePoints(){
- const home=formatCompanyPostcode($r('home').value), helperOn=$r('helper').checked, helper=formatCompanyPostcode($r('helperAddr').value), feeder=formatCompanyPostcode($r('preHub').value), hub=formatCompanyPostcode($r('hub').value), deliveries=stopRows().map(stopNavigationValue);
+ const home=formatCompanyPostcode($r('home').value), helperOn=$r('helper').checked, helper=formatCompanyPostcode($r('helperAddr').value), feeder=formatCompanyPostcode($r('preHub').value,$r('preHubPostcode')?.value||''), hub=formatCompanyPostcode($r('hub').value), deliveries=stopRows().map(stopNavigationValue);
  const p=[home];
  if(helperOn&&helper)p.push(helper);
  if(feeder)p.push(feeder);
@@ -796,7 +796,7 @@ function resetAllTolls(){
 function detectZoneProfile(){
  // Only these fields are corridor evidence. Home Base and Helper Location are deliberately excluded.
  const rows=stopRows();
- const postcodeEvidence=[$r('preHub').value.trim(),$r('hub').value.trim(),...rows.map(x=>x.postcode)].filter(Boolean);
+ const postcodeEvidence=[$r('preHubPostcode')?.value.trim(),$r('hub').value.trim(),...rows.map(x=>x.postcode)].filter(Boolean);
  const postal=(postcodeEvidence.join(' ').match(/\b\d{5}\b/g)||[]).map(Number);
  const text=''; // Corridor classification is postcode-only; address keywords are deliberately ignored.
  const inRange=(n,a,b)=>n>=a&&n<=b;
@@ -1004,7 +1004,7 @@ renderTolls(null);calc();
 
 (()=>{
  const K='smart_route_planner_active_draft_v1';
- const ids=['routeDate','returnViaHub','home','helper','helperAddr','preHub','hub','km','manual','buffer','tollBufferEnabled','actualKm','actualToll','actualOther','tollSearch'];
+ const ids=['routeDate','returnViaHub','home','helper','helperAddr','preHub','preHubPostcode','hub','km','manual','buffer','tollBufferEnabled','actualKm','actualToll','actualOther','tollSearch'];
  function save(){
   const d={fields:{},stops:[]};
   ids.forEach(id=>{const e=document.getElementById(id);if(e)d.fields[id]=e.type==='checkbox'?e.checked:e.value;});
@@ -1177,14 +1177,15 @@ $('includeKonicaCalendar')?.addEventListener('change',()=>localStorage.setItem('
 
 // Exact postcode-only corridor estimator. The pre-hub feeder free-text and synced delivery postcode fields are the only inputs scanned.
 const inRange=(n,a,b)=>n>=a&&n<=b;
-function postcodeList(){const feeder=String($('preHub')?.value||'');const fromFeeder=(feeder.match(/\b\d{5}\b/g)||[]).map(Number);const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
+function postcodeList(){const feeder=String($('preHubPostcode')?.value||'').match(/\b\d{5}\b/)?.[1]||'';const fromFeeder=feeder?[Number(feeder)]:[];const rows=window.__sharedRouteJobs||[];const delivery=rows.map(j=>String(j.postcode||'')).filter(Boolean).map(Number).filter(Number.isFinite);return [...fromFeeder,...delivery];}
 function corridorFor(n){if(inRange(n,50000,59999))return {name:'Local Outer Ring',amount:0};if(inRange(n,43000,43800)||inRange(n,62000,63300))return {name:'Deep South',amount:7.80};if(inRange(n,47100,47650))return {name:'South-West',amount:4.20};if(inRange(n,53000,56100)||(inRange(n,68000,68999)&&n!==68100))return {name:'East',amount:7.90};if([52100,47000,68100].includes(n))return {name:'North',amount:4.20};if(inRange(n,48000,48050))return {name:'Far North',amount:5.80};if(inRange(n,40000,40470)||inRange(n,46000,46990)||inRange(n,47300,47830))return {name:'West / Local Outer Ring',amount:0};return {name:'Local Outer Ring',amount:0};}
 let autoTollActive=false;
 function estimateDoorToDoorToll(){const codes=postcodeList(),matched=codes.map(n=>({postcode:n,...corridorFor(n)}));const chosen=matched.sort((a,b)=>b.amount-a.amount)[0]||{name:'Local Outer Ring',amount:0};const allowance=6.50;const base=chosen.amount+allowance;const buffered=$('tollBufferEnabled')?.checked!==false;if($('buffer'))$('buffer').value=buffered?'10':'0';if($('manual'))$('manual').value=base.toFixed(2);document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');$('manual')?.dispatchEvent(new Event('input',{bubbles:true}));$('buffer')?.dispatchEvent(new Event('input',{bubbles:true}));const total=Number(String($('grandTotal')?.textContent||'').replace(/[^0-9.]/g,''))||base*(1+(buffered?0.10:0));if($('stackToll'))$('stackToll').value=total.toFixed(2);window.__calculateStack?.();window.__saveStackDraft?.();autoTollActive=true;localStorage.setItem('drph_auto_toll_active_v11','true');const zones=[...new Set(matched.map(x=>x.name))];$('suggestionResult').innerHTML=`<strong>Door-to-door postcode estimate: RM${total.toFixed(2)}</strong><br>Postcodes scanned: ${codes.length?codes.join(', '):'none (Local Outer Ring default)'}<br>Corridor: ${chosen.name} · RM${chosen.amount.toFixed(2)}${zones.length>1?' · Other detected: '+zones.join(', '):''}<br>Helper &amp; home-base corridor allowance: RM${allowance.toFixed(2)} (always included)<br>Contingency: ${buffered?'10%':'0%'}<br><small>Planning estimate only; postcode bands do not confirm the actual route or toll gantries.</small>`;return total;}
 if($('suggestTolls'))$('suggestTolls').onclick=estimateDoorToDoorToll;
 $('tollBufferEnabled')?.addEventListener('change',()=>{if(autoTollActive)estimateDoorToDoorToll();else $('buffer').value=$('tollBufferEnabled').checked?'10':'0';});
 let autoTollTimer=null;function scheduleAutoToll(){if(!autoTollActive)return;clearTimeout(autoTollTimer);autoTollTimer=setTimeout(estimateDoorToDoorToll,180);}
-['preHub','helper','returnViaHub','stackHelper'].forEach(id=>$(id)?.addEventListener('change',scheduleAutoToll));
+['preHub','preHubPostcode','helper','returnViaHub','stackHelper'].forEach(id=>$(id)?.addEventListener('input',scheduleAutoToll));
+ ['preHub','preHubPostcode','helper','returnViaHub','stackHelper'].forEach(id=>$(id)?.addEventListener('change',scheduleAutoToll));
 document.getElementById('stops')?.addEventListener('input',e=>{if(e.target.classList.contains('stop-postcode'))scheduleAutoToll();});
 document.getElementById('stackJobs')?.addEventListener('input',e=>{if(e.target.classList.contains('sj-postcode'))scheduleAutoToll();});
 // Restore active auto-estimate mode without clearing or replacing any user's stored data.
@@ -1240,13 +1241,14 @@ function routeCoordinateSequence(){
  const HOME={lat:3.1785,lon:101.5515},HELPER={lat:3.1536,lon:101.5867},KONICA={lat:3.1165,lon:101.6368};
  const helperOn=!!($('helper')?.checked||$('stackHelper')?.checked);
  const feederText=String($('preHub')?.value||'').trim();
- const feederCode=(feederText.match(/\b(\d{5})\b/)||[])[1];
+ const feederCode=String($('preHubPostcode')?.value||'').match(/\b(\d{5})\b/)?.[1]||'';
+ const feederOn=!!(feederText||feederCode);
  const postcodes=routePostcodesFromActiveForm();
  if(!postcodes.length)throw new Error('Enter at least one valid 5-digit delivery postcode from 40000 to 68100.');
  const points=[HOME];
  if(helperOn)points.push(HELPER);
- if(feederText){
-  if(!feederCode)throw new Error('Pre-Hub Feeder is filled but has no 5-digit postcode. Add its postcode so the instant estimate can calculate it.');
+ if(feederOn){
+  if(!feederCode)throw new Error('Pre-Hub Feeder is filled but its postcode is blank. Enter the feeder postcode or clear both feeder fields.');
   const feeder=builtInPostcodeCoordinate(feederCode);
   if(!feeder)throw new Error('No built-in coordinate for Pre-Hub Feeder postcode '+feederCode+'.');
   points.push(feeder);
@@ -1321,7 +1323,8 @@ removeObsoleteRouteMapButtons();
 function scheduleRouteEstimate(){clearTimeout(routeEstimateTimer);routeEstimateTimer=setTimeout(estimateRouteAutomatically,450);}
 function triggerRouteEstimateNow(){clearTimeout(routeEstimateTimer);estimateRouteAutomatically();}
 $('calculateLoopToll')?.addEventListener('click',triggerRouteEstimateNow);$('calculateLoopStack')?.addEventListener('click',triggerRouteEstimateNow);
-['home','helper','helperAddr','preHub','hub','returnViaHub','routeDate'].forEach(id=>$(id)?.addEventListener('change',triggerRouteEstimateNow));
+['home','helper','helperAddr','preHub','preHubPostcode','hub','returnViaHub','routeDate'].forEach(id=>$(id)?.addEventListener('change',triggerRouteEstimateNow));
+ ['preHub','preHubPostcode'].forEach(id=>$(id)?.addEventListener('input',scheduleRouteEstimate));
 $('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode'))scheduleRouteEstimate();});
 $('tollPlannerView')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode'))triggerRouteEstimateNow();});
 $('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-postcode'))scheduleRouteEstimate();});
@@ -1357,11 +1360,11 @@ function startNewDayForm(){
  window.__calculateStack?.();window.__saveStackDraft?.();saveActiveDraft();saveTollDraft();window.__saveTollFormDraft?.();
  ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
  ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
- if($('preHub'))$('preHub').value='';if($('customTollTap'))$('customTollTap').value='';
+ if($('preHub'))$('preHub').value='';if($('preHubPostcode'))$('preHubPostcode').value='';if($('customTollTap'))$('customTollTap').value='';
  try{
   const fields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{fields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
   localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({version:1,savedAt:new Date().toISOString(),fields,stackJobs:blankRows,activeView:document.querySelector('.view.active')?.id||'stack'}));
-  const routeFields={routeDate:today,returnViaHub:false,home,helper:false,helperAddr,preHub:'',hub,km:'',manual:'0',buffer:$('buffer')?.value||'0',tollBufferEnabled:!!$('tollBufferEnabled')?.checked,actualKm:'0',actualToll:'0',actualOther:'0',tollSearch:''};
+  const routeFields={routeDate:today,returnViaHub:false,home,helper:false,helperAddr,preHub:'',preHubPostcode:'',hub,km:'',manual:'0',buffer:$('buffer')?.value||'0',tollBufferEnabled:!!$('tollBufferEnabled')?.checked,actualKm:'0',actualToll:'0',actualOther:'0',tollSearch:''};
   localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify({fields:routeFields,stops:blankRows.map(()=>({address:'',postcode:''}))}));
   localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');
   localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');
@@ -1416,7 +1419,7 @@ function resetNewDay(){
   }
   ['routeDate','stackDate'].forEach(id=>set(id,date));
   ['helper','stackHelper','returnViaHub'].forEach(id=>check(id,false));
-  set('preHub','');set('customTollTap','');
+  set('preHub','');set('preHubPostcode','');set('customTollTap','');
   ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>set(id,''));
   ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>set(id,'0'));
   set('stackToll','0');set('stackOther','0');set('manual','0');
@@ -1441,7 +1444,7 @@ function resetNewDay(){
   try{routeDraft=JSON.parse(localStorage.getItem('smart_route_planner_active_draft_v1')||'null')||routeDraft;}catch(e){}
   routeDraft.fields=routeDraft.fields||{};
   Object.assign(routeDraft.fields,{
-   routeDate:date,stackDate:date,helper:false,stackHelper:false,returnViaHub:false,preHub:'',
+   routeDate:date,stackDate:date,helper:false,stackHelper:false,returnViaHub:false,preHub:'',preHubPostcode:'',preHubPostcode:'',
    km:'',stackMapsKm:'',estimatedDrivingHours:'',estimatedDrivingMinutes:'',
    stackMapsHours:'',stackMapsMinutes:'',actualKm:'0',actualToll:'0',actualOther:'0',
    stackActualKm:'0',stackActualFuel:'0',stackActualToll:'0',stackActualOther:'0',
@@ -1470,4 +1473,7 @@ document.addEventListener('click',event=>{
 })();
 </script>
 
+<script>
+(()=>{const el=document.getElementById('preHubPostcode');if(!el)return;el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,5);});})();
+</script>
 </body></html>
