@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v38; route stacking gross calculation fix -->
+<!-- Delivery Route & Profit HQ v39; shared add-job and live gross fixes -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v38"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v39"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -554,8 +554,6 @@ function renderActualStacking(p){
  set('actualStackNetHour',hours>0?money(actualNet/hours)+'/hr':'Enter shift hours');
 }
 function readFeederGross(){
- const feederInputs=[...document.querySelectorAll('#stackFeederStops .feeder-payout')];
- if(feederInputs.length)return feederInputs.reduce((sum,input)=>sum+Math.max(0,parseFloat(input.value)||0),0);
  return (window.__feederStops||[]).reduce((sum,feeder)=>sum+Math.max(0,parseFloat(feeder.payout)||0),0);
 }
 function calculateStack(){
@@ -623,7 +621,7 @@ function loadStackPlan(index){
  $('stackStatus').textContent='Saved plan loaded. Enter actual odometer and expenses, then save actual result.';
  calculateStack();window.__setSharedRouteJobs?.(p.jobs||[],'stack');document.querySelector('[data-view="stack"]').click();window.scrollTo({top:0,behavior:'smooth'});
 }
-$('addStackJob').addEventListener('click',()=>window.__addSharedRouteJob?window.__addSharedRouteJob('stack'):addStackJob());
+$('addStackJob').addEventListener('click',()=>window.addJobRow?window.addJobRow('stack'):addStackJob());
 ['stackActualKm','stackActualToll','stackActualOther','stackActualHours'].forEach(id=>$(id).addEventListener('input',()=>calculateStack()));
 ['stackMapsHours','stackMapsMinutes'].forEach(id=>{
  $(id).addEventListener('focus',()=>{if(window.__routeDurationIncludesHandling){setDurationInputs(Math.max(0,readDurationInputs()-routeStopHandlingMinutes()));window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;}});
@@ -738,23 +736,30 @@ window.__renderStackJobs=(rows)=>{
   const wrap=document.createElement('div');wrap.className='stack-job';
   wrap.innerHTML=`<div class="stack-job-top"><div class="field"><label>Route ${String.fromCharCode(65+index)} · Payout (RM)</label><input class="sj-payout" type="number" min="0" step=".01" placeholder="0.00" value="${safe(j.payout)}"></div><button class="danger btn sj-remove" type="button" aria-label="Remove route">×</button></div><div class="field"><label>Company / street address</label><input class="sj-name" placeholder="Company name and full street address" value="${safe(j.address??j.name??'')}"></div><div class="field"><label>Postcode</label><input class="sj-postcode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit postcode" value="${safe(j.postcode)}"></div>`;
   host.appendChild(wrap);
-  wrap.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);const field=input.classList.contains('sj-payout')?'payout':(input.classList.contains('sj-postcode')?'postcode':'address');window.__editSharedRouteJob?.(idx,field,input.value,'stack');calculateStack();}));
+  wrap.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{if(input.classList.contains('sj-payout'))return;const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);const field=input.classList.contains('sj-postcode')?'postcode':'address';window.__editSharedRouteJob?.(idx,field,input.value,'stack');calculateStack();}));
   wrap.querySelector('.sj-remove').addEventListener('click',()=>{const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);window.__removeSharedRouteJob?.(idx,'stack');});
  });
  stackJobCount=(rows||[]).length;renumberStackRoutes();calculateStack();saveActiveDraft();
 };
-// v38: recalculate gross from the live Route & Stacking inputs on every edit.
+// v39: delegated payout handling across both tabs; always update the shared model first.
 document.addEventListener('input',event=>{
  const target=event.target;
- if(target?.matches?.('#stackJobs .sj-payout, #stackFeederStops .feeder-payout')){
+ if(!target?.matches?.('.sj-payout, .stop-payout, .feeder-payout'))return;
+ if(target.classList.contains('feeder-payout')){
+  const row=target.closest('.feeder-row'),index=Number(row?.dataset.feederIndex);
+  if(Number.isInteger(index))window.__updateFeederPayout?.(index,target.value);
   calculateStack();
+  return;
  }
+ const tollRow=target.closest('#stops .stop'),stackRow=target.closest('#stackJobs .stack-job');
+ const index=tollRow?[...document.querySelectorAll('#stops .stop')].indexOf(tollRow):
+             (stackRow?[...document.querySelectorAll('#stackJobs .stack-job')].indexOf(stackRow):-1);
+ if(index>=0)window.__editSharedRouteJob?.(index,'payout',target.value,tollRow?'toll':'stack');
+ calculateStack();
 },true);
 document.addEventListener('change',event=>{
  const target=event.target;
- if(target?.matches?.('#stackJobs .sj-payout, #stackFeederStops .feeder-payout')){
-  calculateStack();
- }
+ if(target?.matches?.('.sj-payout, .stop-payout, .feeder-payout'))window.__calculateStack?.();
 },true);
 window.__saveStackDraft=()=>saveActiveDraft();window.__calculateStack=calculateStack;window.__calculateStack=calculateStack;
 window.__resetActiveStackDraft=(date)=>{editingStackIndex=null;$('stackDate').value=date||localDateInputValue();$('stackMapsKm').value='';setDurationInputs(0);$('stackActualKm').value='';$('stackActualHours').value='';$('stackActualToll').value='';$('stackActualOther').value='';$('stackHelper').checked=false;$('stackToll').value='';$('stackOther').value='0';window.__renderStackJobs?.([{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}]);calculateStack();saveActiveDraft();};
@@ -840,9 +845,10 @@ function renderStackFromShared(){
   wrap.innerHTML=`<div class="stack-job-top"><div class="field"><label>Route ${String.fromCharCode(65+index)} · Payout (RM)</label><input class="sj-payout" type="number" min="0" step=".01" placeholder="0.00" value="${safe(job.payout)}"></div><button class="danger btn sj-remove" type="button" aria-label="Remove route">×</button></div><div class="field"><label>Company / street address</label><input class="sj-name" placeholder="Company / street address" value="${safe(job.address??job.name??'')}"></div><div class="field"><label>Postcode</label><input class="sj-postcode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit postcode" value="${safe(job.postcode)}"></div>`;
   host.appendChild(wrap);
   wrap.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{
+   if(input.classList.contains('sj-payout'))return;
    const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);
    if(idx<0)return;
-   const field=input.classList.contains('sj-payout')?'payout':(input.classList.contains('sj-postcode')?'postcode':'address');
+   const field=input.classList.contains('sj-postcode')?'postcode':'address';
    sharedRouteJobs[idx][field]=String(input.value??'');
    window.__sharedRouteJobs=sharedRouteJobs;
    renderTollFromShared();
@@ -861,7 +867,7 @@ function renderStackFromShared(){
 }
 function persistSharedState(){saveTollDraft();window.__saveStackDraft?.();}
 window.__editSharedRouteJob=(index,field,value,source)=>{if(index<0)return;while(sharedRouteJobs.length<=index)sharedRouteJobs.push({payout:'',address:'',postcode:''});sharedRouteJobs[index][field]=String(value??'');window.__sharedRouteJobs=sharedRouteJobs;if(source==='stack')renderTollFromShared();else renderStackFromShared();persistSharedState();};
-window.__addSharedRouteJob=(source)=>{
+function addJobRow(source){
  sharedRouteJobs.push({payout:'',address:'',postcode:''});
  window.__sharedRouteJobs=sharedRouteJobs;
  try{renderStackFromShared();}catch(err){console.error('Route & Stacking render failed',err);}
@@ -869,7 +875,9 @@ window.__addSharedRouteJob=(source)=>{
  try{persistSharedState();}catch(err){console.error('Route job save failed',err);}
  const status=document.getElementById('stackStatus');
  if(status)status.textContent=`Added Route ${String.fromCharCode(64+sharedRouteJobs.length)}.`;
-};
+}
+window.addJobRow=addJobRow;
+window.__addSharedRouteJob=addJobRow;
 // v35: use the normal target-level button handler; avoid document capture interception.
 window.__removeSharedRouteJob=(index,source)=>{if(index<0||index>=sharedRouteJobs.length)return;sharedRouteJobs.splice(index,1);while(sharedRouteJobs.length<2)sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
 window.__setSharedRouteJobs=(rows,source)=>{sharedRouteJobs=cleanSharedRows(rows);window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();};
@@ -882,7 +890,7 @@ $r('routeDate').addEventListener('change',syncDateFromToll);
 $r('helper').addEventListener('change',()=>{$r('stackHelper').checked=$r('helper').checked;window.__saveStackDraft?.();});
 $r('returnViaHub').addEventListener('change',saveTollDraft);
 const tollHost=$r('stops');
-tollHost.addEventListener('input',e=>{const row=e.target.closest('.stop');if(!row)return;const index=[...tollHost.querySelectorAll('.stop')].indexOf(row);const field=e.target.classList.contains('stop-payout')?'payout':(e.target.classList.contains('stop-postcode')?'postcode':'address');if(window.__editSharedRouteJob)window.__editSharedRouteJob(index,field,e.target.value,'toll');});
+tollHost.addEventListener('input',e=>{const row=e.target.closest('.stop');if(!row||e.target.classList.contains('stop-payout'))return;const index=[...tollHost.querySelectorAll('.stop')].indexOf(row);const field=e.target.classList.contains('stop-postcode')?'postcode':'address';if(window.__editSharedRouteJob)window.__editSharedRouteJob(index,field,e.target.value,'toll');});
 // Always start with the optional manual toll plaza list collapsed.
 $r('manualTollDetails').open=false;
 
@@ -916,7 +924,7 @@ function routePoints(){
  p.push(home);
  return p.filter(Boolean);
 }
-$r('add').onclick=()=>window.__addSharedRouteJob?window.__addSharedRouteJob('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
+$r('add').onclick=()=>window.addJobRow?window.addJobRow('toll'):addStop();$r('tolls').addEventListener('input',calc);$r('manual').addEventListener('input',calc);$r('buffer').addEventListener('input',calc);
 
 $r('copy').onclick=async()=>{let c=calc(),km=+$r('km').value||0;let txt=`Estimated route distance: ${km.toFixed(1)} km\nEstimated toll budget (incl. ${$r('buffer').value}% buffer): RM${c.total.toFixed(2)}`;try{await navigator.clipboard.writeText(txt);$r('status').textContent='Copied. Paste the distance and toll into Delivery Profit Tracker.'}catch(e){$r('status').textContent=txt}};
 $r('copyRoute').onclick=async()=>{let txt=routePoints().map((p,i)=>`${i+1}. ${p}`).join('\n');try{await navigator.clipboard.writeText(txt);$r('status').textContent='Stop sequence copied.'}catch(e){$r('status').textContent=txt}};
@@ -1677,6 +1685,7 @@ document.addEventListener('click',event=>{
  $('addStackFeeder')?.addEventListener('click',add);
  window.__feederStops=feeders.map(f=>({...f}));
  persist();render();
+ window.__updateFeederPayout=(index,value)=>{if(index<0||index>=feeders.length)return;feeders[index].payout=String(value??'');persist();window.__calculateStack?.();};
  window.__setFeederStops=(rows)=>{feeders=(Array.isArray(rows)?rows:[]).map(f=>({address:String(f.address||''),postcode:String(f.postcode||''),payout:String(f.payout??'')})).slice(0,30);if(!feeders.length)feeders=[{address:'',postcode:'',payout:''}];persist();render();triggerUpdates();};
  window.__resetFeederStops=()=>{feeders=[{address:'',postcode:'',payout:''}];persist();render();};
 })();
