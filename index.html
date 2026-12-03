@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v46; saved actual record integrity, separate actual expenses, active-input protection -->
+<!-- Delivery Route & Profit HQ v47; saved actual record integrity, separate actual expenses, active-input protection -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v46"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v47"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -69,7 +69,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 #masjidView .alert-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #masjidView button{border-radius:14px}
 .prayer-strip strong{color:#fff}
-.save-status-banner{display:block!important;background:#e8f4ec;border:1px solid #a8d0b6;border-radius:11px;padding:10px 12px;margin-top:10px;color:#145b3d!important;font-weight:800;}
+.save-status-banner[hidden]{display:none!important;}.save-status-banner{display:block!important;background:#e8f4ec;border:1px solid #a8d0b6;border-radius:11px;padding:10px 12px;margin-top:10px;color:#145b3d!important;font-weight:800;}
 
 /* v8: high-contrast prayer strip and compact masjid directory */
 .prayer-strip{font-size:12px;font-weight:800;letter-spacing:.15px;color:#fff!important;margin-top:4px;line-height:1.35}
@@ -186,7 +186,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 <section class="card">
 <h2>4. Save estimate and record actuals</h2>
 <button id="calculateLoopToll" type="button" class="primary btn full" style="margin-bottom:8px">Calculate Loop KM &amp; Time</button><div data-route-estimate-status class="sub" aria-live="polite" style="margin-bottom:8px"></div><label for="km">Estimated complete-loop distance (km)</label><input id="km" type="number" min="0" step="0.1" placeholder="Estimated complete-loop km">
-<div class="actions"><button id="saveEstimate">Save route estimate</button><button class="secondary" id="saveActual">Save actual results</button></div>
+<div class="actions"><button id="saveEstimate">Save route estimate</button><button class="secondary" id="saveActual">Save actual results</button></div><div id="routeSaveBanner" class="save-status-banner" aria-live="polite" hidden></div>
 <div class="grid" style="margin-top:10px">
 <div><label for="actualToll">Actual toll paid (RM)</label><input id="actualToll" type="number" min="0" step="0.01" placeholder="Enter actual toll"></div>
 <div><label for="actualOther">Actual parking / other (RM)</label><input id="actualOther" type="number" min="0" step="0.01" placeholder="Enter actual other costs"></div>
@@ -263,7 +263,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
   </div>
   <div id="stackVerdict" class="warn">Add jobs, route distance, fuel price and review tolls to calculate.</div>
   <div class="tabsnote">Gross rate rules: hard floor RM0.63/km; below this, find another order. Preferred target remains RM1.20/km, using complete route distance including the return home. Net profit deducts commission, fuel, the saved wear & maintenance rate, tolls and other costs. Extra-stop handling time uses 15 minutes per additional stop.</div>
-  <div class="card" style="background:#f7faf8;margin-top:12px"><h2>Actual trip expenses</h2><p class="small">Actual toll and parking/other are synchronized with Toll &amp; Route. Enter actual odometer and shift hours/minutes after the trip; fuel is calculated automatically.</p><div class="grid"><div class="field"><label>Actual odometer distance (km)</label><input id="stackActualKm" type="number" min="0" step=".1" placeholder="Total actual km"></div><div class="field"><label>Actual shift time</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackActualHours" class="small">Hours</label><input id="stackActualHours" type="number" min="0" step="1" placeholder="Hours"></div><div><label for="stackActualMinutes" class="small">Minutes</label><input id="stackActualMinutes" type="number" min="0" max="59" step="1" placeholder="Minutes"></div></div></div><div class="field"><label>Actual toll paid (RM)</label><input id="stackActualToll" type="number" min="0" step=".01" placeholder="0.00"></div><div class="field"><label>Actual parking / other (RM)</label><input id="stackActualOther" type="number" min="0" step=".01" placeholder="0.00"></div></div><div class="grid"><button class="primary btn" id="saveStack">Save route estimate</button><button class="gold btn" id="saveStackActual">Save actual result</button></div></div>
+  <div class="card" style="background:#f7faf8;margin-top:12px"><h2>Actual trip expenses</h2><p class="small">Actual toll and parking/other are synchronized with Toll &amp; Route. Enter actual odometer and shift hours/minutes after the trip; fuel is calculated automatically.</p><div class="grid"><div class="field"><label>Actual odometer distance (km)</label><input id="stackActualKm" type="number" min="0" step=".1" placeholder="Total actual km"></div><div class="field"><label>Actual shift time</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackActualHours" class="small">Hours</label><input id="stackActualHours" type="number" min="0" step="1" placeholder="Hours"></div><div><label for="stackActualMinutes" class="small">Minutes</label><input id="stackActualMinutes" type="number" min="0" max="59" step="1" placeholder="Minutes"></div></div></div><div class="field"><label>Actual toll paid (RM)</label><input id="stackActualToll" type="number" min="0" step=".01" placeholder="0.00"></div><div class="field"><label>Actual parking / other (RM)</label><input id="stackActualOther" type="number" min="0" step=".01" placeholder="0.00"></div></div><div class="grid"><button class="primary btn" id="saveStack">Save route estimate</button><button class="gold btn" id="saveStackActual">Save actual result</button></div><div id="stackSaveBanner" class="save-status-banner" aria-live="polite" hidden></div></div>
   <button class="secondary btn full" id="resetStack">Clear route</button>
   <div id="stackStatus" class="small" aria-live="polite"></div>
  </div>
@@ -632,38 +632,103 @@ $('addStackJob').addEventListener('click',()=>window.addJobRow?window.addJobRow(
 
 ['stackHelper','stackCommission','stackRestDay','stackMapsKm','stackMapsHours','stackMapsMinutes','stackBuffer','stackTraffic','stackFuelPrice','stackWear','stackToll' ,'stackOther'].forEach(id=>$(id).addEventListener('input',calculateStack));
 function newStackPlanId(){return 'stack-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);}
-$('saveStack').addEventListener('click',()=>{const p=calculateStack();if(!p.gross||!p.mapsKm){showStackStatus('Enter at least one payout and the complete Maps distance before saving.',false);return}p.date=$('stackDate').value||localDateInputValue();p.kind='Estimate';p.planId=newStackPlanId();const s=settings();s.stackPlans=s.stackPlans||[];s.stackPlans.unshift(p);editingStackIndex=0;localStorage.setItem(KEY,JSON.stringify(s));showStackStatus('Route estimate saved on this device. Tap it below to reopen later.');renderStackHistory();renderReports()});
-$('saveStackActual').addEventListener('click',()=>{
- const p=calculateStack(),actualKm=Math.max(0,parseFloat($('stackActualKm').value)||0),effectiveKm=actualKm>0?actualKm:Math.max(0,Number(p.mapsKm)||Number(p.km)||0);
- const actualFuel=(effectiveKm/13)*1.99;
- if(!p.gross||!effectiveKm){showStackStatus('Enter job/feeder payouts and actual odometer kilometres, or provide an estimated route distance for the fuel fallback.',false);return;}
- const hours=Math.max(0,parseInt($('stackActualHours').value,10)||0),minutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes').value,10)||0)),totalActualHours=hours+minutes/60;
- const actualToll=Math.max(0,parseFloat($('stackActualToll').value)||0),actualParking=Math.max(0,parseFloat($('stackActualOther').value)||0);
- window.__actualExpenseState=window.__actualExpenseState||{actualToll:0,actualParking:0};
- window.__actualExpenseState.actualToll=actualToll;window.__actualExpenseState.actualParking=actualParking;
- const actualWear=effectiveKm*p.wearRate,actualCosts=actualFuel+actualWear+actualToll+actualParking,actualNet=p.afterCommission-actualCosts;
- const actualNetPerKm=effectiveKm?actualNet/effectiveKm:0,actualNetPerHour=totalActualHours?actualNet/totalActualHours:0;
- p.date=$('stackDate').value||localDateInputValue();p.kind='Actual';p.gross=Number(p.gross)||0;p.afterCommission=Number(p.afterCommission)||0;
- p.actualHours=hours;p.actualMinutes=minutes;p.totalActualHours=totalActualHours;
- p.actual={
-  ...(p.actual&&typeof p.actual==='object'?p.actual:{}),
-  gross:p.gross,netAfterComm:p.afterCommission,actualKm:actualKm,actualFuel:actualFuel,actualToll:actualToll,actualParking:actualParking,
-  actualHours:hours,actualMinutes:minutes,actualNetProfit:actualNet,actualNetPerKm:actualNetPerKm,actualNetPerHour:actualNetPerHour,
-  km:effectiveKm,fuel:actualFuel,toll:actualToll,other:actualParking,wear:actualWear,fuelCost:actualFuel,wearCost:actualWear,tollCost:actualToll,costs:actualCosts,profit:actualNet,netKm:actualNetPerKm,totalActualHours
- };
- const s=settings();s.stackPlans=s.stackPlans||[];
- if(editingStackIndex!==null&&s.stackPlans[editingStackIndex]){
-  const existing=s.stackPlans[editingStackIndex];
-  s.stackPlans[editingStackIndex]={...existing,...p,planId:existing.planId||p.planId||newStackPlanId(),kind:'Actual',date:p.date,actual:p.actual,actualHours:hours,actualMinutes:minutes,totalActualHours};
- }else{
-  p.planId=p.planId||newStackPlanId();s.stackPlans.unshift(p);editingStackIndex=0;
+
+function showSaveConfirmation(kind, message, success=true, sourceButton=null){
+ const routePanel=sourceButton&&sourceButton.closest('#tollPlannerView');
+ const banner=$(routePanel?'routeSaveBanner':'stackSaveBanner');
+ if(banner){banner.hidden=false;banner.textContent=message;banner.style.background=success?'#e8f4ec':'#fff0ed';banner.style.borderColor=success?'#a8d0b6':'#e5b5ae';banner.style.color=success?'#145b3d':'#8b2c24';}
+ showStackStatus(message,success);
+}
+function saveStackRecord(kind, sourceButton=null){
+ try{
+  const p=window.__calculateStack?window.__calculateStack():calculateStack();
+  const routePanel=sourceButton&&sourceButton.closest('#tollPlannerView');
+  const selectedDate=routePanel?$('routeDate').value:$('stackDate').value;
+  p.date=selectedDate||localDateInputValue();
+  p.kind=kind;
+  p.planId=p.planId||newStackPlanId();
+  p.jobs=(p.jobs||[]).map((j,i)=>({...j,route:j.route||String.fromCharCode(65+i),area:j.area||j.name||j.address||''}));
+  p.feederStops=(window.__feederStops||p.feederStops||[]).map(f=>({...f}));
+  p.netAfterComm=Number(p.afterCommission)||0;
+  p.gross=Number(p.gross)||0;
+  p.feeder=p.feederStops;
+  if(!p.gross||!Number(p.mapsKm||p.km)){
+   showSaveConfirmation(kind,'Enter job/feeder payout and complete-loop distance before saving.',false,sourceButton);
+   return;
+  }
+  if(kind==='Actual'){
+   const enteredKm=Math.max(0,Number(routePanel?$('stackActualKm').value:$('stackActualKm').value)||Number($('actualKm').value)||0);
+   const effectiveKm=enteredKm>0?enteredKm:Math.max(0,Number(p.km)||Number(p.mapsKm)||0);
+   if(!effectiveKm)throw new Error('Enter actual odometer km or a valid estimated route distance.');
+   const hours=Math.max(0,parseInt($('stackActualHours').value,10)||0);
+   const minutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes').value,10)||0));
+   const totalActualHours=hours+minutes/60;
+   const actualToll=Math.max(0,Number(routePanel?$('actualToll').value:$('stackActualToll').value)||0);
+   const actualParking=Math.max(0,Number(routePanel?$('actualOther').value:$('stackActualOther').value)||0);
+   const fuelPrice=Math.max(0,Number(p.fuelPrice)||1.99);
+   const efficiency=Math.max(.1,Number(p.efficiency)||13);
+   const actualFuel=effectiveKm/efficiency*fuelPrice;
+   const actualWear=effectiveKm*Math.max(0,Number(p.wearRate)||0);
+   const actualCosts=actualFuel+actualWear+actualToll+actualParking;
+   const actualNet=Number(p.afterCommission||0)-actualCosts;
+   const actualNetPerKm=effectiveKm?actualNet/effectiveKm:0;
+   const actualNetPerHour=totalActualHours?actualNet/totalActualHours:0;
+   p.actualKm=enteredKm;
+   p.actualFuel=actualFuel;
+   p.actualToll=actualToll;
+   p.actualParking=actualParking;
+   p.actualHours=hours;
+   p.actualMinutes=minutes;
+   p.totalActualHours=totalActualHours;
+   p.actualNetProfit=actualNet;
+   p.actualNetPerKm=actualNetPerKm;
+   p.actualNetPerHour=actualNetPerHour;
+   p.actual={
+    ...(p.actual&&typeof p.actual==='object'?p.actual:{}),
+    date:p.date,feeder:p.feeder,jobs:p.jobs,gross:p.gross,netAfterComm:p.netAfterComm,
+    actualKm:enteredKm,actualFuel,actualToll,actualParking,actualHours:hours,actualMinutes:minutes,
+    actualNetProfit:actualNet,actualNetPerKm,actualNetPerHour,
+    km:effectiveKm,fuel:actualFuel,toll:actualToll,other:actualParking,wear:actualWear,
+    fuelCost:actualFuel,wearCost:actualWear,tollCost:actualToll,costs:actualCosts,profit:actualNet,
+    netKm:actualNetPerKm,totalActualHours
+   };
+   p.costs=actualCosts;p.profit=actualNet;p.km=effectiveKm;p.fuel=actualFuel;p.wear=actualWear;
+   p.toll=actualToll;p.other=actualParking;p.commission=Number(p.commission)||0;
+  }else{
+   p.actual=null;
+  }
+  const s=settings();s.stackPlans=s.stackPlans||[];
+  let targetIndex=(typeof editingStackIndex==='number'&&editingStackIndex>=0&&s.stackPlans[editingStackIndex])?editingStackIndex:-1;
+  if(targetIndex>=0){
+   const old=s.stackPlans[targetIndex];
+   s.stackPlans[targetIndex]={...old,...p,planId:old.planId||p.planId};
+  }else{
+   s.stackPlans.unshift(p);editingStackIndex=0;
+  }
+  localStorage.setItem(KEY,JSON.stringify(s));
+  const successMessage=kind==='Actual'?'Actual result saved!':'Route estimate saved!';
+  showSaveConfirmation(kind,successMessage,true,sourceButton);
+  renderStackHistory();
+  renderJobs();
+  renderReports();
+ }catch(err){
+  alert('Save Error: '+(err&&err.message?err.message:String(err)));
+  showSaveConfirmation(kind,'Save failed. Check the error alert.',false,sourceButton);
  }
- localStorage.setItem(KEY,JSON.stringify(s));
- showStackStatus('Actual result saved!',true);
- renderStackHistory();
- renderReports();
- renderJobs();
-});
+}
+window.__saveStackRecord=saveStackRecord;
+document.addEventListener('click',function(event){
+ const button=event.target&&event.target.closest?event.target.closest('button'):null;
+ if(!button)return;
+ const text=String(button.textContent||'').trim().replace(/\s+/g,' ');
+ const id=button.id||'';
+ const isEstimate=id==='saveStack'||id==='saveEstimate'||text==='Save route estimate';
+ const isActual=id==='saveStackActual'||id==='saveActual'||text==='Save actual result'||text==='Save actual results';
+ if(!isEstimate&&!isActual)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ saveStackRecord(isActual?'Actual':'Estimate',button);
+},true);
 
 $('resetStack').addEventListener('click',()=>{editingStackIndex=null;$('stackDate').value=localDateInputValue();$('stackMapsKm').value='';setDurationInputs(0);$('stackBuffer').value='5';$('stackCommission').value='20';$('stackRestDay').value='no';$('stackTraffic').value='mixed';$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;$('stackToll').value='';$('stackOther').value='0';$('stackHelper').checked=false;['stackActualKm','stackActualHours','stackActualMinutes','stackActualToll','stackActualOther'].forEach(id=>$(id).value='');window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;$('stackStatus').textContent='Route cleared.';window.__setSharedRouteJobs?.([],'stack');$('routeDate').value=$('stackDate').value;$('helper').checked=false;calculateStack()});
 
