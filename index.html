@@ -1367,7 +1367,21 @@ function startNewDayForm(){
  }catch(e){if($('stackStatus'))$('stackStatus').textContent='Active draft reset could not be fully saved: '+(e.message||String(e));}
  if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were not changed.';
  if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved history was not changed.';
- estimateStatus('New day form is ready. Enter delivery postcodes, then tap Calculate Loop KM & Time.');
+ // Final pass after shared-job renderers and draft writers: clear visible postcode/address rows
+ // and normalize actual toll so later autosaves cannot restore the previous trip's active values.
+ document.querySelectorAll('#stops .stop-address,#stops .stop-postcode,#stackJobs .sj-name,#stackJobs .sj-postcode,#stackJobs .sj-payout').forEach(el=>{el.value='';});
+ ['actualKm','actualToll','actualOther','stackActualKm','stackActualFuel','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
+ ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
+ tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');}catch(e){}
+ // Persist clean active drafts only; never touch saved route/job/report history arrays.
+ try{
+  const fields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{fields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
+  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({version:1,savedAt:new Date().toISOString(),fields,stackJobs:blankRows.map(j=>({payout:'',name:'',postcode:''})),activeView:document.querySelector('.view.active')?.id||'stack'}));
+  localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify({fields:{routeDate:today,stackDate:today,home,helperAddr,hub,helper:false,stackHelper:false,preHub:'',returnViaHub:false,km:'',stackMapsKm:'',estimatedDrivingHours:'',estimatedDrivingMinutes:'',stackMapsHours:'',stackMapsMinutes:'',actualKm:'0',actualToll:'0',actualOther:'0',stackActualKm:'0',stackActualFuel:'0',stackActualToll:'0',stackActualOther:'0',manual:'0',buffer:$('buffer')?.value||'0',tollBufferEnabled:!!$('tollBufferEnabled')?.checked,tollSearch:''},stops:blankRows.map(()=>({address:'',postcode:''}))}));
+  saveActiveDraft();saveTollDraft();window.__saveStackDraft?.();
+ }catch(e){if($('stackStatus'))$('stackStatus').textContent='New Day cleared on screen, but draft save failed: '+(e.message||String(e));}
+ renderTollTapStatus();
+ estimateStatus('New day form is ready. Delivery addresses and postcodes are blank; actual toll is RM0.00. Enter new stops, then calculate the loop.');
 }
 $('startNewDayToll')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
 // Keep service-worker notification presentation consistent for all notifications.
