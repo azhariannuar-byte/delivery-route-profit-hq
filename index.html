@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v41; live shared profitability, synchronized loop estimate, actual shift hours/minutes -->
+<!-- Delivery Route & Profit HQ v42; live shared profitability, synchronized loop estimate, actual shift hours/minutes -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v41"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v42"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1746,26 +1746,77 @@ document.addEventListener('DOMContentLoaded',()=>{
   const routeGross=state.jobs.reduce((sum,j)=>sum+(Number(j.payout)||0),0);
   const gross=feederGross+routeGross;
   window.__canonicalStackGross=gross;
-  let result=null;try{result=window.__calculateStack?.()||null;}catch(e){}
-  const commissionRate=Math.max(0,Math.min(100,Number($('stackCommission')?.value)||0))/100;
-  const after=gross*(1-commissionRate),km=Number(result?.km)||0,costs=Number(result?.costs)||0;
-  const net=after-costs,netKm=km?net/km:0,grossKm=km?gross/km:0;
-  if(result){Object.assign(result,{feederGross,routeGross,gross,commission:gross*commissionRate,afterCommission:after,profit:net,netKm,grossKm});}
+  let result=null;
+  try{result=window.__calculateStack?.()||null;}catch(e){}
+
+  // Keep the calculation independent of the legacy calculateStack return object.
+  const estKm=parseFloat($('stackMapsKm')?.value)||parseFloat($('km')?.value)||parseFloat(window.estimatedKm)||0;
+  const bufferPct=parseFloat($('stackBuffer')?.value)||0;
+  const adjustedKm=estKm*(1+bufferPct/100);
+  const commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission')?.value)||0))/100;
+  const afterCommission=gross*(1-commissionRate);
+  const estToll=parseFloat($('stackToll')?.value)||0;
+  const fuelEst=(adjustedKm/13)*1.99;
+  const wearEst=adjustedKm*0.10;
+  const allCosts=fuelEst+wearEst+estToll;
+  const estNet=afterCommission-allCosts;
+  const netPerAdjustedKm=adjustedKm?estNet/adjustedKm:0;
+  const grossPerAdjustedKm=adjustedKm?gross/adjustedKm:0;
+
+  const estHours=Math.max(0,parseInt($('stackMapsHours')?.value,10)||0);
+  const estMinutes=Math.max(0,Math.min(59,parseInt($('stackMapsMinutes')?.value,10)||0));
+  const enteredMinutes=estHours*60+estMinutes;
+  const handling=typeof routeStopHandlingMinutes==='function'?routeStopHandlingMinutes():0;
+  const totalWorkMinutes=enteredMinutes+(window.__routeDurationIncludesHandling?0:handling);
+  const workHours=Math.floor(totalWorkMinutes/60),workMinutes=totalWorkMinutes%60;
+  const workTime=enteredMinutes?`${workHours}h ${workMinutes}m`:'Enter Maps time';
+
   const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
   set('stackGross',`Gross: RM ${gross.toFixed(2)}`);
   set('stackGrossBreakdown',`Feeder gross RM ${feederGross.toFixed(2)} + Route gross RM ${routeGross.toFixed(2)}`);
-  set('stackProfit',`RM ${net.toFixed(2)}`);
-  set('stackNetKm',`RM ${netKm.toFixed(2)}`);
+  set('stackProfit',`RM ${estNet.toFixed(2)}`);
+  set('stackNetKm',`RM ${netPerAdjustedKm.toFixed(2)}`);
   set('stGross',`RM ${gross.toFixed(2)}`);
-  set('stAfter',`RM ${after.toFixed(2)}`);
-  set('stKm',km.toFixed(1));
-  set('stCosts',`RM ${costs.toFixed(2)}`);
-  set('stNetKm',`RM ${netKm.toFixed(2)}`);
-  set('stGrossKm',`RM ${grossKm.toFixed(2)}`);
-  set('stProfit',`RM ${net.toFixed(2)}`);
-  set('actualStackGross',`RM ${gross.toFixed(2)}`);
-  set('actualStackAfter',`RM ${after.toFixed(2)}`);
-  return {feederGross,routeGross,gross,result};
+  set('stAfter',`RM ${afterCommission.toFixed(2)}`);
+  set('stKm',adjustedKm.toFixed(1));
+  set('stFuel',money(fuelEst));
+  set('stCosts',money(allCosts));
+  set('stNetKm',money(netPerAdjustedKm));
+  set('stGrossKm',money(grossPerAdjustedKm));
+  set('stProfit',money(estNet));
+  set('stWorkTime',workTime);
+  set('actualStackGross',money(gross));
+  set('actualStackAfter',money(afterCommission));
+
+  // Actual Section 5 uses the entered odometer (not estimated loop km).
+  const actualKm=parseFloat($('stackActualKm')?.value)||0;
+  const actualHours=Math.max(0,parseInt($('stackActualHours')?.value,10)||0);
+  const actualMinutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes')?.value,10)||0));
+  const totalActualHours=actualHours+actualMinutes/60;
+  const actualToll=parseFloat($('stackActualToll')?.value)||0;
+  const actualParking=parseFloat($('stackActualOther')?.value)||0;
+  const actualFuel=(actualKm/13)*1.99;
+  const actualWear=actualKm*0.10;
+  const actualAllCosts=actualFuel+actualWear+actualToll+actualParking;
+  const actualNet=afterCommission-actualAllCosts;
+  set('actualStackKm',actualKm.toFixed(1));
+  set('actualStackFuel',money(actualFuel));
+  set('actualStackCosts',money(actualAllCosts));
+  set('actualStackNetKm',actualKm?money(actualNet/actualKm):'—');
+  set('actualStackGrossKm',actualKm?money(gross/actualKm):'—');
+  set('actualStackProfit',money(actualNet));
+  set('actualStackHours',totalActualHours>0?`${actualHours}h ${actualMinutes}m`:'Enter shift time');
+  set('actualStackNetHour',totalActualHours>0?money(actualNet/totalActualHours)+'/hr':'Enter shift time');
+
+  if(result){
+   Object.assign(result,{
+    feederGross,routeGross,gross,commission:gross*commissionRate,afterCommission,
+    mapsKm:estKm,buffer:bufferPct/100,km:adjustedKm,fuel:fuelEst,wear:wearEst,
+    toll:estToll,costs:allCosts,profit:estNet,netKm:netPerAdjustedKm,
+    grossKm:grossPerAdjustedKm,workMinutes:totalWorkMinutes
+   });
+  }
+  return {feederGross,routeGross,gross,result,adjustedKm,fuelEst,allCosts,estNet,actualNet,totalActualHours};
  }
  // Replace all legacy patch bridges with one canonical model.
  window.__routeFormState=state;
@@ -1809,6 +1860,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistState();});
  // Keep old buttons and callbacks pointed at the same state; render exactly once at startup.
  setJobs(state.jobs);setFeederRows(allFeeders());renderAllForms();persistState();
+ // Section 5 must update as the user types, and also on committed changes.
+ ['stackActualKm','stackActualHours','stackActualMinutes','stackActualToll','stackActualOther'].forEach(id=>{
+  const field=$(id);if(!field)return;
+  field.addEventListener('input',()=>window.recalculateAll?.());
+  field.addEventListener('change',()=>window.recalculateAll?.());
+ });
+ window.recalculateAll();
 });
 </script>
 

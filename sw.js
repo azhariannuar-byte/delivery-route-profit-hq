@@ -1,8 +1,8 @@
-/* Delivery Route & Profit HQ service worker v41.
+/* Delivery Route & Profit HQ service worker v42.
    Cache operations are isolated to this app's own versioned cache.
    No localStorage or saved trip data is accessed or cleared. */
 'use strict';
-const CACHE_NAME = 'delivery-route-profit-hq-v41';
+const CACHE_NAME = 'delivery-route-profit-hq-v42';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
