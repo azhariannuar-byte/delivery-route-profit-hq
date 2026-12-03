@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v47; saved actual record integrity, separate actual expenses, active-input protection -->
+<!-- Delivery Route & Profit HQ v48; saved actual record integrity, separate actual expenses, active-input protection -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v47"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v48"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -560,7 +560,7 @@ function readFeederGross(){
 }
 function calculateStack(){
  const jobs=stackInputs(),routePayoutInputs=[...document.querySelectorAll('#stackJobs .sj-payout')],routeGross=routePayoutInputs.length?routePayoutInputs.reduce((sum,input)=>sum+Math.max(0,parseFloat(input.value)||0),0):jobs.reduce((a,j)=>a+j.payout,0),feederGross=readFeederGross(),computedGross=routeGross+feederGross,gross=Number.isFinite(window.__canonicalStackGross)?window.__canonicalStackGross:computedGross,commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
- const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs(),handling=routeStopHandlingMinutes(),timeIncludesHandling=!!window.__routeDurationIncludesHandling,drivingMinutes=Math.max(0,mins-(timeIncludesHandling?handling:0)),workMins=mins+(timeIncludesHandling?0:handling);
+ const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs(),handling=window.routeStopHandlingMinutes(),timeIncludesHandling=!!window.__routeDurationIncludesHandling,drivingMinutes=Math.max(0,mins-(timeIncludesHandling?handling:0)),workMins=mins+(timeIncludesHandling?0:handling);
  const traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5),fuelPrice=Math.max(0,parseFloat($('stackFuelPrice').value)||0),fuel=km/eff*fuelPrice,wearRate=Math.max(0,parseFloat($('stackWear').value)||0),wear=km*wearRate,toll=Math.max(0,parseFloat($('stackToll').value)||0),other=Math.max(0,parseFloat($('stackOther').value)||0),stops=[],extraStops=0,costs=fuel+wear+toll+other,profit=after-costs,grossKm=km?gross/km:0,netKm=km?profit/km:0;
  $('stackGross').textContent='Gross: '+money(gross);const grossBreakdown=$('stackGrossBreakdown');if(grossBreakdown)grossBreakdown.textContent='Feeder gross '+money(feederGross)+' + Route gross '+money(routeGross)+' = '+money(gross);$('stackProfit').textContent=money(profit);$('stackNetKm').textContent=money(netKm);$('stGross').textContent=money(gross);$('stAfter').textContent=money(after);$('stKm').textContent=km.toFixed(1);$('stFuel').textContent=fuelPrice>0?money(fuel):'Not set';$('stCosts').textContent=money(costs);$('stNetKm').textContent=money(netKm);$('stGrossKm').textContent=money(grossKm);$('stProfit').textContent=money(profit);$('stWorkTime').textContent=mins?formatDuration(workMins):'Enter Maps time';
  const floor=num('hardFloor'),target=num('targetRate');let msg='';if(!gross||!mapsKm)msg='Add job payouts and the complete Google Maps distance (including the return home).';else if(grossKm<floor)msg=`REJECT: combined gross payout is below your RM${floor.toFixed(2)}/km hard floor. Find another order.`;else if(grossKm<target)msg=`MEETS hard floor: at least RM${floor.toFixed(2)}/km, but below your preferred RM${target.toFixed(2)}/km target. Check net profit after every cost.`;else msg=`MEETS preferred gross target: at least RM${target.toFixed(2)}/km. Check net profit after every cost before accepting.`;
@@ -614,7 +614,7 @@ function loadStackPlan(index){
  const p=(settings().stackPlans||[])[index];if(!p)return;window.__setFeederStops?.(p.feederStops||[]);editingStackIndex=index;
  $('stackJobs').innerHTML='';stackJobCount=0;(p.jobs||[]).forEach(j=>addStackJob(j.address??j.area??j.name,j.payout,j.postcode??''));$('stackDate').value=String(p.date||localDateInputValue()).slice(0,10);$('stackHelper').checked=!!p.helper;
  $('stackCommission').value=(p.commissionRate||0)*100;$('stackRestDay').value=p.restDay?'yes':'no';
- $('stackMapsKm').value=p.mapsKm??'';window.__setEstimatedKm?.($('stackMapsKm').value,'stack');setDurationInputs(p.minutes??0);window.__routeDurationIncludesHandling=!!p.timeIncludesHandling;window.__routeHandlingMinutes=p.timeIncludesHandling?Number(p.handlingMinutes)||routeStopHandlingMinutes():0;
+ $('stackMapsKm').value=p.mapsKm??'';window.__setEstimatedKm?.($('stackMapsKm').value,'stack');setDurationInputs(p.minutes??0);window.__routeDurationIncludesHandling=!!p.timeIncludesHandling;window.__routeHandlingMinutes=p.timeIncludesHandling?Number(p.handlingMinutes)||window.routeStopHandlingMinutes():0;
  $('stackBuffer').value=(p.buffer||0)*100;$('stackTraffic').value=p.traffic||'mixed';
  $('stackFuelPrice').value=p.fuelPrice??(settings().vehicle?.fuel??DEFAULT_FUEL_PRICE);$('stackWear').value=p.wearRate??(settings().vehicle?.wear??DEFAULT_WEAR_RATE);
  $('stackToll').value=p.toll??'';$('stackOther').value=p.other??0;
@@ -626,7 +626,7 @@ function loadStackPlan(index){
 $('addStackJob').addEventListener('click',()=>window.addJobRow?window.addJobRow('stack'):addStackJob());
 ['stackActualKm','stackActualToll','stackActualOther','stackActualHours','stackActualMinutes'].forEach(id=>$(id).addEventListener('input',()=>calculateStack()));
 ['stackMapsHours','stackMapsMinutes'].forEach(id=>{
- $(id).addEventListener('focus',()=>{if(window.__routeDurationIncludesHandling){setDurationInputs(Math.max(0,readDurationInputs()-routeStopHandlingMinutes()));window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;}});
+ $(id).addEventListener('focus',()=>{if(window.__routeDurationIncludesHandling){setDurationInputs(Math.max(0,readDurationInputs()-window.routeStopHandlingMinutes()));window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;}});
  $(id).addEventListener('input',()=>{window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;});
 });
 
@@ -1439,6 +1439,7 @@ function routeStopHandlingMinutes(){
   :stackRouteStops().length;
  return (feederCount+deliveryCount+1)*15; // feeder stops + delivery stops + one Konica hub
 }
+window.routeStopHandlingMinutes=routeStopHandlingMinutes;
 function writeEstimatedRoute(km,minutes,source){
  const kmText=Number(km).toFixed(1),drivingMins=Math.max(0,Math.round(minutes)),handlingMins=routeStopHandlingMinutes(),mins=drivingMins+handlingMins;
  window.__routeDurationIncludesHandling=true;window.__routeHandlingMinutes=handlingMins;if($('km'))$('km').value=kmText;if($('stackMapsKm'))$('stackMapsKm').value=kmText;
