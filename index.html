@@ -92,7 +92,7 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 .quick-toll-buttons .quick-toll{width:100%;min-width:0;padding:9px 5px!important;font-size:10.5px!important;line-height:1.2!important;white-space:normal}
 @media(max-width:380px){.quick-toll-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-</style></head>
+\n#tollFeederStops .feeder-remove,#stackFeederStops .feeder-remove{flex:0 0 42px;width:42px;height:42px;padding:8px;border-radius:12px;font-size:18px;line-height:1;}\n</style></head>
 <body>
 <header><div class="wrap brand"><div class="logo">📊</div><div><h1>Delivery Route &amp; Profit HQ</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div></div></header>
 <div id="alertPopup" role="alert" aria-live="assertive" style="display:none;position:sticky;top:0;z-index:9999;background:#f6bd45;color:#173c2c;padding:12px 14px;box-shadow:0 4px 14px #0002;font-weight:800"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div id="alertPopupTitle"></div><div id="alertPopupBody" style="font-weight:600;font-size:13px;margin-top:3px"></div></div><button id="dismissAlertPopup" type="button" style="background:#173c2c;color:white;border:0;border-radius:10px;padding:8px 12px">Dismiss</button></div></div>
@@ -507,7 +507,7 @@ function localDateInputValue(d=new Date()){const y=d.getFullYear(),m=String(d.ge
 function displayPlanDate(value){if(!value)return 'Date not set';const day=String(value).slice(0,10);const d=new Date(`${day}T12:00:00`);return Number.isNaN(d.getTime())?'Date not set':d.toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});}
 function openMapsRoute(){window.open(mapsUrl(false),'_blank','noopener');}
 function calculateStack(){
- const jobs=stackInputs(),gross=jobs.reduce((a,j)=>a+j.payout,0),commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
+ const jobs=stackInputs(),feederGross=(window.__feederStops||[]).reduce((a,f)=>a+Math.max(0,parseFloat(f.payout)||0),0),gross=jobs.reduce((a,j)=>a+j.payout,0)+feederGross,commissionRate=Math.max(0,Math.min(100,parseFloat($('stackCommission').value)||0))/100,commission=gross*commissionRate,after=gross-commission;
  const mapsKm=Math.max(0,parseFloat(window.estimatedKm??$('stackMapsKm').value)||0),buffer=Math.max(0,Math.min(30,parseFloat($('stackBuffer').value)||0))/100,km=mapsKm*(1+buffer),mins=readDurationInputs();
  const traffic=$('stackTraffic').value,eff=traffic==='heavy'?8.5:(traffic==='smooth'?13:10.5),fuelPrice=Math.max(0,parseFloat($('stackFuelPrice').value)||0),fuel=km/eff*fuelPrice,wearRate=Math.max(0,parseFloat($('stackWear').value)||0),wear=km*wearRate,toll=Math.max(0,parseFloat($('stackToll').value)||0),other=Math.max(0,parseFloat($('stackOther').value)||0),stops=[],extraStops=0,handling=0,workMins=mins+handling,costs=fuel+wear+toll+other,profit=after-costs,grossKm=km?gross/km:0,netKm=km?profit/km:0;
  $('stackGross').textContent='Gross: '+money(gross);$('stackProfit').textContent=money(profit);$('stackNetKm').textContent=money(netKm);$('stGross').textContent=money(gross);$('stAfter').textContent=money(after);$('stKm').textContent=km.toFixed(1);$('stFuel').textContent=fuelPrice>0?money(fuel):'Not set';$('stCosts').textContent=money(costs);$('stNetKm').textContent=money(netKm);$('stGrossKm').textContent=money(grossKm);$('stProfit').textContent=money(profit);$('stWorkTime').textContent=mins?formatDuration(workMins):'Enter Maps time';
@@ -1486,11 +1486,11 @@ document.addEventListener('click',event=>{
  let feeders=[];
  try{
   const saved=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(Array.isArray(saved))feeders=saved.map(f=>({address:String(f.address||''),postcode:String(f.postcode||'')})).slice(0,30);
+  if(Array.isArray(saved))feeders=saved.map(f=>({address:String(f.address||''),postcode:String(f.postcode||''),payout:String(f.payout??'')})).slice(0,30);
  }catch(e){}
  if(!feeders.length){
   const address=$('preHub')?.value||'',postcode=$('preHubPostcode')?.value||'';
-  feeders=[{address,postcode}];
+  feeders=[{address,postcode,payout:''}];
  }
  const persist=()=>{
   window.__feederStops=feeders.map(f=>({...f}));
@@ -1505,16 +1505,17 @@ document.addEventListener('click',event=>{
   $('preHub').value=feeders[0]?.address||'';
   $('preHubPostcode').value=feeders[0]?.postcode||'';
  };
- const rowHTML=(f,i,source)=>`<div class="stop feeder-row" data-feeder-index="${i}"><div class="field"><label>Feeder ${String.fromCharCode(65+i)} · Company / street address</label><input class="feeder-address" aria-label="Feeder ${i+1} company or street address" placeholder="Company / street address" value="${esc(f.address)}"></div><div class="stop-bottom"><input class="feeder-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Feeder ${i+1} postcode" placeholder="5-digit postcode" value="${esc(f.postcode)}"><button type="button" class="stop-remove feeder-remove" aria-label="Remove feeder ${i+1}">×</button></div></div>`;
+ const rowHTML=(f,i,source)=>`<div class="stop feeder-row" data-feeder-index="${i}"><div class="field"><label>Feeder ${String.fromCharCode(65+i)} · Payout (RM)</label><input class="feeder-payout" type="number" min="0" step=".01" aria-label="Feeder ${i+1} payout" placeholder="0.00" value="${esc(f.payout)}"></div><div class="field"><label>Feeder ${String.fromCharCode(65+i)} · Company / street address</label><input class="feeder-address" aria-label="Feeder ${i+1} company or street address" placeholder="Company / street address" value="${esc(f.address)}"></div><div class="stop-bottom"><input class="feeder-postcode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-label="Feeder ${i+1} postcode" placeholder="5-digit postcode" value="${esc(f.postcode)}"><button type="button" class="danger btn stop-remove sj-remove feeder-remove" aria-label="Remove feeder ${i+1}">×</button></div></div>`;
  const render=()=>{
   ['tollFeederStops','stackFeederStops'].forEach(id=>{
    const host=$(id);if(!host)return;
    host.innerHTML=feeders.map((f,i)=>rowHTML(f,i,id)).join('');
    host.querySelectorAll('.feeder-row').forEach(row=>{
     const idx=Number(row.dataset.feederIndex);
+    row.querySelector('.feeder-payout').addEventListener('input',e=>{feeders[idx].payout=e.target.value;persist();window.__calculateStack?.();});
     row.querySelector('.feeder-address').addEventListener('input',e=>{feeders[idx].address=e.target.value;persist();triggerUpdates();});
     row.querySelector('.feeder-postcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);feeders[idx].postcode=e.target.value;persist();triggerUpdates();});
-    row.querySelector('.feeder-remove').addEventListener('click',()=>{if(feeders.length>1)feeders.splice(idx,1);else feeders=[{address:'',postcode:''}];persist();render();triggerUpdates();});
+    row.querySelector('.feeder-remove').addEventListener('click',()=>{if(feeders.length>1)feeders.splice(idx,1);else feeders=[{address:'',postcode:'',payout:''}];persist();render();triggerUpdates();});
    });
   });
  };
@@ -1524,13 +1525,13 @@ document.addEventListener('click',event=>{
   $('stack')?.dispatchEvent(new Event('input',{bubbles:true}));
   window.__calculateStack?.();
  };
- const add=()=>{if(feeders.length>=30)return;feeders.push({address:'',postcode:''});persist();render();};
+ const add=()=>{if(feeders.length>=30)return;feeders.push({address:'',postcode:'',payout:''});persist();render();};
  $('addTollFeeder')?.addEventListener('click',add);
  $('addStackFeeder')?.addEventListener('click',add);
  window.__feederStops=feeders.map(f=>({...f}));
  persist();render();
- window.__setFeederStops=(rows)=>{feeders=(Array.isArray(rows)?rows:[]).map(f=>({address:String(f.address||''),postcode:String(f.postcode||'')})).slice(0,30);if(!feeders.length)feeders=[{address:'',postcode:''}];persist();render();triggerUpdates();};
- window.__resetFeederStops=()=>{feeders=[{address:'',postcode:''}];persist();render();};
+ window.__setFeederStops=(rows)=>{feeders=(Array.isArray(rows)?rows:[]).map(f=>({address:String(f.address||''),postcode:String(f.postcode||''),payout:String(f.payout??'')})).slice(0,30);if(!feeders.length)feeders=[{address:'',postcode:'',payout:''}];persist();render();triggerUpdates();};
+ window.__resetFeederStops=()=>{feeders=[{address:'',postcode:'',payout:''}];persist();render();};
 })();
 </script>
 
