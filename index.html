@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v33; based on the exact uploaded live index.html -->
+<!-- Delivery Route & Profit HQ v36; patched from user-uploaded live index.html -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v25"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v36"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -798,14 +798,44 @@ function renderTollFromShared(){
  saveTollDraft();
 }
 function renderStackFromShared(){
- if(typeof window.__renderStackJobs==='function'){window.__renderStackJobs(sharedRouteJobs);return;}
- // Fallback for cases where the primary tracker renderer did not finish initialising.
  const host=document.getElementById('stackJobs');
  if(!host)return;
- host.innerHTML='';stackJobCount=0;
- if(typeof window.__fallbackAddStackJob==='function'){
-  (sharedRouteJobs||[]).forEach(j=>window.__fallbackAddStackJob(j.address??j.name??'',j.payout??'',j.postcode??''));
+ const expected=(sharedRouteJobs||[]).length;
+ // Prefer the tracker renderer, but verify that it produced every visible row.
+ try{
+  if(typeof window.__renderStackJobs!=='function')throw new Error('Tracker renderer unavailable');
+  window.__renderStackJobs(sharedRouteJobs);
+  if(host.querySelectorAll('.stack-job').length===expected)return;
+  throw new Error('Tracker renderer produced an incomplete row set');
+ }catch(err){
+  console.warn('Using Route & Stacking fallback renderer:',err);
  }
+ // Independent fallback: render directly, without depending on the tracker module.
+ host.innerHTML='';
+ const safe=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ (sharedRouteJobs||[]).forEach((job,index)=>{
+  const wrap=document.createElement('div');wrap.className='stack-job';
+  wrap.innerHTML=`<div class="stack-job-top"><div class="field"><label>Route ${String.fromCharCode(65+index)} · Payout (RM)</label><input class="sj-payout" type="number" min="0" step=".01" placeholder="0.00" value="${safe(job.payout)}"></div><button class="danger btn sj-remove" type="button" aria-label="Remove route">×</button></div><div class="field"><label>Company / street address</label><input class="sj-name" placeholder="Company / street address" value="${safe(job.address??job.name??'')}"></div><div class="field"><label>Postcode</label><input class="sj-postcode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit postcode" value="${safe(job.postcode)}"></div>`;
+  host.appendChild(wrap);
+  wrap.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{
+   const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);
+   if(idx<0)return;
+   const field=input.classList.contains('sj-payout')?'payout':(input.classList.contains('sj-postcode')?'postcode':'address');
+   sharedRouteJobs[idx][field]=String(input.value??'');
+   window.__sharedRouteJobs=sharedRouteJobs;
+   renderTollFromShared();
+   persistSharedState();
+   window.__calculateStack?.();
+  }));
+  wrap.querySelector('.sj-remove').addEventListener('click',()=>{
+   const idx=[...host.querySelectorAll('.stack-job')].indexOf(wrap);
+   if(idx<0)return;
+   if(typeof window.__removeSharedRouteJob==='function')window.__removeSharedRouteJob(idx,'stack');
+   else{sharedRouteJobs.splice(idx,1);while(sharedRouteJobs.length<2)sharedRouteJobs.push({payout:'',address:'',postcode:''});window.__sharedRouteJobs=sharedRouteJobs;renderStackFromShared();renderTollFromShared();persistSharedState();}
+  });
+ });
+ window.__calculateStack?.();
+ window.__saveStackDraft?.();
 }
 function persistSharedState(){saveTollDraft();window.__saveStackDraft?.();}
 window.__editSharedRouteJob=(index,field,value,source)=>{if(index<0)return;while(sharedRouteJobs.length<=index)sharedRouteJobs.push({payout:'',address:'',postcode:''});sharedRouteJobs[index][field]=String(value??'');window.__sharedRouteJobs=sharedRouteJobs;if(source==='stack')renderTollFromShared();else renderStackFromShared();persistSharedState();};
