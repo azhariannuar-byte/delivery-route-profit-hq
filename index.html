@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v48; saved actual record integrity, separate actual expenses, active-input protection -->
+<!-- Delivery Route & Profit HQ v49; saved actual record integrity, separate actual expenses, active-input protection -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v48"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v49"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1436,7 +1436,7 @@ function routeStopHandlingMinutes(){
  const activeView=document.querySelector('.view.active')?.id||'';
  const deliveryCount=activeView==='tollPlannerView'
   ?[...document.querySelectorAll('#stops .stop')].filter(el=>String(el.querySelector('.stop-address')?.value||el.querySelector('.stop-postcode')?.value||'').trim()).length
-  :stackRouteStops().length;
+  :[...document.querySelectorAll('#stackJobs .stack-job')].filter(el=>String(el.querySelector('.sj-name')?.value||el.querySelector('.sj-postcode')?.value||'').trim()).length;
  return (feederCount+deliveryCount+1)*15; // feeder stops + delivery stops + one Konica hub
 }
 window.routeStopHandlingMinutes=routeStopHandlingMinutes;
