@@ -1871,10 +1871,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   };
   function recalculateV44(){
     try{
-      const feederEls=[...document.querySelectorAll('.feeder-payout')];
       const jobEls=[...document.querySelectorAll('.sj-payout')];
-      const feederGross=feederEls.length?feederEls.reduce((s,e)=>s+Math.max(0,num(e.value)),0):
-        (Array.isArray(window.__feederStops)?window.__feederStops.reduce((s,f)=>s+Math.max(0,num(f?.payout)),0):0);
+      const feederGross=Math.max(0,num(window.__routeFormState?.feeder?.payout));
       const routeGross=jobEls.length?jobEls.reduce((s,e)=>s+Math.max(0,num(e.value)),0):
         (Array.isArray(window.__sharedRouteJobs)?window.__sharedRouteJobs.reduce((s,j)=>s+Math.max(0,num(j?.payout)),0):0);
       const gross=feederGross+routeGross;
