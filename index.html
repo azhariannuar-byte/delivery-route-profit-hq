@@ -1383,7 +1383,9 @@ function startNewDayForm(){
  renderTollTapStatus();
  estimateStatus('New day form is ready. Delivery addresses and postcodes are blank; actual toll is RM0.00. Enter new stops, then calculate the loop.');
 }
-$('startNewDayToll')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
+ // Both visible Start New Day buttons must call the same reset handler.
+$('startNewDayToll')?.addEventListener('click',startNewDayForm);
+$('startNewDayStack')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
 // Keep service-worker notification presentation consistent for all notifications.
 
 // Service worker is cache-only; no localStorage keys are removed by this version.
