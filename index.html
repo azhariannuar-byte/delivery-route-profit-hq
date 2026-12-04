@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v54"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v55"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1539,7 +1539,7 @@ $('add')?.addEventListener('click',scheduleRouteEstimate);
 function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;window.recalculateAll?.();}
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{ $(a)?.addEventListener('input',()=>syncExpenseFields(a,b));$(b)?.addEventListener('input',()=>syncExpenseFields(b,a));});
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{if($(a)&&$(b)){if($(a).value==='')$(a).value=$(b).value;$(b).value=$(a).value;}});
-// v54: one authoritative reset routine for both tabs; saved history is never modified.
+// v55: one authoritative reset routine for both tabs; saved history is never modified.
 function startNewDayForm(){
   if(window.__resetInProgress)return;
   window.__resetInProgress=true;
@@ -1800,6 +1800,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   persistState();recalculateAll();return true;
  }
  function recalculateAll(){
+  const money=value=>'RM '+(Number.isFinite(Number(value))?Number(value):0).toFixed(2);
   const safeNum=value=>{const n=parseFloat(value);return Number.isFinite(n)?n:0;};
   const read=id=>safeNum($(id)?.value);
   const feederGross=allFeeders().reduce((sum,f)=>sum+safeNum(f.payout),0);
