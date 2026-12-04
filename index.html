@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v52"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v53"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1550,8 +1550,6 @@ function startNewDayForm(){
   const setValue=(id,value)=>{const el=$(id);if(el)el.value=value;};
   const setChecked=(id,value)=>{const el=$(id);if(el)el.checked=!!value;};
   try{
-    selectedRecordId=null;
-    editingStackIndex=null;
 
     // Reset the canonical shared model first, so both tabs show the same two empty routes.
     if(typeof window.__setFeederStops==='function')window.__setFeederStops(blankFeeder);
