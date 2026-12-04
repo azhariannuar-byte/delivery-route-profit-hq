@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v49; saved actual record integrity, separate actual expenses, active-input protection -->
+<!-- Delivery Route & Profit HQ v50; saved actual record integrity, separate actual expenses, active-input protection -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v49"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v50"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -414,13 +414,13 @@ function reportRecords(){
  (s.stackPlans||[]).forEach((p,i)=>{
   const actual=p.actual&&typeof p.actual==='object'?p.actual:null;
   const isActual=!!actual||p.kind==='Actual';
-  const km=Number(actual?.km??p.km)||0;
+  const km=Number(actual?.km??actual?.actualKm??p.km)||0;
   const fuel=Number(actual?.fuel??p.fuel)||0;
   const wear=Number(actual?.wear??p.wear)||0;
   const toll=Number(actual?.actualToll??actual?.toll??p.actualToll??p.toll)||0;
   const other=Number(actual?.actualParking??actual?.other??p.actualParking??p.other)||0;
   const costs=Number(actual?.costs??(isActual?(fuel+wear+toll+other):p.costs))||0;
-  const profit=Number(actual?.profit??p.profit)||0;
+  const profit=Number(actual?.actualNetProfit??actual?.profit??p.actualNetProfit??p.profit)||0;
   let fuelCost=Number(actual?.fuelCost??actual?.fuel??p.fuelCost??p.fuel);
   let wearCost=Number(actual?.wearCost??actual?.wear??p.wearCost??p.wear);
   let tollCost=Number(actual?.tollCost??actual?.toll??p.tollCost??p.toll);
@@ -434,8 +434,8 @@ function reportRecords(){
    migratedCosts=true;
   }
   records.push({
-   id:'stack-'+i,date:p.date,platform:'Stacked route',kind:isActual?'Actual':'Estimate',
-   payout:Number(p.gross)||0,commission:Number(p.commission)||0,
+   id:'stack-'+i,date:actual?.routeDate??actual?.date??p.routeDate??p.date,platform:'Stacked route',kind:isActual?'Actual':'Estimate',
+   payout:Number(actual?.gross??p.gross)||0,commission:Number(p.commission)||0,
    costs,km,profit,fuelCost:Number.isFinite(fuelCost)?fuelCost:0,
    wearCost:Number.isFinite(wearCost)?wearCost:0,tollCost:Number.isFinite(tollCost)?tollCost:0,
    actualHours:Number(actual?.actualHours??p.actualHours)||0,actualMinutes:Number(actual?.actualMinutes??p.actualMinutes)||0,totalActualHours:Number(actual?.totalActualHours??p.totalActualHours??((Number(actual?.actualHours??p.actualHours)||0)+(Number(actual?.actualMinutes??p.actualMinutes)||0)/60))||0,source:`${(p.jobs||[]).length} route(s)`
@@ -641,80 +641,57 @@ function showSaveConfirmation(kind, message, success=true, sourceButton=null){
 }
 function saveStackRecord(kind, sourceButton=null){
  try{
-  const p=window.__calculateStack?window.__calculateStack():calculateStack();
   const routePanel=sourceButton&&sourceButton.closest('#tollPlannerView');
-  const selectedDate=routePanel?$('routeDate').value:$('stackDate').value;
-  p.date=selectedDate||localDateInputValue();
-  p.kind=kind;
+  const p=window.__calculateStack?window.__calculateStack():calculateStack();
+  const selectedDate=String($('routeDate')?.value||$('stackDate')?.value||localDateInputValue()).slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate))throw new Error('Select a valid route date.');
+  p.date=selectedDate;p.routeDate=selectedDate;p.kind=kind;
   p.planId=p.planId||newStackPlanId();
   p.jobs=(p.jobs||[]).map((j,i)=>({...j,route:j.route||String.fromCharCode(65+i),area:j.area||j.name||j.address||''}));
   p.feederStops=(window.__feederStops||p.feederStops||[]).map(f=>({...f}));
-  p.netAfterComm=Number(p.afterCommission)||0;
-  p.gross=Number(p.gross)||0;
-  p.feeder=p.feederStops;
-  if(!p.gross||!Number(p.mapsKm||p.km)){
-   showSaveConfirmation(kind,'Enter job/feeder payout and complete-loop distance before saving.',false,sourceButton);
-   return;
+  p.feeder=p.feederStops;p.netAfterComm=Number(p.afterCommission)||0;p.gross=Number(p.gross)||0;
+  if(kind==='Estimate'&&(!p.gross||!Number(p.mapsKm||p.km))){
+   showSaveConfirmation(kind,'Enter job/feeder payout and complete-loop distance before saving.',false,sourceButton);return;
   }
   if(kind==='Actual'){
-   const enteredKm=Math.max(0,Number(routePanel?$('stackActualKm').value:$('stackActualKm').value)||Number($('actualKm').value)||0);
+   if(!(p.gross>0))throw new Error('Enter at least one route or feeder payout before saving an actual day.');
+   const enteredKm=Math.max(0,Number($('stackActualKm')?.value)||Number($('actualKm')?.value)||0);
    const effectiveKm=enteredKm>0?enteredKm:Math.max(0,Number(p.km)||Number(p.mapsKm)||0);
-   if(!effectiveKm)throw new Error('Enter actual odometer km or a valid estimated route distance.');
-   const hours=Math.max(0,parseInt($('stackActualHours').value,10)||0);
-   const minutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes').value,10)||0));
+   const hours=Math.max(0,parseInt($('stackActualHours')?.value,10)||0);
+   const minutes=Math.max(0,Math.min(59,parseInt($('stackActualMinutes')?.value,10)||0));
    const totalActualHours=hours+minutes/60;
-   const actualToll=Math.max(0,Number(routePanel?$('actualToll').value:$('stackActualToll').value)||0);
-   const actualParking=Math.max(0,Number(routePanel?$('actualOther').value:$('stackActualOther').value)||0);
+   const actualToll=Math.max(0,Number(routePanel?$('actualToll')?.value:$('stackActualToll')?.value)||0);
+   const actualParking=Math.max(0,Number(routePanel?$('actualOther')?.value:$('stackActualOther')?.value)||0);
    const fuelPrice=Math.max(0,Number(p.fuelPrice)||1.99);
-   const efficiency=Math.max(.1,Number(p.efficiency)||13);
-   const actualFuel=effectiveKm/efficiency*fuelPrice;
+   const efficiency=Math.max(.1,Number(p.efficiency)||Number(p.traffic==='heavy'?8.5:p.traffic==='mixed'?10.5:13)||13);
+   const actualFuel=effectiveKm>0?effectiveKm/efficiency*fuelPrice:0;
    const actualWear=effectiveKm*Math.max(0,Number(p.wearRate)||0);
    const actualCosts=actualFuel+actualWear+actualToll+actualParking;
    const actualNet=Number(p.afterCommission||0)-actualCosts;
    const actualNetPerKm=effectiveKm?actualNet/effectiveKm:0;
    const actualNetPerHour=totalActualHours?actualNet/totalActualHours:0;
-   p.actualKm=enteredKm;
-   p.actualFuel=actualFuel;
-   p.actualToll=actualToll;
-   p.actualParking=actualParking;
-   p.actualHours=hours;
-   p.actualMinutes=minutes;
-   p.totalActualHours=totalActualHours;
-   p.actualNetProfit=actualNet;
-   p.actualNetPerKm=actualNetPerKm;
-   p.actualNetPerHour=actualNetPerHour;
-   p.actual={
-    ...(p.actual&&typeof p.actual==='object'?p.actual:{}),
-    date:p.date,feeder:p.feeder,jobs:p.jobs,gross:p.gross,netAfterComm:p.netAfterComm,
-    actualKm:enteredKm,actualFuel,actualToll,actualParking,actualHours:hours,actualMinutes:minutes,
-    actualNetProfit:actualNet,actualNetPerKm,actualNetPerHour,
-    km:effectiveKm,fuel:actualFuel,toll:actualToll,other:actualParking,wear:actualWear,
+   Object.assign(p,{actualKm:enteredKm,actualFuel,actualToll,actualParking,actualHours:hours,actualMinutes:minutes,totalActualHours,
+    actualNetProfit:actualNet,actualNetPerKm,actualNetPerHour,costs:actualCosts,profit:actualNet,km:effectiveKm,
+    fuel:actualFuel,wear:actualWear,toll:actualToll,other:actualParking,commission:Number(p.commission)||0});
+   p.actual={...(p.actual&&typeof p.actual==='object'?p.actual:{}),date:selectedDate,routeDate:selectedDate,
+    feeder:p.feeder,jobs:p.jobs,gross:p.gross,netAfterComm:p.netAfterComm,actualKm:enteredKm,actualFuel,
+    actualToll,actualParking,actualHours:hours,actualMinutes:minutes,actualNetProfit:actualNet,actualNetPerKm,
+    actualNetPerHour,km:effectiveKm,fuel:actualFuel,toll:actualToll,other:actualParking,wear:actualWear,
     fuelCost:actualFuel,wearCost:actualWear,tollCost:actualToll,costs:actualCosts,profit:actualNet,
-    netKm:actualNetPerKm,totalActualHours
-   };
-   p.costs=actualCosts;p.profit=actualNet;p.km=effectiveKm;p.fuel=actualFuel;p.wear=actualWear;
-   p.toll=actualToll;p.other=actualParking;p.commission=Number(p.commission)||0;
-  }else{
-   p.actual=null;
-  }
-  const s=settings();s.stackPlans=s.stackPlans||[];
-  let targetIndex=(typeof editingStackIndex==='number'&&editingStackIndex>=0&&s.stackPlans[editingStackIndex])?editingStackIndex:-1;
-  if(targetIndex>=0){
-   const old=s.stackPlans[targetIndex];
-   s.stackPlans[targetIndex]={...old,...p,planId:old.planId||p.planId};
-  }else{
-   s.stackPlans.unshift(p);editingStackIndex=0;
-  }
+    netKm:actualNetPerKm,totalActualHours};
+  }else p.actual=null;
+  const s=settings();s.stackPlans=Array.isArray(s.stackPlans)?s.stackPlans:[];
+  let targetIndex=-1;
+  if(kind==='Actual'){
+   targetIndex=s.stackPlans.findIndex(x=>(x.actual&&typeof x.actual==='object'||x.kind==='Actual')&&String(x.routeDate||x.date||'').slice(0,10)===selectedDate);
+   if(targetIndex<0&&typeof editingStackIndex==='number'&&editingStackIndex>=0&&s.stackPlans[editingStackIndex]&&String(s.stackPlans[editingStackIndex].date||'').slice(0,10)===selectedDate)targetIndex=editingStackIndex;
+  }else if(typeof editingStackIndex==='number'&&editingStackIndex>=0&&s.stackPlans[editingStackIndex])targetIndex=editingStackIndex;
+  if(targetIndex>=0){const old=s.stackPlans[targetIndex];s.stackPlans[targetIndex]={...old,...p,planId:old.planId||p.planId};editingStackIndex=targetIndex;}
+  else{s.stackPlans.unshift(p);editingStackIndex=0;}
   localStorage.setItem(KEY,JSON.stringify(s));
   const successMessage=kind==='Actual'?'Actual result saved!':'Route estimate saved!';
-  showSaveConfirmation(kind,successMessage,true,sourceButton);
-  renderStackHistory();
-  renderJobs();
-  renderReports();
- }catch(err){
-  alert('Save Error: '+(err&&err.message?err.message:String(err)));
-  showSaveConfirmation(kind,'Save failed. Check the error alert.',false,sourceButton);
- }
+  showSaveConfirmation(kind,successMessage,true,sourceButton);renderStackHistory();renderJobs();renderReports();
+ }catch(err){alert('Save Error: '+(err&&err.message?err.message:String(err)));showSaveConfirmation(kind,'Save failed. Check the error alert.',false,sourceButton);}
 }
 window.__saveStackRecord=saveStackRecord;
 document.addEventListener('click',function(event){
@@ -748,6 +725,7 @@ function collectActiveDraft(){
   })),activeView:document.querySelector('.view.active')?.id||'stack'};
 }
 function saveActiveDraft(){
+ if(window.__suspendActiveDraftWrites)return;
  try{localStorage.setItem(ACTIVE_DRAFT_KEY,JSON.stringify(collectActiveDraft()));}
  catch(e){const status=$('stackStatus');if(status)status.textContent='Draft auto-save unavailable: browser storage is full or blocked.';}
 }
@@ -1220,6 +1198,7 @@ renderTolls(null);calc();
  const K='smart_route_planner_active_draft_v1';
  const ids=['routeDate','returnViaHub','home','helper','helperAddr','preHub','preHubPostcode','hub','km','manual','buffer','tollBufferEnabled','actualKm','actualToll','actualOther','tollSearch'];
  function save(){
+  if(window.__suspendActiveDraftWrites)return;
   const d={fields:{},stops:[]};
   ids.forEach(id=>{const e=document.getElementById(id);if(e)d.fields[id]=e.type==='checkbox'?e.checked:e.value;});
   document.querySelectorAll('#tollPlannerView .stop').forEach(w=>d.stops.push({address:w.querySelector('.stop-address')?.value||'',postcode:w.querySelector('.stop-postcode')?.value||''}));
@@ -1562,55 +1541,77 @@ function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.v
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{if($(a)&&$(b)){if($(a).value==='')$(a).value=$(b).value;$(b).value=$(a).value;}});
 // Start New Day clears only active form/draft fields; saved history arrays are never touched.
 function startNewDayForm(){
- const today=localDate();selectedRecordId=null;editingStackIndex=null;
- const blankRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
- const home='Subang Bestari, Shah Alam, Selangor, Malaysia';
- const helperAddr='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';
- const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';
- if($('routeDate'))$('routeDate').value=today;if($('stackDate'))$('stackDate').value=today;
- if($('home'))$('home').value=home;if($('helperAddr'))$('helperAddr').value=helperAddr;if($('hub'))$('hub').value=hub;
- if($('helper'))$('helper').checked=false;if($('stackHelper'))$('stackHelper').checked=false;
- if($('preHub'))$('preHub').value='';if($('returnViaHub'))$('returnViaHub').checked=false;
- // Blank estimates and zero actual expense/odometer fields on both tabs.
- ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
- ['actualKm','actualToll','actualOther','stackActualKm','stackActualHours','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
- if($('stackToll'))$('stackToll').value='0';if($('stackOther'))$('stackOther').value='0';
- if($('manual'))$('manual').value='0';if($('buffer'))$('buffer').value=$('tollBufferEnabled')?.checked?'10':'0';
- if($('customTollTap'))$('customTollTap').value='';
- document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');calc();
- window.__setSharedRouteJobs?.(blankRows,'stack');window.__resetActiveStackDraft?.(today);window.__setEstimatedKm?.('','stack');
- tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}renderTollTapStatus();
- // Run the existing draft writers, then overwrite each active-draft store with the final clean state.
- window.__calculateStack?.();window.__saveStackDraft?.();saveActiveDraft();saveTollDraft();window.__saveTollFormDraft?.();
- ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
- ['actualKm','actualToll','actualOther','stackActualKm','stackActualHours','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
- if($('preHub'))$('preHub').value='';if($('preHubPostcode'))$('preHubPostcode').value='';if($('customTollTap'))$('customTollTap').value='';
- try{
-  const fields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{fields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
-  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({version:1,savedAt:new Date().toISOString(),fields,stackJobs:blankRows,activeView:document.querySelector('.view.active')?.id||'stack'}));
-  const routeFields={routeDate:today,returnViaHub:false,home,helper:false,helperAddr,preHub:'',preHubPostcode:'',hub,km:'',manual:'0',buffer:$('buffer')?.value||'0',tollBufferEnabled:!!$('tollBufferEnabled')?.checked,actualKm:'0',actualToll:'0',actualOther:'0',tollSearch:''};
-  localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify({fields:routeFields,stops:blankRows.map(()=>({address:'',postcode:''}))}));
-  localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');
-  localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');
- }catch(e){if($('stackStatus'))$('stackStatus').textContent='Active draft reset could not be fully saved: '+(e.message||String(e));}
- if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were not changed.';
- if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved history was not changed.';
- // Final pass after shared-job renderers and draft writers: clear visible postcode/address rows
- // and normalize actual toll so later autosaves cannot restore the previous trip's active values.
- document.querySelectorAll('#stops .stop-address,#stops .stop-postcode,#stackJobs .sj-name,#stackJobs .sj-postcode,#stackJobs .sj-payout').forEach(el=>{el.value='';});
- ['actualKm','actualToll','actualOther','stackActualKm','stackActualHours','stackActualToll','stackActualOther'].forEach(id=>{if($(id))$(id).value='0';});
- ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>{if($(id))$(id).value='';});
- tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');}catch(e){}
- // Persist clean active drafts only; never touch saved route/job/report history arrays.
- try{
-  const fields={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{fields[el.id]=(el.type==='checkbox'||el.type==='radio')?{type:el.type,value:el.checked}:{type:el.tagName.toLowerCase(),value:el.value};});
-  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({version:1,savedAt:new Date().toISOString(),fields,stackJobs:blankRows.map(j=>({payout:'',name:'',postcode:''})),activeView:document.querySelector('.view.active')?.id||'stack'}));
-  localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify({fields:{routeDate:today,stackDate:today,home,helperAddr,hub,helper:false,stackHelper:false,preHub:'',returnViaHub:false,km:'',stackMapsKm:'',estimatedDrivingHours:'',estimatedDrivingMinutes:'',stackMapsHours:'',stackMapsMinutes:'',actualKm:'0',actualToll:'0',actualOther:'0',stackActualKm:'0',stackActualHours:'0',stackActualMinutes:'0',stackActualToll:'0',stackActualOther:'0',manual:'0',buffer:$('buffer')?.value||'0',tollBufferEnabled:!!$('tollBufferEnabled')?.checked,tollSearch:''},stops:blankRows.map(()=>({address:'',postcode:''}))}));
-  saveActiveDraft();saveTollDraft();window.__saveStackDraft?.();
- }catch(e){if($('stackStatus'))$('stackStatus').textContent='New Day cleared on screen, but draft save failed: '+(e.message||String(e));}
- renderTollTapStatus();
- estimateStatus('New day form is ready. Delivery addresses and postcodes are blank; actual toll is RM0.00. Enter new stops, then calculate the loop.');
+  const today=localDate();
+  window.__suspendActiveDraftWrites=true;
+  selectedRecordId=null;editingStackIndex=null;
+  const blankRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
+  const blankFeeder=[{payout:'',address:'',postcode:''}];
+  const home='Subang Bestari, Shah Alam, Selangor, Malaysia';
+  const helperAddr='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';
+  const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';
+  // Dates and fixed route anchors remain ready for the new day's entry.
+  ['routeDate','stackDate'].forEach(id=>{if($(id))$(id).value=today;});
+  if($('home'))$('home').value=home;if($('helperAddr'))$('helperAddr').value=helperAddr;if($('hub'))$('hub').value=hub;
+  ['helper','stackHelper','returnViaHub'].forEach(id=>{if($(id))$(id).checked=false;});
+  // Reset the single shared model, then render its two blank delivery rows in both tabs.
+  window.__setFeederStops?.(blankFeeder);
+  window.__setSharedRouteJobs?.(blankRows,'stack');
+  // Remove any stale hidden feeder values and reset all visible active inputs in both tabs.
+  ['preHub','preHubPostcode','km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes',
+   'stackMapsHours','stackMapsMinutes','stackActualKm','stackActualHours','stackActualMinutes',
+   'actualKm','tollSearch','customTollTap'].forEach(id=>{if($(id))$(id).value='';});
+  ['actualToll','actualOther','stackActualToll','stackActualOther','stackToll','stackOther','manual'].forEach(id=>{
+   if($(id))$(id).value='0.00';
+  });
+  if($('buffer'))$('buffer').value=$('tollBufferEnabled')?.checked?'10':'0';
+  if($('stackBuffer'))$('stackBuffer').value='5';
+  if($('stackCommission'))$('stackCommission').value='20';
+  if($('stackRestDay'))$('stackRestDay').value='no';
+  if($('stackTraffic'))$('stackTraffic').value='smooth';
+  document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);
+  document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');
+  tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}
+  renderTollTapStatus();
+  window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;
+  window.__routeStopHandlingMinutes=0;window.__estimatedRoute=null;
+  if(typeof window.__setEstimatedKm==='function')window.__setEstimatedKm('','stack');
+  // The reset helper above may render/persist, so force the exact clean two-row state again.
+  window.__setFeederStops?.(blankFeeder);window.__setSharedRouteJobs?.(blankRows,'stack');
+  ['preHub','preHubPostcode','km','stackMapsKm','stackMapsHours','stackMapsMinutes','actualKm',
+   'stackActualKm','stackActualHours','stackActualMinutes'].forEach(id=>{if($(id))$(id).value='';});
+  ['actualToll','actualOther','stackActualToll','stackActualOther','stackToll','stackOther','manual'].forEach(id=>{if($(id))$(id).value='0.00';});
+  if($('stackGrossBreakdown'))$('stackGrossBreakdown').textContent='Feeder gross RM 0.00 + Route gross RM 0.00';
+  if($('routeSaveBanner')){$('routeSaveBanner').hidden=true;$('routeSaveBanner').textContent='';}
+  if($('stackSaveBanner')){$('stackSaveBanner').hidden=true;$('stackSaveBanner').textContent='';}
+  // Remove only active-form draft/cache keys. Saved plans, completed jobs and reports remain untouched.
+  const activeDraftKeys=[
+   'profit_tracker_active_draft_v1','smart_route_planner_active_draft_v1',
+   'smartRouteOptimizerActualKmDraftV1','drph_feeder_stops_v1',
+   'drph_quick_toll_history_v22'
+  ];
+  try{activeDraftKeys.forEach(key=>localStorage.removeItem(key));}catch(e){}
+  // Recalculate both summary layers only after every visible and shared field is reset.
+  try{window.__calculateStack?.();}catch(e){}
+  try{window.recalculateAll?.();}catch(e){}
+  try{calc();}catch(e){}
+  if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were not changed.';
+  if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved history was not changed.';
+  estimateStatus('New day form is ready. Active inputs cleared; saved history was preserved.');
 }
+
+ // Capture reset actions before legacy handlers; both controls share one complete reset.
+ document.addEventListener('click',function(event){
+  const resetButton=event.target?.closest?.('#startNewDayToll,#startNewDayStack,#resetStack');
+  if(!resetButton)return;
+  event.preventDefault();event.stopImmediatePropagation();startNewDayForm();
+ },true);
+ document.addEventListener('input',function(event){
+  if(window.__suspendActiveDraftWrites&&event.target?.matches?.('#tollPlannerView input,#tollPlannerView select,#stack input,#stack select,.feeder-row input,.stack-job input')){
+   window.__suspendActiveDraftWrites=false;
+  }
+ },true);
+ window.__resetAllActiveRouteForms=startNewDayForm;
+ window.__resetAllActiveRouteForms=startNewDayForm;
  // Both visible Start New Day buttons must call the same reset handler.
 $('startNewDayToll')?.addEventListener('click',startNewDayForm);
 $('startNewDayStack')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
@@ -1689,11 +1690,10 @@ function resetNewDay(){
  }finally{resetting=false;}
 }
 document.addEventListener('click',event=>{
- const button=event.target?.closest?.('#startNewDayStack,#startNewDayToll');
+ const button=event.target?.closest?.('#startNewDayStack,#startNewDayToll,#resetStack');
  if(!button)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- window.__resetFeederStops?.();
- resetNewDay();
+ if(typeof window.__resetAllActiveRouteForms==='function')window.__resetAllActiveRouteForms();
 },true);
 })();
 </script>
@@ -1781,6 +1781,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   recalculateAll();
  }
  function persistState(){
+  if(window.__suspendActiveDraftWrites)return;
   const feeders=allFeeders().map(f=>({...f})),jobs=state.jobs.map(j=>({...j}));
   window.__feederStops=feeders;window.__sharedRouteJobs=jobs;
   try{localStorage.setItem('drph_feeder_stops_v1',JSON.stringify(feeders));}catch(e){}
