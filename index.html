@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v50"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v51"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1539,82 +1539,123 @@ $('add')?.addEventListener('click',scheduleRouteEstimate);
 function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;window.recalculateAll?.();}
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{ $(a)?.addEventListener('input',()=>syncExpenseFields(a,b));$(b)?.addEventListener('input',()=>syncExpenseFields(b,a));});
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{if($(a)&&$(b)){if($(a).value==='')$(a).value=$(b).value;$(b).value=$(a).value;}});
-// Start New Day clears only active form/draft fields; saved history arrays are never touched.
+// v51: one authoritative reset routine for both tabs; saved history is never modified.
 function startNewDayForm(){
-  const today=localDate();
+  if(window.__resetInProgress)return;
+  window.__resetInProgress=true;
   window.__suspendActiveDraftWrites=true;
-  selectedRecordId=null;editingStackIndex=null;
+  const today=localDate();
   const blankRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
   const blankFeeder=[{payout:'',address:'',postcode:''}];
-  const home='Subang Bestari, Shah Alam, Selangor, Malaysia';
-  const helperAddr='Gugusan Melur D, Kota Damansara, Selangor, Malaysia';
-  const hub='Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia';
-  // Dates and fixed route anchors remain ready for the new day's entry.
-  ['routeDate','stackDate'].forEach(id=>{if($(id))$(id).value=today;});
-  if($('home'))$('home').value=home;if($('helperAddr'))$('helperAddr').value=helperAddr;if($('hub'))$('hub').value=hub;
-  ['helper','stackHelper','returnViaHub'].forEach(id=>{if($(id))$(id).checked=false;});
-  // Reset the single shared model, then render its two blank delivery rows in both tabs.
-  window.__setFeederStops?.(blankFeeder);
-  window.__setSharedRouteJobs?.(blankRows,'stack');
-  // Remove any stale hidden feeder values and reset all visible active inputs in both tabs.
-  ['preHub','preHubPostcode','km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes',
-   'stackMapsHours','stackMapsMinutes','stackActualKm','stackActualHours','stackActualMinutes',
-   'actualKm','tollSearch','customTollTap'].forEach(id=>{if($(id))$(id).value='';});
-  ['actualToll','actualOther','stackActualToll','stackActualOther','stackToll','stackOther','manual'].forEach(id=>{
-   if($(id))$(id).value='0.00';
-  });
-  if($('buffer'))$('buffer').value=$('tollBufferEnabled')?.checked?'10':'0';
-  if($('stackBuffer'))$('stackBuffer').value='5';
-  if($('stackCommission'))$('stackCommission').value='20';
-  if($('stackRestDay'))$('stackRestDay').value='no';
-  if($('stackTraffic'))$('stackTraffic').value='smooth';
-  document.querySelectorAll('#tolls .tick').forEach(x=>x.checked=false);
-  document.querySelectorAll('#tolls input[data-q]').forEach(x=>x.value='0');
-  tollTapHistory=[];try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}
-  renderTollTapStatus();
-  window.__routeDurationIncludesHandling=false;window.__routeHandlingMinutes=0;
-  window.__routeStopHandlingMinutes=0;window.__estimatedRoute=null;
-  if(typeof window.__setEstimatedKm==='function')window.__setEstimatedKm('','stack');
-  // The reset helper above may render/persist, so force the exact clean two-row state again.
-  window.__setFeederStops?.(blankFeeder);window.__setSharedRouteJobs?.(blankRows,'stack');
-  ['preHub','preHubPostcode','km','stackMapsKm','stackMapsHours','stackMapsMinutes','actualKm',
-   'stackActualKm','stackActualHours','stackActualMinutes'].forEach(id=>{if($(id))$(id).value='';});
-  ['actualToll','actualOther','stackActualToll','stackActualOther','stackToll','stackOther','manual'].forEach(id=>{if($(id))$(id).value='0.00';});
-  if($('stackGrossBreakdown'))$('stackGrossBreakdown').textContent='Feeder gross RM 0.00 + Route gross RM 0.00';
-  if($('routeSaveBanner')){$('routeSaveBanner').hidden=true;$('routeSaveBanner').textContent='';}
-  if($('stackSaveBanner')){$('stackSaveBanner').hidden=true;$('stackSaveBanner').textContent='';}
-  // Remove only active-form draft/cache keys. Saved plans, completed jobs and reports remain untouched.
-  const activeDraftKeys=[
-   'profit_tracker_active_draft_v1','smart_route_planner_active_draft_v1',
-   'smartRouteOptimizerActualKmDraftV1','drph_feeder_stops_v1',
-   'drph_quick_toll_history_v22'
-  ];
-  try{activeDraftKeys.forEach(key=>localStorage.removeItem(key));}catch(e){}
-  // Recalculate both summary layers only after every visible and shared field is reset.
-  try{window.__calculateStack?.();}catch(e){}
-  try{window.recalculateAll?.();}catch(e){}
-  try{calc();}catch(e){}
-  if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were not changed.';
-  if($('stackStatus'))$('stackStatus').textContent='New day form reset to two blank jobs. Saved history was not changed.';
-  estimateStatus('New day form is ready. Active inputs cleared; saved history was preserved.');
-}
+  const setValue=(id,value)=>{const el=$(id);if(el)el.value=value;};
+  const setChecked=(id,value)=>{const el=$(id);if(el)el.checked=!!value;};
+  try{
+    selectedRecordId=null;
+    editingStackIndex=null;
 
- // Capture reset actions before legacy handlers; both controls share one complete reset.
- document.addEventListener('click',function(event){
-  const resetButton=event.target?.closest?.('#startNewDayToll,#startNewDayStack,#resetStack');
-  if(!resetButton)return;
-  event.preventDefault();event.stopImmediatePropagation();startNewDayForm();
- },true);
- document.addEventListener('input',function(event){
-  if(window.__suspendActiveDraftWrites&&event.target?.matches?.('#tollPlannerView input,#tollPlannerView select,#stack input,#stack select,.feeder-row input,.stack-job input')){
-   window.__suspendActiveDraftWrites=false;
+    // Reset the canonical shared model first, so both tabs show the same two empty routes.
+    if(typeof window.__setFeederStops==='function')window.__setFeederStops(blankFeeder);
+    if(typeof window.__setSharedRouteJobs==='function')window.__setSharedRouteJobs(blankRows);
+    else {
+      const stack=$('stackJobs'),stops=$('stops');
+      if(stack)stack.innerHTML='';
+      if(stops)stops.innerHTML='';
+    }
+
+    ['routeDate','stackDate'].forEach(id=>setValue(id,today));
+    setValue('home','Subang Bestari, Shah Alam, Selangor, Malaysia');
+    setValue('helperAddr','Gugusan Melur D, Kota Damansara, Selangor, Malaysia');
+    setValue('hub','Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia');
+
+    ['helper','stackHelper','returnViaHub'].forEach(id=>setChecked(id,false));
+    [
+      'preHub','preHubPostcode','km','stackMapsKm','estimatedDrivingHours',
+      'estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes',
+      'actualKm','stackActualKm','stackActualHours','stackActualMinutes',
+      'customTollTap','tollSearch'
+    ].forEach(id=>setValue(id,''));
+
+    ['actualToll','actualOther','stackActualToll','stackActualOther',
+     'stackToll','stackOther','manual'].forEach(id=>setValue(id,'0.00'));
+
+    if($('buffer'))$('buffer').value=$('tollBufferEnabled')?.checked?'10':'0';
+    if($('stackBuffer'))$('stackBuffer').value='5';
+    if($('stackRestDay'))$('stackRestDay').value='no';
+    if($('stackTraffic'))$('stackTraffic').value='smooth';
+
+    document.querySelectorAll('#tolls .tick').forEach(el=>{el.checked=false;});
+    document.querySelectorAll('#tolls input[data-q]').forEach(el=>{el.value='0';});
+
+    // Reset Quick Toll Tap's in-memory and persisted history.
+    if(Array.isArray(tollTapHistory))tollTapHistory.length=0;
+    try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}
+    if(typeof renderTollTapStatus==='function')renderTollTapStatus();
+    if($('tollTapStatus'))$('tollTapStatus').textContent='Tap history: 0 · Added RM0.00';
+
+    window.__routeDurationIncludesHandling=false;
+    window.__routeHandlingMinutes=0;
+    window.__routeStopHandlingMinutes=0;
+    window.__estimatedRoute=null;
+    window.estimatedKm=0;
+
+    if($('stackGrossBreakdown'))$('stackGrossBreakdown').textContent='Feeder gross RM 0.00 + Route gross RM 0.00';
+    ['routeSaveBanner','stackSaveBanner'].forEach(id=>{
+      const el=$(id);if(el){el.hidden=true;el.textContent='';}
+    });
+
+    // Recalculate only after both tabs and all mirrored values are reset.
+    try{window.__calculateStack?.();}catch(e){}
+    try{window.recalculateAll?.();}catch(e){}
+    try{if(typeof calc==='function')calc();}catch(e){}
+
+    // Remove active drafts only. Saved plans, completed jobs and report data stay intact.
+    [
+      'profit_tracker_active_draft_v1',
+      'smart_route_planner_active_draft_v1',
+      'smartRouteOptimizerActualKmDraftV1',
+      'drph_feeder_stops_v1',
+      'drph_quick_toll_history_v22'
+    ].forEach(key=>{try{localStorage.removeItem(key);}catch(e){}});
+
+    if($('recordStatus'))$('recordStatus').textContent='New day form reset. Saved Daily Jobs and Monthly Report history were preserved.';
+    if($('stackStatus'))$('stackStatus').textContent='New day form reset: two blank routes. Saved history was preserved.';
+    if(typeof estimateStatus==='function')estimateStatus('New day form is ready. Active inputs cleared; saved history was preserved.');
+  }catch(err){
+    const message='Reset failed: '+(err?.message||String(err));
+    if($('stackStatus'))$('stackStatus').textContent=message;
+    if($('recordStatus'))$('recordStatus').textContent=message;
+    alert(message);
+  }finally{
+    // Keep draft writes suspended until the user edits an active field.
+    // The existing input listener re-enables draft saving on the first edit.
+    window.__resetInProgress=false;
   }
- },true);
- window.__resetAllActiveRouteForms=startNewDayForm;
- window.__resetAllActiveRouteForms=startNewDayForm;
- // Both visible Start New Day buttons must call the same reset handler.
-$('startNewDayToll')?.addEventListener('click',startNewDayForm);
-$('startNewDayStack')?.addEventListener('click',startNewDayForm);$('startNewDayStack')?.addEventListener('click',startNewDayForm);
+}
+window.__resetAllActiveRouteForms=startNewDayForm;
+
+// One window-capture handler prevents duplicate legacy handlers from running.
+window.addEventListener('click',function(event){
+  const button=event.target?.closest?.('#startNewDayToll,#startNewDayStack,#resetStack');
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  startNewDayForm();
+},true);
+
+// Re-enable active-draft saving only after the user starts entering the new day's data.
+document.addEventListener('input',function(event){
+  if(window.__suspendActiveDraftWrites &&
+     event.target?.matches?.('#tollPlannerView input,#tollPlannerView select,#stack input,#stack select,.feeder-row input,.stack-job input')){
+    window.__suspendActiveDraftWrites=false;
+  }
+},true);
+document.addEventListener('change',function(event){
+  if(window.__suspendActiveDraftWrites &&
+     event.target?.matches?.('#tollPlannerView input,#tollPlannerView select,#stack input,#stack select,.feeder-row input,.stack-job input')){
+    window.__suspendActiveDraftWrites=false;
+  }
+},true);
+
 // Keep service-worker notification presentation consistent for all notifications.
 
 // Service worker is cache-only; no localStorage keys are removed by this version.
@@ -1624,79 +1665,7 @@ setTimeout(scheduleRouteEstimate,1200);
 </script>
 
 
-<script>
-(()=>{
-'use strict';
-let resetting=false;
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-const $=id=>document.getElementById(id);
-const set=(id,value)=>{const el=$(id);if(el)el.value=value;};
-const check=(id,value)=>{const el=$(id);if(el)el.checked=value;};
-function resetNewDay(){
- if(resetting)return;resetting=true;
- const date=today(),blank=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
- try{
-  // Set the shared route model first; it renders exactly two empty rows in both tabs.
-  if(typeof window.__setSharedRouteJobs==='function')window.__setSharedRouteJobs(blank,'reset');
-  else {
-   const stops=$('stops');if(stops)stops.innerHTML='';
-   const jobs=$('stackJobs');if(jobs)jobs.innerHTML='';
-  }
-  ['routeDate','stackDate'].forEach(id=>set(id,date));
-  ['helper','stackHelper','returnViaHub'].forEach(id=>check(id,false));
-  set('preHub','');set('preHubPostcode','');set('customTollTap','');
-  ['km','stackMapsKm','estimatedDrivingHours','estimatedDrivingMinutes','stackMapsHours','stackMapsMinutes'].forEach(id=>set(id,''));
-  ['actualKm','actualToll','actualOther','stackActualKm','stackActualHours','stackActualToll','stackActualOther'].forEach(id=>set(id,'0'));
-  set('stackToll','0');set('stackOther','0');set('manual','0');
-  if($('buffer')&&$('tollBufferEnabled'))$('buffer').value=$('tollBufferEnabled').checked?'10':'0';
-  document.querySelectorAll('#tolls .tick').forEach(el=>el.checked=false);
-  document.querySelectorAll('#tolls input[data-q]').forEach(el=>el.value='0');
-  if(typeof window.__clearQuickTollHistory==='function')window.__clearQuickTollHistory();
-  else {try{localStorage.setItem('drph_quick_toll_history_v22','[]');}catch(e){}}
-  // Explicitly normalize all active-draft stores. Saved records/history keys are not touched.
-  const fields={};
-  document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
-   fields[el.id]=(el.type==='checkbox'||el.type==='radio')
-    ?{type:el.type,value:el.checked}
-    :{type:el.tagName.toLowerCase(),value:el.value};
-  });
-  localStorage.setItem('profit_tracker_active_draft_v1',JSON.stringify({
-   version:1,savedAt:new Date().toISOString(),fields,
-   stackJobs:blank.map(j=>({payout:'',name:'',postcode:''})),
-   activeView:document.querySelector('.view.active')?.id||'stack'
-  }));
-  let routeDraft={fields:{},stops:[]};
-  try{routeDraft=JSON.parse(localStorage.getItem('smart_route_planner_active_draft_v1')||'null')||routeDraft;}catch(e){}
-  routeDraft.fields=routeDraft.fields||{};
-  Object.assign(routeDraft.fields,{
-   routeDate:date,stackDate:date,helper:false,stackHelper:false,returnViaHub:false,preHub:'',preHubPostcode:'',feederStops:[{address:'',postcode:''}],preHubPostcode:'',
-   km:'',stackMapsKm:'',estimatedDrivingHours:'',estimatedDrivingMinutes:'',
-   stackMapsHours:'',stackMapsMinutes:'',actualKm:'0',actualToll:'0',actualOther:'0',
-   stackActualKm:'0',stackActualHours:'0',stackActualMinutes:'0',stackActualToll:'0',stackActualOther:'0',
-   manual:'0',tollSearch:''
-  });
-  routeDraft.stops=[{address:'',postcode:''},{address:'',postcode:''}];
-  localStorage.setItem('smart_route_planner_active_draft_v1',JSON.stringify(routeDraft));
-  localStorage.setItem('smartRouteOptimizerActualKmDraftV1','0');
-  localStorage.setItem('drph_quick_toll_history_v22','[]');
-  // Save clean current state after render callbacks; this updates active drafts only.
-  window.__saveStackDraft?.();window.__saveTollFormDraft?.();
-  if($('tollTapStatus'))$('tollTapStatus').textContent='Tap history: 0 · Added RM0.00';
-  if($('recordStatus'))$('recordStatus').textContent='New day reset: 2 blank delivery rows, actual toll RM0.00. Saved history preserved.';
-  if($('stackStatus'))$('stackStatus').textContent='New day reset: 2 blank Route A/B rows. Saved history preserved.';
-  if($('estimateStatus'))$('estimateStatus').textContent='New day reset. Enter new delivery postcodes to calculate.';
- }catch(err){
-  if($('stackStatus'))$('stackStatus').textContent='Reset failed: '+(err?.message||String(err));
- }finally{resetting=false;}
-}
-document.addEventListener('click',event=>{
- const button=event.target?.closest?.('#startNewDayStack,#startNewDayToll,#resetStack');
- if(!button)return;
- event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- if(typeof window.__resetAllActiveRouteForms==='function')window.__resetAllActiveRouteForms();
-},true);
-})();
-</script>
+<script>/* v51: obsolete duplicate reset handler removed. */</script>
 
 <script>
 (()=>{const el=document.getElementById('preHubPostcode');if(!el)return;el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,5);});})();
