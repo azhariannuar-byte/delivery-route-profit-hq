@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v53"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v54"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1539,12 +1539,12 @@ $('add')?.addEventListener('click',scheduleRouteEstimate);
 function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;window.recalculateAll?.();}
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{ $(a)?.addEventListener('input',()=>syncExpenseFields(a,b));$(b)?.addEventListener('input',()=>syncExpenseFields(b,a));});
 [['actualToll','stackActualToll'],['actualOther','stackActualOther']].forEach(([a,b])=>{if($(a)&&$(b)){if($(a).value==='')$(a).value=$(b).value;$(b).value=$(a).value;}});
-// v51: one authoritative reset routine for both tabs; saved history is never modified.
+// v54: one authoritative reset routine for both tabs; saved history is never modified.
 function startNewDayForm(){
   if(window.__resetInProgress)return;
   window.__resetInProgress=true;
   window.__suspendActiveDraftWrites=true;
-  const today=localDateInputValue();
+  const today=localDate();
   const blankRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
   const blankFeeder=[{payout:'',address:'',postcode:''}];
   const setValue=(id,value)=>{const el=$(id);if(el)el.value=value;};
@@ -1585,9 +1585,8 @@ function startNewDayForm(){
     document.querySelectorAll('#tolls input[data-q]').forEach(el=>{el.value='0';});
 
     // Reset Quick Toll Tap's in-memory and persisted history.
-    if(Array.isArray(tollTapHistory))tollTapHistory.length=0;
-    try{localStorage.setItem(QUICK_TOLL_HISTORY_KEY,'[]');}catch(e){}
-    if(typeof renderTollTapStatus==='function')renderTollTapStatus();
+    // Quick Toll state is private to the Toll & Route script; reset its persisted history safely.
+    try{localStorage.setItem('drph_quick_toll_history_v22','[]');}catch(e){}
     if($('tollTapStatus'))$('tollTapStatus').textContent='Tap history: 0 · Added RM0.00';
 
     window.__routeDurationIncludesHandling=false;
