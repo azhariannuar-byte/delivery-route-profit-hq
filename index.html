@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v51"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v52"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -1544,7 +1544,7 @@ function startNewDayForm(){
   if(window.__resetInProgress)return;
   window.__resetInProgress=true;
   window.__suspendActiveDraftWrites=true;
-  const today=localDate();
+  const today=localDateInputValue();
   const blankRows=[{payout:'',address:'',postcode:''},{payout:'',address:'',postcode:''}];
   const blankFeeder=[{payout:'',address:'',postcode:''}];
   const setValue=(id,value)=>{const el=$(id);if(el)el.value=value;};
@@ -1647,6 +1647,7 @@ document.addEventListener('input',function(event){
   if(window.__suspendActiveDraftWrites &&
      event.target?.matches?.('#tollPlannerView input,#tollPlannerView select,#stack input,#stack select,.feeder-row input,.stack-job input')){
     window.__suspendActiveDraftWrites=false;
+    saveActiveDraft();
   }
 },true);
 document.addEventListener('change',function(event){
