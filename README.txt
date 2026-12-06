@@ -194,3 +194,13 @@ MyProfit v60 - Mobile Navigation & Jobs Edition
 - Google Places Nearby Search is routed through a protected Cloudflare Worker endpoint configured in localStorage key myprofit_places_proxy_endpoint_v1. Until configured, direct Google Maps and Waze shortcuts remain available.
 - Existing green bar-chart icon, route/toll calculations and localStorage records retained.
 - No Gemini integration.
+
+
+MyProfit v61 - Blank Screen / Navigation Repair
+- Replaced the generic nav element with an isolated div#myProfitBottomNav to prevent legacy nav CSS from overriding its fixed-bottom layout.
+- Added final high-specificity fixed-bottom styles with Android safe-area padding.
+- Updated all navigation event selectors to target the isolated bottom bar.
+- Added deterministic startup guard to activate the Stack view and reset restored scroll position.
+- Kept all six view sections and their existing IDs; Stack is the initial active view.
+- Preserved the existing green bar-chart icon assets byte-for-byte.
+- No storage keys, route/profit calculations, saved records, or Gemini settings were cleared.
