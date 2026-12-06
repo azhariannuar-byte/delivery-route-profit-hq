@@ -182,3 +182,15 @@ MyProfit v59 updates:
 - Weather panel prioritises air-quality/haze indicator, rain probability, hourly rainfall and forecast rain periods.
 - Open-Meteo Air Quality forecast is modelled data, not an official APIMS monitoring-station reading.
 - No Gemini integration. Existing route, toll, profit and local storage logic retained.
+
+
+MyProfit v60 - Mobile Navigation & Jobs Edition
+- Fixed five-tab bottom navigation: Stack, Toll, Jobs, Weather, Surau.
+- Weather moved into its own tab; Surau tab contains place search and GPS functions.
+- Daily, Weekly and Monthly completed-job summary cards with expandable breakdowns and CSV export.
+- Circular Sun/Moon theme control and deep charcoal dark palette.
+- Circular inside-input clear controls for text, postcode, search, email and telephone fields.
+- GPS uses high accuracy with a 15-second timeout and saved coordinate fallback.
+- Google Places Nearby Search is routed through a protected Cloudflare Worker endpoint configured in localStorage key myprofit_places_proxy_endpoint_v1. Until configured, direct Google Maps and Waze shortcuts remain available.
+- Existing green bar-chart icon, route/toll calculations and localStorage records retained.
+- No Gemini integration.

@@ -1,9 +1,9 @@
-<!-- MyProfit v59; GPS weather and light/dark mode; existing route and profit engines preserved -->
+<!-- MyProfit v60; GPS weather and light/dark mode; existing route and profit engines preserved -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v59"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v60"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>MyProfit</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -217,7 +217,7 @@ th{font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;color:
 @media(max-width:420px){.weather-current{grid-template-columns:1fr 1fr}.weather-current .weather-stat:first-child{grid-column:span 2}.weather-hourly{grid-template-columns:repeat(3,minmax(0,1fr))}.theme-toggle{padding:8px 9px;font-size:10px}}
 
 
-/* MyProfit v59: visible theme switch, floating remove controls, practical weather */
+/* MyProfit v60: visible theme switch, floating remove controls, practical weather */
 header .brand{display:flex!important;align-items:center!important;gap:12px!important}
 header .theme-toggle{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
@@ -256,6 +256,87 @@ header .theme-toggle:active{transform:scale(.97)}
  .sj-remove,.stop-remove,.feeder-remove{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
  .weather-summary{grid-template-columns:1fr 1fr}
 }
+
+
+/* MyProfit v60: native-feeling five-tab bottom navigation */
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
+main{padding:12px 12px 84px!important}
+nav.bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:10000!important;
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;
+ width:100%!important;max-width:760px!important;margin:0 auto!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;
+ background:rgba(255,255,255,.96)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+ border-top:1px solid #dce7e0!important;box-shadow:0 -6px 24px rgba(18,50,37,.09)!important;border-radius:20px 20px 0 0!important}
+nav.bottom-nav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:3px!important;min-width:0!important;width:100%!important;height:56px!important;padding:5px 2px!important;
+ border:0!important;border-radius:15px!important;background:transparent!important;color:#66756e!important;
+ font-size:10px!important;font-weight:750!important;line-height:1!important;white-space:nowrap!important}
+nav.bottom-nav button svg{width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+nav.bottom-nav button.active{background:#e9f5ee!important;color:#087653!important}
+nav.bottom-nav button span{display:block!important}
+.icon-theme-toggle{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;border-radius:50%!important;
+ display:grid!important;place-items:center!important;background:#eaf5ef!important;color:#087653!important;border:1px solid #cfe5d8!important;
+ box-shadow:0 4px 14px rgba(8,118,83,.12)!important;transition:background .28s,color .28s,transform .28s!important}
+.icon-theme-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-theme-toggle .theme-moon{display:none}
+[data-theme="dark"] .icon-theme-toggle .theme-sun{display:none}
+[data-theme="dark"] .icon-theme-toggle .theme-moon{display:block}
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;background:#edf3ef;border-radius:14px;margin:10px 0 14px}
+.segmented button{border:0;border-radius:11px;background:transparent;color:#607068;padding:10px 5px;font-weight:800;font-size:12px}
+.segmented button.active{background:#fff;color:#087653;box-shadow:0 2px 8px rgba(20,50,35,.10)}
+.jobs-summary-list{display:grid;gap:10px;margin-top:10px}
+.jobs-period-card{background:#fff;border:1px solid #e0e9e3;border-radius:17px;padding:14px;box-shadow:0 5px 16px rgba(20,50,35,.06)}
+.jobs-period-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.jobs-period-title{font-size:13px;font-weight:850;color:#193b2e}
+.jobs-period-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:11px 0}
+.jobs-kpi{background:#f3f7f4;border-radius:12px;padding:10px}
+.jobs-kpi span{display:block;font-size:10px;color:#6a7971;font-weight:700}
+.jobs-kpi strong{display:block;font-size:17px;color:#173d2e;margin-top:3px;font-variant-numeric:tabular-nums}
+.jobs-detail-toggle{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;border:1px solid #dce8e0;border-radius:12px;padding:10px;background:#f7faf8;color:#176044;font-weight:800;font-size:12px}
+.jobs-detail-toggle svg{width:15px;height:15px;transition:transform .2s}
+.jobs-detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.jobs-detail.open{grid-template-rows:1fr}
+.jobs-detail-inner{overflow:hidden}
+.jobs-detail-content{padding-top:12px;font-size:12px}
+.jobs-detail-content .detail-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e9efeb}
+.jobs-legacy{margin-top:14px;border-top:1px solid #e2ebe5;padding-top:12px}
+.jobs-legacy summary{font-size:12px;font-weight:800;color:#52645a}
+[data-theme="dark"] nav.bottom-nav{background:rgba(24,32,29,.97)!important;border-color:#2c3933!important;box-shadow:0 -6px 24px #0007!important}
+[data-theme="dark"] nav.bottom-nav button{color:#aebbb4!important}
+[data-theme="dark"] nav.bottom-nav button.active{background:#263d32!important;color:#b9f0cf!important}
+[data-theme="dark"] .segmented{background:#232e2a!important}
+[data-theme="dark"] .segmented button{color:#b9c7c0!important}
+[data-theme="dark"] .segmented button.active{background:#34443d!important;color:#fff!important}
+[data-theme="dark"] .jobs-period-card{background:#18201d!important;border-color:#2c3933!important}
+[data-theme="dark"] .jobs-period-title,[data-theme="dark"] .jobs-kpi strong{color:#fff!important}
+[data-theme="dark"] .jobs-kpi{background:#232e2a!important}
+[data-theme="dark"] .jobs-kpi span,[data-theme="dark"] .jobs-legacy summary{color:#c3cec8!important}
+[data-theme="dark"] .jobs-detail-toggle{background:#232e2a!important;color:#d7f5e3!important;border-color:#3b4a43!important}
+[data-theme="dark"] .jobs-detail-content .detail-row{border-color:#34413b!important}
+@media(min-width:761px){nav.bottom-nav{border-radius:20px 20px 0 0!important}}
+
+[data-theme="dark"]{--bg:#0F1412;--card:#18201D;--ink:#FFFFFF;--muted:#C1CCC5;--line:#34413B;--g:#14684B;--g2:#1B8A63;color-scheme:dark}
+[data-theme="dark"] body{background:#0F1412!important;color:#fff!important}
+[data-theme="dark"] header{background:#18201D!important;color:#fff!important}
+[data-theme="dark"] header h1{color:#fff!important}
+[data-theme="dark"] .card,[data-theme="dark"] .jobs-period-card,[data-theme="dark"] details.card,
+[data-theme="dark"] .masjid-card,[data-theme="dark"] .weather-card,[data-theme="dark"] .job{background:#18201D!important;color:#fff!important;border-color:#34413B!important}
+[data-theme="dark"] .hero{background:#14684B!important;color:#fff!important}
+[data-theme="dark"] .metric,[data-theme="dark"] .hero .metric{background:#232E2A!important;color:#fff!important}
+[data-theme="dark"] .metric .k,[data-theme="dark"] .small,[data-theme="dark"] .muted,[data-theme="dark"] .tabsnote,
+[data-theme="dark"] .sub,[data-theme="dark"] label,[data-theme="dark"] .field label{color:#C1CCC5!important}
+[data-theme="dark"] .metric .v,[data-theme="dark"] .hero .metric .v,[data-theme="dark"] .hero .v{color:#fff!important}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea{background:#232E2A!important;color:#fff!important;border-color:#43524A!important}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#AAB8B0!important;opacity:1}
+[data-theme="dark"] table td,[data-theme="dark"] table th{color:#fff!important;border-color:#34413B!important}
+[data-theme="dark"] .secondary,[data-theme="dark"] .pill{background:#263D32!important;color:#D7F5E3!important;border-color:#3C5B49!important}
+[data-theme="dark"] .warn{background:#342D1C!important;color:#F7D88C!important;border-color:#67542C!important}
+[data-theme="dark"] .good{color:#8DE0AE!important}
+[data-theme="dark"] .bad{color:#FF9B91!important}
+[data-theme="dark"] #weatherCurrent .weather-stat,[data-theme="dark"] #weatherAirRain .weather-stat,
+[data-theme="dark"] #weatherRainWindow,[data-theme="dark"] .weather-hour{background:#232E2A!important;color:#fff!important;border-color:#3b4942!important}
+[data-theme="dark"] .weather-rain-window strong{color:#fff!important}
+[data-theme="dark"] a{color:#9ce6b7!important}
+[data-theme="dark"] .jobs-legacy{border-color:#34413B!important}
 
 </style><style>
 /* MyProfit v57 — premium floating interface */
@@ -319,18 +400,32 @@ input,select,textarea{border-radius:15px!important;background:#fbfcfb!important}
  .hero .metric{padding:14px 12px!important}
  .hero .metric .v{font-size:20px!important}
 }
+
+/* v60 layout refinements */
+@media(max-width:480px){header{padding:13px 14px 16px!important}.brand-copy h1{font-size:21px!important}.brand{gap:9px!important}}
+
+
+/* Smooth theme transition and strict charcoal card palette */
+body,header,.card,.hero,.metric,input,select,textarea,nav.bottom-nav,nav.bottom-nav button,
+.jobs-period-card,.jobs-kpi,.weather-stat,.weather-rain-window{transition:background-color .24s ease,color .24s ease,border-color .24s ease,box-shadow .24s ease}
+[data-theme="dark"] .metric,[data-theme="dark"] .jobs-kpi,[data-theme="dark"] #weatherCurrent .weather-stat,
+[data-theme="dark"] #weatherAirRain .weather-stat,[data-theme="dark"] #weatherRainWindow,
+[data-theme="dark"] .weather-hour{background:#18201D!important;color:#FFFFFF!important;border-color:#34413B!important}
+
 </style>
 </head>
 <body>
-<header><div class="wrap brand"><div class="logo" aria-hidden="true"><img src="./icon-192.png" alt="" width="48" height="48"></div><div class="brand-copy"><h1>MyProfit</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span id="themeToggleLabel">Dark mode</span></button></div></header>
+<header><div class="wrap brand"><div class="logo" aria-hidden="true"><img src="./icon-192.png" alt="" width="48" height="48"></div><div class="brand-copy"><h1>MyProfit</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div><button id="themeToggle" class="theme-toggle icon-theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg></button></div></header>
 <div id="alertPopup" role="alert" aria-live="assertive" style="display:none;position:sticky;top:0;z-index:9999;background:#f6bd45;color:#173c2c;padding:12px 14px;box-shadow:0 4px 14px #0002;font-weight:800"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div id="alertPopupTitle"></div><div id="alertPopupBody" style="font-weight:600;font-size:13px;margin-top:3px"></div></div><button id="dismissAlertPopup" type="button" style="background:#173c2c;color:white;border:0;border-radius:10px;padding:8px 12px">Dismiss</button></div></div>
-<nav>
-<button class="active" data-view="stack">Route &amp; Stacking</button><button data-view="tollPlannerView">Toll &amp; Route</button><button data-view="masjidView">Masjid / Surau</button><button data-view="log">Daily Jobs</button><button data-view="reports">Monthly Report</button>
+<nav class="bottom-nav" aria-label="Main navigation">
+<button class="active" data-view="stack" aria-label="Stack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg><span>Stack</span></button>
+<button data-view="tollPlannerView" aria-label="Toll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8m16 12V8M2 8h20M6 4h12M8 8v12m8-12v12M2 20h20"/></svg><span>Toll</span></button>
+<button data-view="log" aria-label="Jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M8 10h8m-8 4h8m-8 4h5"/></svg><span>Jobs</span></button>
+<button data-view="weatherView" aria-label="Weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 1 1 .8-7.9A5.5 5.5 0 1 1 18 18H7Z"/><path d="m9 20-1 2m6-2-1 2m6-2-1 2"/></svg><span>Weather</span></button>
+<button data-view="masjidView" aria-label="Surau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V10l7-5 7 5v10M9 20v-6h6v6M12 3V1m-2 2h4"/></svg><span>Surau</span></button>
 </nav>
 <main>
-
-<section id="masjidView" class="view">
- <section class="card weather-card">
+<section id="weatherView" class="view"> <section class="card weather-card">
   <div class="row weather-heading"><div><h2>Local weather</h2><p class="sub" style="margin:0">GPS-based weather, air quality and rain outlook</p></div><span id="weatherUpdated" class="small">Not loaded</span></div>
   <div id="weatherStatus" class="sub" aria-live="polite" style="margin-top:10px">Refresh to get weather for your current GPS location.</div>
   <div id="weatherCurrent" class="weather-current" hidden></div>
@@ -340,6 +435,10 @@ input,select,textarea{border-radius:15px!important;background:#fbfcfb!important}
   <button id="refreshWeather" class="secondary btn full" type="button" style="margin-top:10px">Refresh local weather</button>
   <p class="small weather-source-note">Forecast provided by Open-Meteo. GPS permission is required. Air quality is a modelled estimate, not an official APIMS station reading. Rain timing is forecast-based, not live radar.</p>
  </section>
+</section>
+
+
+<section id="masjidView" class="view">
  <section class="card">
   <h2>Masjid / Surau within 5 km</h2>
   <p class="sub">Uses your current GPS location and OpenStreetMap data. Results are filtered to a strict 5,000 m straight-line radius and sorted nearest first.</p>
@@ -525,11 +624,13 @@ input,select,textarea{border-radius:15px!important;background:#fbfcfb!important}
 <section id="log" class="view">
  <div class="card">
   <div class="row"><h2>Job history · Completed only</h2><button class="secondary btn" id="exportCsv">Export CSV</button></div>
-  <div class="field"><label for="historyMonth">Filter by month</label><input id="historyMonth" type="month"></div>
-  <div id="jobList" class="tabsnote">No jobs saved yet.</div>
+  <div class="segmented" id="jobsPeriodFilter" role="group" aria-label="History period"><button type="button" class="active" data-period="daily">Daily</button><button type="button" data-period="weekly">Weekly</button><button type="button" data-period="monthly">Monthly</button></div>
+  <div class="field"><label for="historyMonth">Select month</label><input id="historyMonth" type="month"></div>
+  <div id="jobsSummaryList" class="jobs-summary-list"></div><button type="button" class="secondary btn full" id="openFullReport">Open full monthly report &amp; settings</button>
+  <details class="jobs-legacy"><summary>Individual completed job records</summary><div id="jobList" class="tabsnote">No jobs saved yet.</div></details>
  </div>
 </section>
-<section id="reports" class="view">
+<section id="reports" class="view"><div class="card"><button type="button" class="secondary btn full" id="backToJobs">Back to Jobs</button></div>
  <div class="card">
   <div class="row"><h2>Monthly report</h2><span class="pill" id="reportPeriodLabel">MTD</span></div>
   <div class="field"><label for="reportMonth">Select reporting month</label><input id="reportMonth" type="month"></div>
@@ -674,21 +775,62 @@ function reportRecords(){
    payout:Number(actual?.gross??p.gross)||0,commission:Number(p.commission)||0,
    costs,km,profit,fuelCost:Number.isFinite(fuelCost)?fuelCost:0,
    wearCost:Number.isFinite(wearCost)?wearCost:0,tollCost:Number.isFinite(tollCost)?tollCost:0,
-   actualHours:Number(actual?.actualHours??p.actualHours)||0,actualMinutes:Number(actual?.actualMinutes??p.actualMinutes)||0,totalActualHours:Number(actual?.totalActualHours??p.totalActualHours??((Number(actual?.actualHours??p.actualHours)||0)+(Number(actual?.actualMinutes??p.actualMinutes)||0)/60))||0,source:`${(p.jobs||[]).length} route(s)`
+   actualHours:Number(actual?.actualHours??p.actualHours)||0,actualMinutes:Number(actual?.actualMinutes??p.actualMinutes)||0,totalActualHours:Number(actual?.totalActualHours??p.totalActualHours??((Number(actual?.actualHours??p.actualHours)||0)+(Number(actual?.actualMinutes??p.actualMinutes)||0)/60))||0,source:`${(p.jobs||[]).length} route(s)`,routeDetails:(p.jobs||[]).map((j,i)=>({label:j.name||j.address||j.company||`Route ${i+1}`,payout:Number(j.payout)||0,postcode:j.postcode||''}))
   });
  });
  if(migratedCosts)localStorage.setItem(KEY,JSON.stringify(s));
  return records.filter(r=>dateKey(r.date)&&r.kind==='Actual');
 }
-function renderJobs(){
- const month=$('historyMonth')?.value||'';
- const jobs=reportRecords().filter(j=>!month||monthKey(j.date)===month)
-  .sort((a,b)=>dateKey(b.date).localeCompare(dateKey(a.date)));
- $('jobList').innerHTML=jobs.length?jobs.map(j=>`<div class="job">
-  <div class="row"><strong>${prettyDate(j.date)} · ${j.platform}</strong><strong>${money(j.profit)}</strong></div>
-  <div class="small">${j.kind} · ${j.source} · ${j.km.toFixed(1)} km · gross ${money(j.payout)}</div>
- </div>`).join(''):'No records for this month.';
+
+let jobsPeriodMode='daily';
+function jobsWeekKey(dateValue){
+ const d=new Date(dateValue+'T12:00:00');const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);
+ const start=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+ const end=new Date(start);end.setDate(end.getDate()+6);
+ const fmt=x=>x.toLocaleDateString('en-MY',{day:'2-digit',month:'short'});
+ const localKey=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;return {key:localKey(start),label:`${fmt(start)} – ${fmt(end)}`};
 }
+function renderJobs(){
+ const month=$('historyMonth')?.value||localDateInputValue().slice(0,7);
+ const all=reportRecords().filter(j=>!month||monthKey(j.date)===month).sort((a,b)=>dateKey(b.date).localeCompare(dateKey(a.date)));
+ const list=$('jobsSummaryList');
+ if(!list)return;
+ const groups=new Map();
+ all.forEach(r=>{
+  const d=dateKey(r.date);let key,label;
+  if(jobsPeriodMode==='daily'){key=d;label=prettyDate(d);}
+  else if(jobsPeriodMode==='weekly'){const w=jobsWeekKey(d);key=w.key;label=w.label;}
+  else{key=monthKey(d);const [y,m]=key.split('-').map(Number);label=new Date(y,m-1,1).toLocaleDateString('en-MY',{month:'long',year:'numeric'});}
+  if(!groups.has(key))groups.set(key,{key,label,records:[]});
+  groups.get(key).records.push(r);
+ });
+ const summaries=[...groups.values()].sort((a,b)=>b.key.localeCompare(a.key));
+ if(!summaries.length){list.innerHTML='<div class="tabsnote">No completed actual jobs found for this period.</div>';return;}
+ list.innerHTML=summaries.map((g,index)=>{
+  const rows=g.records, gross=rows.reduce((s,r)=>s+(Number(r.payout)||0),0);
+  const net=rows.reduce((s,r)=>s+(Number(r.profit)||0),0);
+  const km=rows.reduce((s,r)=>s+(Number(r.km)||0),0);
+  const commission=rows.reduce((s,r)=>s+(Number.isFinite(Number(r.commission))?Number(r.commission):Number(r.payout||0)*.2),0);
+  const fuel=km*.13,wear=km*.10,toll=rows.reduce((s,r)=>s+(Number(r.tollCost)||0),0);
+  const perKm=km?net/km:0;
+  const details=rows.map(r=>{
+   const rkm=Number(r.km)||0,rg=Number(r.payout)||0,rc=Number(r.commission)||rg*.2;
+   const rf=rkm*.13,rw=rkm*.10,rt=Number(r.tollCost)||0,rnet=Number(r.profit)||0;
+   const routeName=(r.platform||'Delivery')+' · '+(r.source||'Completed route');const stops=(r.routeDetails||[]).map((x,i)=>`<div class="detail-row"><span>Stop ${i+1}: ${safeText(x.label)} ${x.postcode?'· '+safeText(x.postcode):''}</span><strong>${money(x.payout)}</strong></div>`).join('');
+   return `<div class="jobs-detail-content"><strong>${safeText(routeName)}</strong><div class="detail-row"><span>Gross payout</span><strong>${money(rg)}</strong></div><div class="detail-row"><span>20% commission deduction</span><strong>−${money(rc)}</strong></div><div class="detail-row"><span>Total distance</span><strong>${rkm.toFixed(1)} km</strong></div><div class="detail-row"><span>Fuel · RM0.13/km</span><strong>${money(rf)}</strong></div><div class="detail-row"><span>Wear &amp; Tear · RM0.10/km</span><strong>${money(rw)}</strong></div><div class="detail-row"><span>Toll costs</span><strong>${money(rt)}</strong></div><div class="detail-row"><span>Net profit</span><strong>${money(rnet)}</strong></div><div class="detail-row"><span>Net profit per KM</span><strong>${money(rkm?rnet/rkm:0)}</strong></div></div>`;
+  }).join('');
+  const id='jobdetail_'+index;
+  return `<article class="jobs-period-card"><div class="jobs-period-head"><div><div class="jobs-period-title">${safeText(g.label)}</div><div class="small">${rows.length} completed route${rows.length===1?'':'s'}</div></div><span class="pill">${rows.length} route${rows.length===1?'':'s'}</span></div><div class="jobs-period-kpis"><div class="jobs-kpi"><span>Gross Payout (RM)</span><strong>${money(gross)}</strong></div><div class="jobs-kpi"><span>Net Profit (RM)</span><strong>${money(net)}</strong></div></div><button class="jobs-detail-toggle" type="button" aria-expanded="false" aria-controls="${id}"><span>Show Details</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="jobs-detail" id="${id}"><div class="jobs-detail-inner"><div class="jobs-detail-content"><div class="detail-row"><span>Routes</span><strong>${rows.length}</strong></div><div class="detail-row"><span>20% Commission deduction</span><strong>−${money(commission)}</strong></div><div class="detail-row"><span>Total KM</span><strong>${km.toFixed(1)} km</strong></div><div class="detail-row"><span>Fuel cost · RM0.13/km</span><strong>${money(fuel)}</strong></div><div class="detail-row"><span>Wear &amp; Tear · RM0.10/km</span><strong>${money(wear)}</strong></div><div class="detail-row"><span>Toll costs</span><strong>${money(toll)}</strong></div><div class="detail-row"><span>Net Profit per KM</span><strong>${money(perKm)}</strong></div>${details}${stops}</div></div></div></article>`;
+ }).join('');
+ list.querySelectorAll('.jobs-detail-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+  const panel=document.getElementById(btn.getAttribute('aria-controls')),open=!panel.classList.contains('open');
+  panel.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open));
+  btn.querySelector('span').textContent=open?'Hide Details':'Show Details';
+  btn.querySelector('svg').style.transform=open?'rotate(180deg)':'rotate(0deg)';
+ }));
+}
+
+window.renderJobs=renderJobs;window.__setJobsPeriod=mode=>{jobsPeriodMode=['daily','weekly','monthly'].includes(mode)?mode:'daily';renderJobs();};
 function reportSummary(records){
  return {
   count:records.length,
@@ -735,7 +877,15 @@ function renderReports(){
  const days=Object.keys(byDay).sort();
  $('reportDaily').innerHTML=days.length?days.map(d=>`<div class="row job"><span>${prettyDate(d)}</span><strong>${money(byDay[d])}</strong></div>`).join(''):'No completed actual records for this month.';
 }
-$('exportCsv').addEventListener('click',()=>{const jobs=settings().jobs||[];if(!jobs.length){alert('No saved jobs to export.');return}const cols=['date','platform','payout','commission','afterCommission','outKm','returnKm','km','traffic','fuelPrice','fuel','wearRate','wear','toll','parking','stops','stopCost','costs','profit','grossPer','netPer'];const csv=[cols.join(','),...jobs.map(j=>cols.map(k=>JSON.stringify(j[k]??'')).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='delivery-profit-jobs.csv';a.click();URL.revokeObjectURL(a.href)});
+window.renderReports=renderReports;
+$('exportCsv').addEventListener('click',()=>{
+ const records=reportRecords().sort((a,b)=>dateKey(a.date).localeCompare(dateKey(b.date)));
+ if(!records.length){alert('No completed jobs to export.');return;}
+ const cols=['date','platform','routes','gross_payout','commission','total_km','fuel_RM_0.13_per_km','wear_RM_0.10_per_km','toll_cost','net_profit','net_profit_per_km'];
+ const rows=records.map(r=>[dateKey(r.date),r.platform,r.source,r.payout,r.commission,r.km,(Number(r.km)||0)*.13,(Number(r.km)||0)*.10,r.tollCost,r.profit,(Number(r.km)||0)?r.profit/r.km:0]);
+ const csv=[cols.join(','),...rows.map(row=>row.map(v=>JSON.stringify(v??'')).join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='myprofit-completed-jobs.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.view));if(b.dataset.view==='log')renderJobs();if(b.dataset.view==='reports')renderReports();if(b.dataset.view==='stack')renderStackHistory()}));
 
 // Route & stacking simulator (uses the same device-local storage as the calculator)
@@ -1020,7 +1170,23 @@ function importTrackerBackup(statusId){
 [['copyBackupReport','backupStatusReport'],['copyBackupSettings','backupStatusSettings']].forEach(([id,status])=>$(id).addEventListener('click',()=>copyTrackerBackup(status)));
 [['importBackupReport','backupStatusReport'],['importBackupSettings','backupStatusSettings']].forEach(([id,status])=>$(id).addEventListener('click',()=>importTrackerBackup(status)));
 
-loadSettings();$('stackDate').value=localDateInputValue();$('historyMonth').value=localDateInputValue().slice(0,7);$('reportMonth').value=localDateInputValue().slice(0,7);$('historyMonth').addEventListener('change',renderJobs);$('reportMonth').addEventListener('change',renderReports);calculate();renderJobs();renderReports();addStackJob();addStackJob();$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;restoreActiveDraft();updateActualFuelHint();renderStackHistory();calculate();calculateStack();saveActiveDraft();
+loadSettings();$('stackDate').value=localDateInputValue();$('historyMonth').value=localDateInputValue().slice(0,7);$('reportMonth').value=localDateInputValue().slice(0,7);$('historyMonth').addEventListener('change',renderJobs);
+document.querySelectorAll('#jobsPeriodFilter [data-period]').forEach(btn=>btn.addEventListener('click',()=>{
+ jobsPeriodMode=btn.dataset.period;
+ document.querySelectorAll('#jobsPeriodFilter [data-period]').forEach(b=>b.classList.toggle('active',b===btn));
+ renderJobs();
+}));
+$('openFullReport')?.addEventListener('click',()=>{
+ document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id==='reports'));
+ document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='log'));
+ renderReports();
+});
+$('backToJobs')?.addEventListener('click',()=>{
+ document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id==='log'));
+ document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='log'));
+ renderJobs();
+});
+$('reportMonth').addEventListener('change',renderReports);calculate();renderJobs();renderReports();addStackJob();addStackJob();$('stackFuelPrice').value=settings().vehicle?.fuel??DEFAULT_FUEL_PRICE;$('stackWear').value=settings().vehicle?.wear??DEFAULT_WEAR_RATE;restoreActiveDraft();updateActualFuelHint();renderStackHistory();calculate();calculateStack();saveActiveDraft();
 // Public bridge used by the Toll & Route panel's independent module scope.
 window.__fallbackAddStackJob=(address='',payout='',postcode='')=>addStackJob(address,payout,postcode);
 window.__getStackJobs=()=>stackInputs();
@@ -1486,7 +1652,11 @@ async function loadPrayerTimes(coords=SHAH_ALAM){
 function haversine(a,b){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(b.lat-a.lat),dLon=toRad(b.lon-a.lon),x=Math.sin(dLat/2)**2+Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
 function distanceLabel(m){return m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1)} km`;}
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function requestGps(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('This browser does not support GPS location.'));return;}navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(new Error(e.message||'GPS permission denied')),{enableHighAccuracy:true,timeout:10000});});}
+function requestGps(){return new Promise((resolve,reject)=>{
+ const cached=()=>{try{const c=JSON.parse(localStorage.getItem('myprofit_last_gps_coords_v1')||'null');if(c&&Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&Date.now()-Number(c.savedAt||0)<30*24*60*60*1000)return {...c,fromCache:true};}catch(e){}return null;};
+ if(!navigator.geolocation){const c=cached();return c?resolve(c):reject(new Error('This browser does not support GPS location.'));}
+ navigator.geolocation.getCurrentPosition(p=>{const c={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy,savedAt:Date.now()};try{localStorage.setItem('myprofit_last_gps_coords_v1',JSON.stringify(c));}catch(e){}resolve(c);},e=>{const c=cached();if(c)resolve(c);else reject(new Error(e.message||'GPS permission denied'));},{enableHighAccuracy:true,timeout:15000,maximumAge:300000});
+});}
 function updateLiveMapLinks(){
  const g=$('googleNearbyLink'),w=$('wazeNearbyLink');
  if(!g||!w)return;
@@ -1500,17 +1670,34 @@ async function fetchOverpass(url,q,timeoutMs=12000){
   return await response.json();
  }finally{clearTimeout(timer);}
 }
-async function loadMasjids(){const status=$('gpsStatus'),host=$('masjidResults');status.textContent='Requesting current GPS location…';host.innerHTML='<p class="sub">Searching OpenStreetMap within 5 km…</p>';
- try{currentCoords=await requestGps();lastGpsRefresh=Date.now();window.__myProfitGpsCoords=currentCoords;document.dispatchEvent(new CustomEvent('myprofit:gps-updated',{detail:currentCoords}));updateLiveMapLinks();status.textContent=`GPS acquired · accuracy ±${Math.round(currentCoords.accuracy)} m · 5 km radius`;await loadPrayerTimes(currentCoords);
- const {lat,lon}=currentCoords;const q=`[out:json][timeout:25];(node["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});relation["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon}););out center tags;`;
- let data,primaryError;
- try{data=await fetchOverpass('https://overpass-api.de/api/interpreter',q);status.textContent+=' · OpenStreetMap primary';}
- catch(err){primaryError=err;status.textContent+=' · Primary unavailable; retrying Kumi mirror…';try{data=await fetchOverpass('https://overpass.kumi.systems/api/interpreter',q,15000);status.textContent+=' · Kumi mirror';}catch(mirrorErr){throw new Error(`Both OpenStreetMap services failed. Primary: ${primaryError.message}; Kumi mirror: ${mirrorErr.message}`);}}
- const places=(data.elements||[]).map(el=>{const p=el.lat!=null?{lat:el.lat,lon:el.lon}:{lat:el.center?.lat,lon:el.center?.lon};if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return null;const metres=haversine(currentCoords,p);return {...p,metres,tags:el.tags||{},osm:`${el.type}/${el.id}`};}).filter(p=>p&&p.metres<=5000).sort((a,b)=>a.metres-b.metres);
- const unique=[...new Map(places.map(p=>[p.osm,p])).values()];
- if(!unique.length){host.innerHTML='<p class="sub">No mapped Muslim places of worship were found within 5 km. OpenStreetMap coverage may be incomplete. Use the Google Maps or Waze shortcuts above.</p>';return;}
- host.innerHTML=unique.map((p,i)=>{const name=p.tags.name||p.tags['name:ms']||p.tags['name:en']||(p.tags.building==='mosque'?'Masjid (unnamed)':'Surau / prayer place (unnamed)'),kind='Masjid / Surau',g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${kind} · ${safeText(p.tags.operator||p.tags['addr:suburb']||'OpenStreetMap listing')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Navigate (Google Maps)</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
- }catch(err){updateLiveMapLinks();status.textContent='Location / search error: '+err.message;host.innerHTML='<p class="sub">Unable to retrieve nearby masjids. Check GPS permission and internet access, then use the Google Maps or Waze shortcuts above.</p>';}}
+
+async function loadMasjids(){
+ const status=$('gpsStatus'),host=$('masjidResults');
+ status.textContent='Requesting precise GPS location…';host.innerHTML='<p class="sub">Finding nearby masjid and surau within 5 km…</p>';
+ try{
+  currentCoords=await requestGps();lastGpsRefresh=Date.now();window.__myProfitGpsCoords=currentCoords;
+  document.dispatchEvent(new CustomEvent('myprofit:gps-updated',{detail:currentCoords}));updateLiveMapLinks();
+  status.textContent=`GPS ${currentCoords.fromCache?'fallback coordinates':'acquired'} · accuracy ±${Math.round(currentCoords.accuracy||0)} m · 5 km radius`;
+  await loadPrayerTimes(currentCoords);
+  const endpoint=localStorage.getItem('myprofit_places_proxy_endpoint_v1')||'';
+  if(!endpoint){
+   host.innerHTML='<div class="warn">Google Places Nearby Search needs the secure Cloudflare Worker endpoint. No Google API key is stored in this app. Use the direct Google Maps or Waze shortcuts below until Cloudflare is connected.</div>';
+   return;
+  }
+  const url=new URL(endpoint,location.href);url.searchParams.set('lat',currentCoords.lat);url.searchParams.set('lng',currentCoords.lon);url.searchParams.set('radius','5000');url.searchParams.set('query','surau OR masjid');
+  const response=await fetch(url.toString(),{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error(`Google Places service HTTP ${response.status}`);
+  const payload=await response.json();
+  const places=(payload.places||payload.results||[]).map(p=>{
+   const loc=p.location||p.geometry?.location||{};
+   const lat=Number(loc.latitude??loc.lat),lon=Number(loc.longitude??loc.lng);
+   if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+   return {name:p.displayName?.text||p.name||p.title||'Masjid / Surau',address:p.formattedAddress||p.vicinity||p.address||'',lat,lon,metres:haversine(currentCoords,{lat,lon}),id:p.id||p.place_id||''};
+  }).filter(p=>p&&p.metres<=5000).sort((a,b)=>a.metres-b.metres);
+  if(!places.length){host.innerHTML='<p class="sub">No Google Places results found within 5 km. Try refreshing your GPS location.</p>';return;}
+  host.innerHTML=places.map((p,i)=>{const g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(p.name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${safeText(p.address||'Google Places result')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Google Maps</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
+ }catch(err){updateLiveMapLinks();status.textContent='Location / Places search error: '+err.message;host.innerHTML='<p class="sub">Unable to retrieve nearby masjid and surau. Check GPS permission and internet access, then use the direct Google Maps or Waze shortcuts above.</p>';}
+}
 updateLiveMapLinks();
 $('refreshMasjidLocation')?.addEventListener('click',loadMasjids);
 document.querySelector('nav button[data-view="masjidView"]')?.addEventListener('click',()=>{if(!lastGpsRefresh||Date.now()-lastGpsRefresh>5*60*1000)loadMasjids();});
@@ -2319,17 +2506,17 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 <script>
-/* MyProfit v59 appearance preference. Isolated key; does not touch existing app records. */
+/* MyProfit v60 appearance preference. Isolated key; does not touch existing app records. */
 (()=>{
  const KEY='myprofit_theme_preference_v1',root=document.documentElement,btn=document.getElementById('themeToggle'),label=document.getElementById('themeToggleLabel'),meta=document.getElementById('themeColorMeta');
- function apply(theme){const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';if(label)label.textContent=dark?'Light mode':'Dark mode';if(btn){btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');btn.title=dark?'Switch to light mode':'Switch to dark mode';}if(meta)meta.content=dark?'#111916':'#ffffff';}
+ function apply(theme){const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';if(label)label.textContent='';if(btn){btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');btn.title=dark?'Switch to light mode':'Switch to dark mode';}if(meta)meta.content=dark?'#111916':'#ffffff';}
  let saved='light';try{saved=localStorage.getItem(KEY)||'light';}catch(e){}apply(saved);
  btn?.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem(KEY,next);}catch(e){}});
 })();
 </script>
 <script>
 
-/* MyProfit v59 GPS weather + modelled air quality; no Gemini/API key required. */
+/* MyProfit v60 GPS weather + modelled air quality; no Gemini/API key required. */
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id),CACHE='myprofit_weather_cache_v1';
@@ -2394,10 +2581,76 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  async function refresh(){const st=$('weatherStatus');try{st.textContent='Requesting GPS location…';const coords=await getGPS();window.__myProfitGpsCoords=coords;await loadWeather(coords);}catch(e){st.textContent='Location unavailable: '+e.message;}}
  $('refreshWeather')?.addEventListener('click',refresh);
+ document.querySelector('nav button[data-view="weatherView"]')?.addEventListener('click',()=>{if(!window.__myProfitWeatherLoaded){window.__myProfitWeatherLoaded=true;refresh();}});
  window.__loadMyProfitWeather=loadWeather;
  document.addEventListener('myprofit:gps-updated',e=>{if(e.detail?.lat&&e.detail?.lon)loadWeather(e.detail);});
 })();
 
+</script>
+
+
+<script>
+/* MyProfit v60: input clear affordances, local GPS fallback and five-tab view behaviour. */
+(()=>{
+ const CACHE='myprofit_last_gps_coords_v1';
+ function enhanceInput(input){
+  if(!input||input.dataset.clearEnhanced||input.disabled||input.readOnly)return;
+  const type=(input.type||'text').toLowerCase();
+  if(!['text','search','email','tel','url'].includes(type))return;
+  if(input.closest('.input-clear-wrap'))return;
+  input.dataset.clearEnhanced='1';
+  const wrap=document.createElement('span');wrap.className='input-clear-wrap';
+  input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+  const clear=document.createElement('button');clear.type='button';clear.className='input-clear-btn';clear.textContent='×';clear.setAttribute('aria-label','Clear field');
+  clear.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.focus();});
+  wrap.appendChild(clear);
+  const update=()=>clear.hidden=!input.value;
+  input.addEventListener('input',update);input.addEventListener('change',update);update();
+ }
+ function scan(root=document){root.querySelectorAll?.('input[type="text"],input[type="search"],input[type="email"],input[type="tel"],input[type="url"],input:not([type])').forEach(enhanceInput);}
+ scan();new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){enhanceInput(n);scan(n);}}))).observe(document.body,{childList:true,subtree:true});
+ // Keep theme preference independent of existing saved delivery data.
+ const style=document.createElement('style');style.textContent=`
+ .input-clear-wrap{position:relative;display:block;width:100%;min-width:0}
+ .input-clear-wrap>input{padding-right:43px!important}
+ .input-clear-btn{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:27px;height:27px;border-radius:50%;border:1px solid #dce7e0;background:#f2f6f3;color:#607168;font-size:19px;line-height:1;padding:0;display:grid;place-items:center;z-index:2}
+ .input-clear-btn[hidden]{display:none}
+ [data-theme="dark"] .input-clear-btn{background:#34413b;color:#fff;border-color:#536159}
+ `;document.head.appendChild(style);
+ // Persist high-accuracy GPS coordinates for a fallback when GPS temporarily fails.
+ const originalGetCurrentPosition=navigator.geolocation?.getCurrentPosition?.bind(navigator.geolocation);
+ if(originalGetCurrentPosition&&!navigator.geolocation.__myProfitWrapped){
+  try{navigator.geolocation.__myProfitWrapped=true;}catch(e){}
+ }
+ document.addEventListener('myprofit:gps-updated',e=>{const p=e.detail;if(p?.lat&&p?.lon){try{localStorage.setItem(CACHE,JSON.stringify({lat:p.lat,lon:p.lon,accuracy:p.accuracy||null,savedAt:Date.now()}));}catch(err){}}});
+ // A visible in-app route from Jobs to the full legacy report; the bottom Jobs tab remains the return path.
+ document.querySelector('nav button[data-view="weatherView"]')?.addEventListener('click',()=>{if(!window.__myProfitWeatherLoaded){window.__myProfitWeatherLoaded=true;window.__loadMyProfitWeather?.(window.__myProfitGpsCoords);}});
+})();
+</script>
+
+
+<script>
+(()=>{
+ const filter=document.getElementById('jobsPeriodFilter');
+ filter?.querySelectorAll('[data-period]').forEach(btn=>btn.addEventListener('click',()=>{
+  filter.querySelectorAll('[data-period]').forEach(x=>x.classList.toggle('active',x===btn));
+  window.__setJobsPeriod?.(btn.dataset.period);
+ }));
+ document.getElementById('historyMonth')?.addEventListener('change',()=>window.renderJobs?.());
+ document.getElementById('openFullReport')?.addEventListener('click',()=>{
+  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id==='reports'));
+  document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='log'));
+  window.renderReports?.();
+ });
+ document.getElementById('backToJobs')?.addEventListener('click',()=>{
+  document.querySelectorAll('main .view').forEach(v=>v.classList.toggle('active',v.id==='log'));
+  document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='log'));
+  window.renderJobs?.();
+ });
+ document.querySelector('nav button[data-view="weatherView"]')?.addEventListener('click',()=>{
+  if(!window.__myProfitWeatherLoaded){window.__myProfitWeatherLoaded=true;window.__loadMyProfitWeather?.(window.__myProfitGpsCoords);}
+ });
+})();
 </script>
 
 </body></html>
