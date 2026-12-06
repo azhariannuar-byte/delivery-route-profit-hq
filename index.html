@@ -1,9 +1,9 @@
-<!-- MyProfit v58; GPS weather and light/dark mode; existing route and profit engines preserved -->
+<!-- MyProfit v59; GPS weather and light/dark mode; existing route and profit engines preserved -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v58"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v59"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>MyProfit</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -187,7 +187,7 @@ th{font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;color:
 }
 
 
-/* v58: refined theme control, GPS weather cards and complete dark palette */
+/* v59: refined theme control, GPS weather cards and complete dark palette */
 .brand-copy{flex:1;min-width:0}.theme-toggle{flex:0 0 auto;border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:999px;padding:9px 12px;font:700 11px system-ui;min-height:38px;cursor:pointer}
 .weather-card{overflow:hidden}.weather-heading{align-items:flex-start}.weather-current{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px;margin-top:12px}.weather-stat{background:#f1f7f3;border:1px solid #e0ebe4;border-radius:15px;padding:12px;min-width:0}.weather-stat .value{font-size:21px;font-weight:850;line-height:1.2;color:#145b40;font-variant-numeric:tabular-nums}.weather-stat .label{font-size:10px;color:#61736a;font-weight:750;margin-top:4px}.weather-condition{font-size:13px;font-weight:800;color:#1b4534;margin-top:7px}.weather-hourly{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.weather-hour{background:#fbfdfb;border:1px solid #e2ebe5;border-radius:13px;padding:9px 7px;text-align:center}.weather-hour .time{font-size:10px;color:#687970;font-weight:750}.weather-hour .temp{font-size:17px;color:#174b37;font-weight:850;margin:4px 0}.weather-hour .rain{font-size:10px;color:#557064}.weather-source-note{margin:9px 0 0}
 [data-theme="dark"]{color-scheme:dark;--bg:#111916;--card:#1b2621;--ink:#edf5ef;--muted:#b0c0b7;--line:#34463c;--red:#ff9188;--green:#71d4a2}
@@ -215,6 +215,47 @@ th{font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;color:
 [data-theme="dark"] .weather-stat .label,[data-theme="dark"] .weather-hour .time,[data-theme="dark"] .weather-hour .rain{color:#c0d0c7!important}
 [data-theme="dark"] .save-status-banner{background:#203d2e!important;border-color:#41694f!important;color:#c9f2d5!important}
 @media(max-width:420px){.weather-current{grid-template-columns:1fr 1fr}.weather-current .weather-stat:first-child{grid-column:span 2}.weather-hourly{grid-template-columns:repeat(3,minmax(0,1fr))}.theme-toggle{padding:8px 9px;font-size:10px}}
+
+
+/* MyProfit v59: visible theme switch, floating remove controls, practical weather */
+header .brand{display:flex!important;align-items:center!important;gap:12px!important}
+header .theme-toggle{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:104px!important;min-height:42px!important;padding:10px 14px!important;
+  background:#eaf5ef!important;color:#087653!important;border:1px solid #cfe5d8!important;
+  border-radius:999px!important;box-shadow:0 4px 12px rgba(8,118,83,.10)!important;
+  font-size:12px!important;font-weight:800!important;white-space:nowrap!important
+}
+header .theme-toggle:active{transform:scale(.97)}
+[data-theme="dark"] header .theme-toggle{background:#234b39!important;color:#d8f4e3!important;border-color:#426d56!important}
+.sj-remove,.stop-remove,.feeder-remove{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+ padding:0!important;border-radius:50%!important;background:#fff!important;color:#b94a43!important;
+ border:1px solid #f0d7d4!important;box-shadow:0 6px 16px rgba(40,50,45,.12)!important;
+ font-size:25px!important;font-weight:500!important;line-height:1!important;flex:0 0 46px!important;
+}
+.sj-remove:active,.stop-remove:active,.feeder-remove:active{transform:scale(.94)}
+[data-theme="dark"] .sj-remove,[data-theme="dark"] .stop-remove,[data-theme="dark"] .feeder-remove{
+ background:#392725!important;color:#ffaaa2!important;border-color:#68413c!important;box-shadow:0 6px 16px #0005!important
+}
+.weather-current{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.weather-current .weather-stat:first-child{grid-column:1/-1}
+.weather-hourly{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.weather-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.weather-summary .weather-stat{background:#f1f7f3;border:1px solid #e0ebe4;border-radius:17px;padding:13px}
+.weather-rain-window{margin-top:12px;padding:14px;border-radius:17px;background:#f7f9f8;border:1px solid #e3ebe6}
+.weather-rain-window strong{display:block;color:#174b37;margin-bottom:5px}
+.weather-air-good{color:#087653!important}.weather-air-watch{color:#a66b12!important}.weather-air-poor{color:#b34b42!important}
+.weather-hour .rain{font-weight:700}
+[data-theme="dark"] .weather-summary .weather-stat,[data-theme="dark"] .weather-rain-window{background:#223129!important;border-color:#3a5044!important;color:var(--ink)!important}
+[data-theme="dark"] .weather-rain-window strong{color:#b8edcb!important}
+@media(max-width:390px){
+ header .brand{gap:8px!important}
+ header .theme-toggle{min-width:88px!important;padding:8px 9px!important;font-size:10px!important}
+ .sj-remove,.stop-remove,.feeder-remove{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+ .weather-summary{grid-template-columns:1fr 1fr}
+}
 
 </style><style>
 /* MyProfit v57 — premium floating interface */
@@ -290,12 +331,14 @@ input,select,textarea{border-radius:15px!important;background:#fbfcfb!important}
 
 <section id="masjidView" class="view">
  <section class="card weather-card">
-  <div class="row weather-heading"><div><h2>Local weather</h2><p class="sub" style="margin:0">GPS-based current conditions and the next 6 hours</p></div><span id="weatherUpdated" class="small">Not loaded</span></div>
+  <div class="row weather-heading"><div><h2>Local weather</h2><p class="sub" style="margin:0">GPS-based weather, air quality and rain outlook</p></div><span id="weatherUpdated" class="small">Not loaded</span></div>
   <div id="weatherStatus" class="sub" aria-live="polite" style="margin-top:10px">Refresh to get weather for your current GPS location.</div>
   <div id="weatherCurrent" class="weather-current" hidden></div>
+  <div id="weatherAirRain" class="weather-summary" hidden></div>
+  <div id="weatherRainWindow" class="weather-rain-window" hidden></div>
   <div id="weatherHourly" class="weather-hourly" hidden></div>
   <button id="refreshWeather" class="secondary btn full" type="button" style="margin-top:10px">Refresh local weather</button>
-  <p class="small weather-source-note">Forecast provided by Open-Meteo. GPS permission is required. Forecasts are estimates, not live radar observations.</p>
+  <p class="small weather-source-note">Forecast provided by Open-Meteo. GPS permission is required. Air quality is a modelled estimate, not an official APIMS station reading. Rain timing is forecast-based, not live radar.</p>
  </section>
  <section class="card">
   <h2>Masjid / Surau within 5 km</h2>
@@ -2276,7 +2319,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 <script>
-/* MyProfit v58 appearance preference. Isolated key; does not touch existing app records. */
+/* MyProfit v59 appearance preference. Isolated key; does not touch existing app records. */
 (()=>{
  const KEY='myprofit_theme_preference_v1',root=document.documentElement,btn=document.getElementById('themeToggle'),label=document.getElementById('themeToggleLabel'),meta=document.getElementById('themeColorMeta');
  function apply(theme){const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';if(label)label.textContent=dark?'Light mode':'Dark mode';if(btn){btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');btn.title=dark?'Switch to light mode':'Switch to dark mode';}if(meta)meta.content=dark?'#111916':'#ffffff';}
@@ -2285,32 +2328,76 @@ document.addEventListener('DOMContentLoaded',()=>{
 })();
 </script>
 <script>
-/* MyProfit v58 GPS weather. Open-Meteo is used directly; no Gemini/API key required. */
+
+/* MyProfit v59 GPS weather + modelled air quality; no Gemini/API key required. */
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id),CACHE='myprofit_weather_cache_v1';
- const weatherNames={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Depositing rime fog',51:'Light drizzle',53:'Moderate drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Heavy freezing drizzle',61:'Slight rain',63:'Moderate rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Slight snow',73:'Moderate snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Moderate rain showers',82:'Violent rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with heavy hail'};
+ const weatherNames={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Fog',51:'Light drizzle',53:'Moderate drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Heavy freezing drizzle',61:'Slight rain',63:'Moderate rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Slight snow',73:'Moderate snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Moderate rain showers',82:'Heavy rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with heavy hail'};
  const weatherIcon=code=>({0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',56:'Drizzle',57:'Drizzle',61:'Rain',63:'Rain',65:'Rain',66:'Rain',67:'Rain',71:'Snow',73:'Snow',75:'Snow',77:'Snow',80:'Showers',81:'Showers',82:'Showers',85:'Snow',86:'Snow',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'}[code]||'Conditions');
- function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- function getGPS(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('GPS is not supported by this browser.'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(new Error(e.message||'GPS permission was not granted.')),{enableHighAccuracy:true,timeout:15000,maximumAge:300000});});}
- function timeLabel(iso){try{return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(iso));}catch(e){return String(iso).slice(11,16);}}
- function render(data,updated){const c=$('weatherCurrent'),h=$('weatherHourly'),st=$('weatherStatus'),u=$('weatherUpdated');if(!data?.current){st.textContent='Weather data is not available.';return;}
- const cur=data.current,code=Number(cur.weather_code),name=weatherNames[code]||'Weather conditions';
- c.innerHTML=`<div class="weather-stat"><div class="value">${Math.round(cur.temperature_2m)}°C</div><div class="label">CURRENT TEMPERATURE</div><div class="weather-condition">${esc(name)}</div></div><div class="weather-stat"><div class="value">${Math.round(cur.apparent_temperature)}°C</div><div class="label">FEELS LIKE</div></div><div class="weather-stat"><div class="value">${Math.round(cur.relative_humidity_2m)}%</div><div class="label">HUMIDITY</div></div>`;c.hidden=false;
- const times=data.hourly?.time||[],temps=data.hourly?.temperature_2m||[],rain=data.hourly?.precipitation_probability||[],codes=data.hourly?.weather_code||[];let start=times.findIndex(t=>new Date(t).getTime()>=new Date(cur.time).getTime());if(start<0)start=0;
- const items=[];for(let i=start;i<Math.min(start+6,times.length);i++){items.push(`<div class="weather-hour"><div class="time">${esc(timeLabel(times[i]))}</div><div class="temp">${Math.round(temps[i])}°</div><div class="rain">${esc(weatherIcon(Number(codes[i])))} · ${Math.round(rain[i]??0)}% rain</div></div>`);}h.innerHTML=items.join('');h.hidden=!items.length;
- st.textContent='GPS weather loaded for your current location.';u.textContent='Updated '+new Date(updated||Date.now()).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const getGPS=()=>new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('GPS is not supported.'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(new Error(e.message||'GPS permission was not granted.')),{enableHighAccuracy:true,timeout:15000,maximumAge:300000});});
+ const timeLabel=iso=>{try{return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(iso));}catch(e){return String(iso).slice(11,16);}};
+ function rainPeriods(hourly,start){
+   const t=hourly.time||[],p=hourly.precipitation_probability||[],mm=hourly.precipitation||[],rain=hourly.rain||[],out=[];
+   let active=null;
+   for(let i=start;i<Math.min(t.length,start+18);i++){
+     const prob=Number(p[i]??0),amount=Number(mm[i]??rain[i]??0);
+     const likely=prob>=40 || amount>=0.2;
+     if(likely){if(!active)active={from:t[i],to:t[i],maxProb:prob,total:0};active.to=t[i];active.maxProb=Math.max(active.maxProb,prob);active.total+=amount;}
+     else if(active){out.push(active);active=null;}
+   }
+   if(active)out.push(active);
+   return out;
  }
- async function loadWeather(coords){const st=$('weatherStatus'),btn=$('refreshWeather');st.textContent='Getting local forecast…';if(btn)btn.disabled=true;
- try{const url=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(coords.lat)}&longitude=${encodeURIComponent(coords.lon)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=1&timezone=auto`;const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('Weather service returned HTTP '+res.status);const data=await res.json();if(!data.current||!data.hourly)throw new Error('Weather response was incomplete.');const record={data,coords,updatedAt:new Date().toISOString()};try{localStorage.setItem(CACHE,JSON.stringify(record));}catch(e){}render(data,record.updatedAt);
- }catch(err){let cached=null;try{cached=JSON.parse(localStorage.getItem(CACHE)||'null');}catch(e){}if(cached?.data){render(cached.data,cached.updatedAt);st.textContent='Showing the last saved forecast. Live refresh failed: '+err.message;}else st.textContent='Unable to load weather: '+err.message+' Check your internet connection and GPS permission.';
- }finally{if(btn)btn.disabled=false;}}
+ function airLabel(aqi,pm){
+   if(Number.isFinite(aqi)){if(aqi<=50)return {label:'Good — no haze signal',cls:'weather-air-good'};if(aqi<=100)return {label:'Moderate — generally acceptable',cls:'weather-air-watch'};if(aqi<=150)return {label:'Unhealthy for sensitive groups',cls:'weather-air-watch'};return {label:'Poor air quality — haze possible',cls:'weather-air-poor'};}
+   if(Number.isFinite(pm)){if(pm<=12)return {label:'Low PM2.5 — no haze signal',cls:'weather-air-good'};if(pm<=35.4)return {label:'Elevated PM2.5',cls:'weather-air-watch'};return {label:'High PM2.5 — haze possible',cls:'weather-air-poor'};}
+   return {label:'Air quality unavailable',cls:''};
+ }
+ function render(data,air,updated){
+   const c=$('weatherCurrent'),h=$('weatherHourly'),st=$('weatherStatus'),u=$('weatherUpdated'),ar=$('weatherAirRain'),rw=$('weatherRainWindow');
+   if(!data?.current){st.textContent='Weather data is not available.';return;}
+   const cur=data.current,code=Number(cur.weather_code),name=weatherNames[code]||'Weather conditions';
+   c.innerHTML=`<div class="weather-stat"><div class="value">${Math.round(cur.temperature_2m)}°C</div><div class="label">CURRENT TEMPERATURE</div><div class="weather-condition">${esc(name)}</div></div><div class="weather-stat"><div class="value">${Math.round(cur.apparent_temperature)}°C</div><div class="label">FEELS LIKE</div></div>`;
+   c.hidden=false;
+   const aq=air?.current||{},aqi=Number(aq.us_aqi),pm=Number(aq.pm2_5),a=airLabel(aqi,pm);
+   ar.innerHTML=`<div class="weather-stat"><div class="label">AIR QUALITY / HAZE INDICATOR</div><div class="value ${a.cls}" style="font-size:16px;margin-top:7px">${esc(a.label)}</div><div class="label">US AQI: ${Number.isFinite(aqi)?Math.round(aqi):'—'} · PM2.5: ${Number.isFinite(pm)?pm.toFixed(1)+' µg/m³':'—'}</div></div><div class="weather-stat"><div class="label">RAIN RIGHT NOW</div><div class="value">${Math.round(Number(data.hourly?.precipitation_probability?.[Math.max(0,(data.hourly.time||[]).findIndex(t=>t>=cur.time))]??0))}%</div><div class="label">Forecast rain probability</div></div>`;
+   ar.hidden=false;
+   const times=data.hourly?.time||[],temps=data.hourly?.temperature_2m||[],rain=data.hourly?.precipitation_probability||[],amount=data.hourly?.precipitation||[],codes=data.hourly?.weather_code||[];
+   let start=times.findIndex(t=>new Date(t).getTime()>=new Date(cur.time).getTime());if(start<0)start=0;
+   const periods=rainPeriods(data.hourly||{},start);
+   if(periods.length){rw.innerHTML='<strong>Expected rain periods</strong>'+periods.map(x=>`<div>${esc(timeLabel(x.from))} – ${esc(timeLabel(new Date(new Date(x.to).getTime()+3600000).toISOString()))} · up to ${Math.round(x.maxProb)}% chance · ${x.total.toFixed(1)} mm forecast</div>`).join('');}
+   else rw.innerHTML='<strong>No significant rain expected in the next 18 hours</strong><div>Hourly forecast does not show a likely rain period (40% threshold).</div>';
+   rw.hidden=false;
+   const items=[];for(let i=start;i<Math.min(start+6,times.length);i++){items.push(`<div class="weather-hour"><div class="time">${esc(timeLabel(times[i]))}</div><div class="temp">${Math.round(temps[i])}°</div><div class="rain">${Math.round(rain[i]??0)}% rain</div><div class="rain">${Number(amount[i]??0).toFixed(1)} mm</div></div>`);}
+   h.innerHTML=items.join('');h.hidden=!items.length;
+   st.textContent='GPS weather and air-quality forecast loaded.';u.textContent='Updated '+new Date(updated||Date.now()).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+ }
+ async function loadWeather(coords){
+   const st=$('weatherStatus'),btn=$('refreshWeather');st.textContent='Getting local weather and air-quality forecast…';if(btn)btn.disabled=true;
+   try{
+     const base=`latitude=${encodeURIComponent(coords.lat)}&longitude=${encodeURIComponent(coords.lon)}&timezone=auto`;
+     const weatherUrl=`https://api.open-meteo.com/v1/forecast?${base}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability,precipitation,rain,weather_code&forecast_days=2`;
+     const airUrl=`https://air-quality-api.open-meteo.com/v1/air-quality?${base}&current=us_aqi,pm2_5&hourly=us_aqi,pm2_5&forecast_hours=24`;
+     const [wr,ar]=await Promise.all([fetch(weatherUrl,{cache:'no-store'}),fetch(airUrl,{cache:'no-store'} )]);
+     if(!wr.ok)throw new Error('Weather service returned HTTP '+wr.status);
+     const data=await wr.json();let air=null;if(ar.ok){try{air=await ar.json();}catch(e){}}
+     if(!data.current||!data.hourly)throw new Error('Weather response was incomplete.');
+     const record={data,air,coords,updatedAt:new Date().toISOString()};try{localStorage.setItem(CACHE,JSON.stringify(record));}catch(e){}
+     render(data,air,record.updatedAt);
+   }catch(err){
+     let cached=null;try{cached=JSON.parse(localStorage.getItem(CACHE)||'null');}catch(e){}
+     if(cached?.data){render(cached.data,cached.air,cached.updatedAt);st.textContent='Showing last saved forecast. Live refresh failed: '+err.message;}
+     else st.textContent='Unable to load local forecast: '+err.message+' Check internet connection and GPS permission.';
+   }finally{if(btn)btn.disabled=false;}
+ }
  async function refresh(){const st=$('weatherStatus');try{st.textContent='Requesting GPS location…';const coords=await getGPS();window.__myProfitGpsCoords=coords;await loadWeather(coords);}catch(e){st.textContent='Location unavailable: '+e.message;}}
  $('refreshWeather')?.addEventListener('click',refresh);
- // Reuse the same GPS fix already obtained by the nearby-surau feature; otherwise obtain one on demand.
  window.__loadMyProfitWeather=loadWeather;
  document.addEventListener('myprofit:gps-updated',e=>{if(e.detail?.lat&&e.detail?.lon)loadWeather(e.detail);});
 })();
+
 </script>
 
 </body></html>

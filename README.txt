@@ -1,4 +1,4 @@
-MyProfit v58 — GPS Weather & Light/Dark Mode
+MyProfit v59 — GPS Weather & Light/Dark Mode
 
 MyProfit — v9
 
@@ -173,4 +173,12 @@ V58 UPDATE
 - Added manual Light/Dark mode toggle with persistent preference in myprofit_theme_preference_v1.
 - Added isolated weather cache in myprofit_weather_cache_v1.
 - Existing OSRM route distance/duration, toll calculations, profit calculations, saved jobs, reports and route drafts are unchanged.
-- Service worker cache version advanced to myprofit-v58.
+- Service worker cache version advanced to myprofit-v59.
+
+
+MyProfit v59 updates:
+- Larger circular floating remove controls for route and feeder entries.
+- Visible Light/Dark theme toggle in the header; preference persists.
+- Weather panel prioritises air-quality/haze indicator, rain probability, hourly rainfall and forecast rain periods.
+- Open-Meteo Air Quality forecast is modelled data, not an official APIMS monitoring-station reading.
+- No Gemini integration. Existing route, toll, profit and local storage logic retained.

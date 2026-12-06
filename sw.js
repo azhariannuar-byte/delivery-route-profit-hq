@@ -1,8 +1,8 @@
-/* MyProfit service worker v58.
+/* MyProfit service worker v59.
    Cache operations are isolated to this app's own versioned cache.
    No localStorage or saved trip data is accessed or cleared. */
 'use strict';
-const CACHE_NAME = 'myprofit-v58';
+const CACHE_NAME = 'myprofit-v59';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
