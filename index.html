@@ -1,9 +1,9 @@
-<!-- Delivery Route & Profit HQ v50; saved actual record integrity, separate actual expenses, active-input protection -->
+<!-- Delivery Route & Profit HQ v56; visual refresh only; existing data logic preserved -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d4836"><meta name="app-version" content="v55"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#ffffff"><meta name="app-version" content="v56"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>Delivery Route &amp; Profit HQ</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -94,9 +94,107 @@ nav button{min-width:0!important;width:100%!important;padding:8px 1px!important;
 .quick-toll-buttons .quick-toll{width:100%;min-width:0;padding:9px 5px!important;font-size:10.5px!important;line-height:1.2!important;white-space:normal}
 @media(max-width:380px){.quick-toll-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-\n#tollFeederStops .feeder-remove,#stackFeederStops .feeder-remove{flex:0 0 42px;width:42px;height:42px;padding:8px;border-radius:12px;font-size:18px;line-height:1;}\n</style></head>
+\n#tollFeederStops .feeder-remove,#stackFeederStops .feeder-remove{flex:0 0 42px;width:42px;height:42px;padding:8px;border-radius:12px;font-size:18px;line-height:1;}\n
+/* v56 visual refresh: clean, restrained, app-like; no emoji UI */
+:root{
+ --g:#126b50;--g2:#198567;--gold:#d6a84b;--bg:#f5f7f6;--card:#fff;
+ --ink:#172b25;--muted:#718079;--line:#e5ebe8;--red:#b54742;--green:#137653;
+ --surface:#f7faf8;--shadow:0 8px 24px rgba(18,45,35,.055);
+}
+html{background:var(--bg);scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.01em}
+header{
+ background:#fff!important;color:var(--ink)!important;padding:17px 18px 14px!important;
+ border-radius:0!important;border-bottom:1px solid var(--line);
+ box-shadow:0 2px 10px rgba(18,45,35,.025)
+}
+header .wrap{max-width:900px}
+.brand{gap:13px!important}
+.logo{width:48px!important;height:48px!important;border-radius:15px!important;background:#eaf4ef!important;display:grid!important;place-items:center!important;font-size:0!important}
+h1{font-size:19px!important;line-height:1.2;font-weight:780!important;letter-spacing:-.035em;color:#172b25}
+.prayer-strip{color:#718079!important;font-size:11px!important;font-weight:650!important;margin-top:5px!important;letter-spacing:.01em}
+.prayer-strip strong{color:#126b50!important}
+nav{
+ display:flex!important;gap:7px!important;max-width:900px!important;padding:12px 14px 7px!important;
+ overflow-x:auto!important;overflow-y:hidden!important;background:var(--bg);
+ scrollbar-width:none;position:sticky;top:0;z-index:50;
+}
+nav::-webkit-scrollbar{display:none}
+nav button{
+ flex:1 0 auto!important;width:auto!important;min-width:max-content!important;
+ background:transparent!important;color:#63736c!important;border:1px solid transparent!important;
+ border-radius:12px!important;padding:10px 13px!important;font-size:11.5px!important;
+ font-weight:700!important;letter-spacing:0!important;white-space:nowrap!important;
+ transition:background .18s ease,color .18s ease,border-color .18s ease
+}
+nav button.active{background:#e7f2ec!important;color:#126b50!important;border-color:#d5e7dc!important;box-shadow:none!important}
+main{max-width:900px!important;padding:14px 16px 36px!important}
+.card{
+ background:#fff!important;border:1px solid var(--line)!important;border-radius:18px!important;
+ padding:17px!important;margin-bottom:14px!important;box-shadow:var(--shadow)!important
+}
+h2{font-size:15px!important;font-weight:780!important;letter-spacing:-.02em;color:#1c3029;margin-bottom:13px!important}
+h3{font-weight:750!important;letter-spacing:-.015em}
+label{color:#4d6057!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.005em}
+input,select,textarea{
+ border:1px solid #dce5e0!important;border-radius:12px!important;background:#fbfcfb!important;
+ color:#1b3028!important;padding:12px!important;font-size:13px!important;min-height:44px;
+ box-shadow:none!important
+}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(25,133,103,.12)!important;border-color:#198567!important}
+button,.btn{font-family:inherit!important;font-weight:720!important;letter-spacing:0!important;transition:transform .12s ease,background .15s ease,box-shadow .15s ease}
+button:active,.btn:active{transform:translateY(1px)}
+.btn,.primary,.secondary,.gold,.danger{
+ border-radius:12px!important;min-height:43px!important;padding:11px 14px!important;font-size:12px!important;
+}
+.primary{background:#126b50!important;color:#fff!important;box-shadow:0 4px 10px rgba(18,107,80,.13)}
+.primary:hover{background:#0e5b44!important}
+.secondary{background:#edf5f0!important;color:#126b50!important;border:1px solid #dcebe2!important}
+.gold{background:#f6f0e2!important;color:#76591f!important;border:1px solid #eee2c5!important}
+.danger{background:#fbefee!important;color:#a53e39!important;border:1px solid #f2dddb!important}
+.metric{background:#f5f8f6!important;border:1px solid #edf1ee;border-radius:14px!important;padding:13px!important}
+.metric .k{font-size:10px!important;font-weight:700;letter-spacing:.035em;text-transform:uppercase;color:#718079!important}
+.metric .v{font-size:20px!important;font-weight:800!important;letter-spacing:-.035em;color:#1a3028}
+.hero{background:linear-gradient(135deg,#104f3d,#16765a)!important;border-radius:19px!important;padding:18px!important;box-shadow:0 8px 20px rgba(16,79,61,.12)}
+.hero .metric{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.10)!important}
+.pill{background:#eaf4ee!important;color:#176b4d!important;border:1px solid #dcebe2;font-weight:750!important}
+.warn{background:#fbf6e9!important;color:#795c22!important;border:1px solid #efe2c3!important;border-radius:12px!important}
+table{font-size:12px!important}
+td,th{border-bottom:1px solid #edf1ee!important;padding:10px 7px!important}
+th{font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;color:#718079!important}
+.job,.stack-job{border-color:#e7eeea!important}
+.stack-job{background:#fbfcfb!important;border-radius:14px!important;padding:12px!important}
+#tollPlannerView .stop{background:#fbfcfb!important;border-color:#e6ede9!important;border-radius:14px!important}
+#tollPlannerView button{border-radius:12px!important}
+#masjidView .masjid-card{background:#fbfcfb!important;border-color:#e6ede9!important;border-radius:14px!important}
+#masjidView .masjid-actions a,#masjidView .live-map-links a,#masjidView .sync-alarms-btn{
+ background:#126b50!important;border-radius:12px!important;box-shadow:none!important
+}
+.save-status-banner{background:#edf6f0!important;border-color:#d7e9dd!important;color:#176b4d!important;border-radius:12px!important}
+.small,.muted,.sub,.tabsnote,.stop-meta,.field small,.hint,.help,.caption{color:#718079!important;opacity:1!important}
+@media(min-width:700px){
+ main{padding-top:18px!important}
+ .view>.card,.view>.hero{margin-bottom:16px!important}
+}
+@media(max-width:480px){
+ header{padding:14px 14px 12px!important}
+ h1{font-size:17px!important}
+ nav{padding:9px 10px 6px!important;gap:5px!important}
+ nav button{padding:9px 11px!important;font-size:10.5px!important}
+ main{padding:11px 11px 28px!important}
+ .card{padding:14px!important;border-radius:16px!important}
+ .metric .v{font-size:18px!important}
+}
+
+</style></head>
 <body>
-<header><div class="wrap brand"><div class="logo">📊</div><div><h1>Delivery Route &amp; Profit HQ</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div></div></header>
+<header><div class="wrap brand"><div class="logo" aria-hidden="true">
+<svg viewBox="0 0 48 48" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M24 5.5C16.7 5.5 10.8 11.4 10.8 18.7c0 9.3 13.2 23.8 13.2 23.8s13.2-14.5 13.2-23.8C37.2 11.4 31.3 5.5 24 5.5Z" fill="#126B50"/>
+  <path d="M24 12.5v19" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="4 4"/>
+  <circle cx="24" cy="18.5" r="4.1" fill="#fff"/>
+</svg>
+</div><div><h1>Delivery Route &amp; Profit HQ</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div></div></header>
 <div id="alertPopup" role="alert" aria-live="assertive" style="display:none;position:sticky;top:0;z-index:9999;background:#f6bd45;color:#173c2c;padding:12px 14px;box-shadow:0 4px 14px #0002;font-weight:800"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div id="alertPopupTitle"></div><div id="alertPopupBody" style="font-weight:600;font-size:13px;margin-top:3px"></div></div><button id="dismissAlertPopup" type="button" style="background:#173c2c;color:white;border:0;border-radius:10px;padding:8px 12px">Dismiss</button></div></div>
 <nav>
 <button class="active" data-view="stack">Route &amp; Stacking</button><button data-view="tollPlannerView">Toll &amp; Route</button><button data-view="masjidView">Masjid / Surau</button><button data-view="log">Daily Jobs</button><button data-view="reports">Monthly Report</button>

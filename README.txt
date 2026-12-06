@@ -150,3 +150,13 @@ VERSION 23 AUDIT / FIXES
 - Built-in postcode coordinate lookup covers 40000–68100 with exact common postcodes and representative postcode-band centroids. These are planning centroids, not exact company entrances.
 - Start New Day writes the clean active draft (2 blank route rows, cleared route/feeder/KM/time and zero actuals) before the shared route-row renderer. It does not modify the saved settings/history record store used by Daily Jobs and Monthly Report.
 - Service worker cache version: delivery-route-profit-hq-v23. No localStorage clear/remove operation was added.
+
+VERSION 56 — VISUAL REFRESH AND SOURCE AUDIT
+- Source package supplied for this build identifies the application shell as app-version v55 and the service-worker cache as delivery-route-profit-hq-v55.
+- Confirmed no Cloudflare Worker endpoint, Gemini API integration, Cloudflare D1/KV binding, or frontend API-key reference exists in the supplied source. This package remains a static PWA and is not cloud-connected.
+- Refreshed the PWA identity with a custom route-and-location icon, updated manifest metadata, and a restrained white / deep-green interface.
+- Removed the emoji brand mark and replaced it with inline vector artwork. No emoji are used in the visible app brand.
+- Updated service-worker cache to delivery-route-profit-hq-v56. The worker only manages this app's cache and does not access or clear localStorage.
+- No application calculation logic, storage keys, saved trip structures, draft keys, or delivery records were intentionally changed.
+- Existing localStorage keys observed in the source include: profit_tracker_active_draft_v1, smart_route_planner_active_draft_v1, smartRouteOptimizerRecordsV1, drph_quick_toll_history_v22, drph_feeder_stops_v1, smartRouteOptimizerActualKmDraftV1, drph_auto_toll_active_v11, drph_auto_toll_active_v8, drph_sound_alerts_v8, drph_early_zohor_v8, drph_early_asar_v9, drph_include_konica_ics_v23, and versioned prayer / OSRM caches.
+- Visual-only release. Back up existing records before deployment as a general precaution; do not clear browser site data during update.
