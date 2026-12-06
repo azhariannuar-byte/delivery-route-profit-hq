@@ -1,7 +1,7 @@
 {
-  "name": "Delivery Route & Profit HQ",
-  "short_name": "Route Profit HQ",
-  "description": "A modern delivery route, toll and profitability management PWA.",
+  "name": "MyProfit",
+  "short_name": "MyProfit",
+  "description": "Modern delivery route, toll and profit management app.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

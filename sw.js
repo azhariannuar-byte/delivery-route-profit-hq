@@ -1,8 +1,8 @@
-/* Delivery Route & Profit HQ service worker v56.
+/* MyProfit service worker v57.
    Cache operations are isolated to this app's own versioned cache.
    No localStorage or saved trip data is accessed or cleared. */
 'use strict';
-const CACHE_NAME = 'delivery-route-profit-hq-v56';
+const CACHE_NAME = 'myprofit-v57';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -19,7 +19,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names
-      .filter(name => name.startsWith('delivery-route-profit-hq-') && name !== CACHE_NAME)
+      .filter(name => (name.startsWith('delivery-route-profit-hq-') || name.startsWith('myprofit-')) && name !== CACHE_NAME)
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
