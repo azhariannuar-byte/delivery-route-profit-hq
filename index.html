@@ -1,9 +1,9 @@
-<!-- MyProfit v57; refined visual identity; existing data logic preserved -->
+<!-- MyProfit v58; GPS weather and light/dark mode; existing route and profit engines preserved -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff"><meta name="app-version" content="v57"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v58"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>MyProfit</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -186,6 +186,36 @@ th{font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;color:
  .metric .v{font-size:18px!important}
 }
 
+
+/* v58: refined theme control, GPS weather cards and complete dark palette */
+.brand-copy{flex:1;min-width:0}.theme-toggle{flex:0 0 auto;border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:999px;padding:9px 12px;font:700 11px system-ui;min-height:38px;cursor:pointer}
+.weather-card{overflow:hidden}.weather-heading{align-items:flex-start}.weather-current{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px;margin-top:12px}.weather-stat{background:#f1f7f3;border:1px solid #e0ebe4;border-radius:15px;padding:12px;min-width:0}.weather-stat .value{font-size:21px;font-weight:850;line-height:1.2;color:#145b40;font-variant-numeric:tabular-nums}.weather-stat .label{font-size:10px;color:#61736a;font-weight:750;margin-top:4px}.weather-condition{font-size:13px;font-weight:800;color:#1b4534;margin-top:7px}.weather-hourly{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.weather-hour{background:#fbfdfb;border:1px solid #e2ebe5;border-radius:13px;padding:9px 7px;text-align:center}.weather-hour .time{font-size:10px;color:#687970;font-weight:750}.weather-hour .temp{font-size:17px;color:#174b37;font-weight:850;margin:4px 0}.weather-hour .rain{font-size:10px;color:#557064}.weather-source-note{margin:9px 0 0}
+[data-theme="dark"]{color-scheme:dark;--bg:#111916;--card:#1b2621;--ink:#edf5ef;--muted:#b0c0b7;--line:#34463c;--red:#ff9188;--green:#71d4a2}
+[data-theme="dark"] body{background:var(--bg)!important;color:var(--ink)!important}
+[data-theme="dark"] header{background:linear-gradient(135deg,#101e18,#183e2d)!important}
+[data-theme="dark"] nav{background:#111916!important}
+[data-theme="dark"] nav button{background:#26362e!important;color:#d8e7dd!important;border:1px solid #3b5145!important}
+[data-theme="dark"] nav button.active{background:#176344!important;color:#fff!important;border-color:#287b58!important}
+[data-theme="dark"] .card,[data-theme="dark"] .panel,[data-theme="dark"] .section-card{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important;box-shadow:0 5px 18px #0003!important}
+[data-theme="dark"] .metric,[data-theme="dark"] .weather-stat,[data-theme="dark"] .weather-hour,[data-theme="dark"] .masjid-card,[data-theme="dark"] .stack-job,[data-theme="dark"] .stop{background:#223129!important;border-color:#3a5044!important;color:var(--ink)!important}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] textarea{background:#17221c!important;color:#edf5ef!important;border-color:#465b4e!important}
+[data-theme="dark"] label,[data-theme="dark"] h1,[data-theme="dark"] h2,[data-theme="dark"] h3,[data-theme="dark"] strong,[data-theme="dark"] td,[data-theme="dark"] th{color:var(--ink)!important}
+[data-theme="dark"] .small,[data-theme="dark"] .muted,[data-theme="dark"] .sub,[data-theme="dark"] .tabsnote,[data-theme="dark"] .stop-meta,[data-theme="dark"] p{color:#b8c8bf!important;opacity:1!important}
+[data-theme="dark"] .secondary,[data-theme="dark"] .btn.secondary{background:#294638!important;color:#dff5e8!important;border:1px solid #426b55!important}
+[data-theme="dark"] .primary,[data-theme="dark"] .btn.primary{background:#176344!important;color:#fff!important}
+[data-theme="dark"] .hero{background:#123e2d!important}
+[data-theme="dark"] .hero .metric{background:#ffffff12!important;border:1px solid #ffffff1c!important}
+[data-theme="dark"] .hero .k{color:#d5e8dd!important}.hero .v{color:#fff}
+[data-theme="dark"] table td,[data-theme="dark"] table th,[data-theme="dark"] .job{border-color:#35483d!important}
+[data-theme="dark"] a{color:#9de0bb}
+[data-theme="dark"] .pill{background:#234b37!important;color:#a9edc4!important}
+[data-theme="dark"] .warn{background:#493b20!important;color:#ffe4a3!important;border-color:#78602e!important}
+[data-theme="dark"] .good{color:#82dfaa!important}.bad{color:var(--red)}
+[data-theme="dark"] .weather-stat .value,[data-theme="dark"] .weather-condition,[data-theme="dark"] .weather-hour .temp{color:#b8edcb!important}
+[data-theme="dark"] .weather-stat .label,[data-theme="dark"] .weather-hour .time,[data-theme="dark"] .weather-hour .rain{color:#c0d0c7!important}
+[data-theme="dark"] .save-status-banner{background:#203d2e!important;border-color:#41694f!important;color:#c9f2d5!important}
+@media(max-width:420px){.weather-current{grid-template-columns:1fr 1fr}.weather-current .weather-stat:first-child{grid-column:span 2}.weather-hourly{grid-template-columns:repeat(3,minmax(0,1fr))}.theme-toggle{padding:8px 9px;font-size:10px}}
+
 </style><style>
 /* MyProfit v57 — premium floating interface */
 :root{
@@ -251,7 +281,7 @@ input,select,textarea{border-radius:15px!important;background:#fbfcfb!important}
 </style>
 </head>
 <body>
-<header><div class="wrap brand"><div class="logo" aria-hidden="true"><img src="./icon-192.png" alt="" width="48" height="48"></div><div><h1>MyProfit</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div></div></header>
+<header><div class="wrap brand"><div class="logo" aria-hidden="true"><img src="./icon-192.png" alt="" width="48" height="48"></div><div class="brand-copy"><h1>MyProfit</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span id="themeToggleLabel">Dark mode</span></button></div></header>
 <div id="alertPopup" role="alert" aria-live="assertive" style="display:none;position:sticky;top:0;z-index:9999;background:#f6bd45;color:#173c2c;padding:12px 14px;box-shadow:0 4px 14px #0002;font-weight:800"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div id="alertPopupTitle"></div><div id="alertPopupBody" style="font-weight:600;font-size:13px;margin-top:3px"></div></div><button id="dismissAlertPopup" type="button" style="background:#173c2c;color:white;border:0;border-radius:10px;padding:8px 12px">Dismiss</button></div></div>
 <nav>
 <button class="active" data-view="stack">Route &amp; Stacking</button><button data-view="tollPlannerView">Toll &amp; Route</button><button data-view="masjidView">Masjid / Surau</button><button data-view="log">Daily Jobs</button><button data-view="reports">Monthly Report</button>
@@ -259,6 +289,14 @@ input,select,textarea{border-radius:15px!important;background:#fbfcfb!important}
 <main>
 
 <section id="masjidView" class="view">
+ <section class="card weather-card">
+  <div class="row weather-heading"><div><h2>Local weather</h2><p class="sub" style="margin:0">GPS-based current conditions and the next 6 hours</p></div><span id="weatherUpdated" class="small">Not loaded</span></div>
+  <div id="weatherStatus" class="sub" aria-live="polite" style="margin-top:10px">Refresh to get weather for your current GPS location.</div>
+  <div id="weatherCurrent" class="weather-current" hidden></div>
+  <div id="weatherHourly" class="weather-hourly" hidden></div>
+  <button id="refreshWeather" class="secondary btn full" type="button" style="margin-top:10px">Refresh local weather</button>
+  <p class="small weather-source-note">Forecast provided by Open-Meteo. GPS permission is required. Forecasts are estimates, not live radar observations.</p>
+ </section>
  <section class="card">
   <h2>Masjid / Surau within 5 km</h2>
   <p class="sub">Uses your current GPS location and OpenStreetMap data. Results are filtered to a strict 5,000 m straight-line radius and sorted nearest first.</p>
@@ -1420,7 +1458,7 @@ async function fetchOverpass(url,q,timeoutMs=12000){
  }finally{clearTimeout(timer);}
 }
 async function loadMasjids(){const status=$('gpsStatus'),host=$('masjidResults');status.textContent='Requesting current GPS location…';host.innerHTML='<p class="sub">Searching OpenStreetMap within 5 km…</p>';
- try{currentCoords=await requestGps();lastGpsRefresh=Date.now();updateLiveMapLinks();status.textContent=`GPS acquired · accuracy ±${Math.round(currentCoords.accuracy)} m · 5 km radius`;await loadPrayerTimes(currentCoords);
+ try{currentCoords=await requestGps();lastGpsRefresh=Date.now();window.__myProfitGpsCoords=currentCoords;document.dispatchEvent(new CustomEvent('myprofit:gps-updated',{detail:currentCoords}));updateLiveMapLinks();status.textContent=`GPS acquired · accuracy ±${Math.round(currentCoords.accuracy)} m · 5 km radius`;await loadPrayerTimes(currentCoords);
  const {lat,lon}=currentCoords;const q=`[out:json][timeout:25];(node["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});relation["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon}););out center tags;`;
  let data,primaryError;
  try{data=await fetchOverpass('https://overpass-api.de/api/interpreter',q);status.textContent+=' · OpenStreetMap primary';}
@@ -2233,6 +2271,45 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initV44,{once:true});
   else initV44();
+})();
+</script>
+
+
+<script>
+/* MyProfit v58 appearance preference. Isolated key; does not touch existing app records. */
+(()=>{
+ const KEY='myprofit_theme_preference_v1',root=document.documentElement,btn=document.getElementById('themeToggle'),label=document.getElementById('themeToggleLabel'),meta=document.getElementById('themeColorMeta');
+ function apply(theme){const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';if(label)label.textContent=dark?'Light mode':'Dark mode';if(btn){btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');btn.title=dark?'Switch to light mode':'Switch to dark mode';}if(meta)meta.content=dark?'#111916':'#ffffff';}
+ let saved='light';try{saved=localStorage.getItem(KEY)||'light';}catch(e){}apply(saved);
+ btn?.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem(KEY,next);}catch(e){}});
+})();
+</script>
+<script>
+/* MyProfit v58 GPS weather. Open-Meteo is used directly; no Gemini/API key required. */
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id),CACHE='myprofit_weather_cache_v1';
+ const weatherNames={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Depositing rime fog',51:'Light drizzle',53:'Moderate drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Heavy freezing drizzle',61:'Slight rain',63:'Moderate rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Slight snow',73:'Moderate snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Moderate rain showers',82:'Violent rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with heavy hail'};
+ const weatherIcon=code=>({0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',56:'Drizzle',57:'Drizzle',61:'Rain',63:'Rain',65:'Rain',66:'Rain',67:'Rain',71:'Snow',73:'Snow',75:'Snow',77:'Snow',80:'Showers',81:'Showers',82:'Showers',85:'Snow',86:'Snow',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'}[code]||'Conditions');
+ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function getGPS(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('GPS is not supported by this browser.'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(new Error(e.message||'GPS permission was not granted.')),{enableHighAccuracy:true,timeout:15000,maximumAge:300000});});}
+ function timeLabel(iso){try{return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date(iso));}catch(e){return String(iso).slice(11,16);}}
+ function render(data,updated){const c=$('weatherCurrent'),h=$('weatherHourly'),st=$('weatherStatus'),u=$('weatherUpdated');if(!data?.current){st.textContent='Weather data is not available.';return;}
+ const cur=data.current,code=Number(cur.weather_code),name=weatherNames[code]||'Weather conditions';
+ c.innerHTML=`<div class="weather-stat"><div class="value">${Math.round(cur.temperature_2m)}°C</div><div class="label">CURRENT TEMPERATURE</div><div class="weather-condition">${esc(name)}</div></div><div class="weather-stat"><div class="value">${Math.round(cur.apparent_temperature)}°C</div><div class="label">FEELS LIKE</div></div><div class="weather-stat"><div class="value">${Math.round(cur.relative_humidity_2m)}%</div><div class="label">HUMIDITY</div></div>`;c.hidden=false;
+ const times=data.hourly?.time||[],temps=data.hourly?.temperature_2m||[],rain=data.hourly?.precipitation_probability||[],codes=data.hourly?.weather_code||[];let start=times.findIndex(t=>new Date(t).getTime()>=new Date(cur.time).getTime());if(start<0)start=0;
+ const items=[];for(let i=start;i<Math.min(start+6,times.length);i++){items.push(`<div class="weather-hour"><div class="time">${esc(timeLabel(times[i]))}</div><div class="temp">${Math.round(temps[i])}°</div><div class="rain">${esc(weatherIcon(Number(codes[i])))} · ${Math.round(rain[i]??0)}% rain</div></div>`);}h.innerHTML=items.join('');h.hidden=!items.length;
+ st.textContent='GPS weather loaded for your current location.';u.textContent='Updated '+new Date(updated||Date.now()).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+ }
+ async function loadWeather(coords){const st=$('weatherStatus'),btn=$('refreshWeather');st.textContent='Getting local forecast…';if(btn)btn.disabled=true;
+ try{const url=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(coords.lat)}&longitude=${encodeURIComponent(coords.lon)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=1&timezone=auto`;const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('Weather service returned HTTP '+res.status);const data=await res.json();if(!data.current||!data.hourly)throw new Error('Weather response was incomplete.');const record={data,coords,updatedAt:new Date().toISOString()};try{localStorage.setItem(CACHE,JSON.stringify(record));}catch(e){}render(data,record.updatedAt);
+ }catch(err){let cached=null;try{cached=JSON.parse(localStorage.getItem(CACHE)||'null');}catch(e){}if(cached?.data){render(cached.data,cached.updatedAt);st.textContent='Showing the last saved forecast. Live refresh failed: '+err.message;}else st.textContent='Unable to load weather: '+err.message+' Check your internet connection and GPS permission.';
+ }finally{if(btn)btn.disabled=false;}}
+ async function refresh(){const st=$('weatherStatus');try{st.textContent='Requesting GPS location…';const coords=await getGPS();window.__myProfitGpsCoords=coords;await loadWeather(coords);}catch(e){st.textContent='Location unavailable: '+e.message;}}
+ $('refreshWeather')?.addEventListener('click',refresh);
+ // Reuse the same GPS fix already obtained by the nearby-surau feature; otherwise obtain one on demand.
+ window.__loadMyProfitWeather=loadWeather;
+ document.addEventListener('myprofit:gps-updated',e=>{if(e.detail?.lat&&e.detail?.lon)loadWeather(e.detail);});
 })();
 </script>
 

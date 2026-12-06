@@ -1,3 +1,5 @@
+MyProfit v58 — GPS Weather & Light/Dark Mode
+
 MyProfit — v9
 
 Files in this archive:
@@ -163,3 +165,12 @@ VERSION 56 — VISUAL REFRESH AND SOURCE AUDIT
 
 
 v57 visual identity update: app renamed MyProfit; new white-background icon family; floating navigation tabs and separated floating profit metric cards. Existing calculation and localStorage logic retained.
+
+
+V58 UPDATE
+- Added GPS-based current weather and next-six-hour hourly forecast using Open-Meteo (no API key, no Gemini dependency).
+- Reuses GPS coordinates from the existing nearby Masjid/Surau feature when available.
+- Added manual Light/Dark mode toggle with persistent preference in myprofit_theme_preference_v1.
+- Added isolated weather cache in myprofit_weather_cache_v1.
+- Existing OSRM route distance/duration, toll calculations, profit calculations, saved jobs, reports and route drafts are unchanged.
+- Service worker cache version advanced to myprofit-v58.
