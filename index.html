@@ -466,6 +466,11 @@ main>#stack.view.active{display:block!important}
 [data-theme="dark"] #myProfitBottomNav button.active{background:#263d32!important;color:#c8f3d8!important;border-color:#426b55!important}
 @media(min-width:761px){#myProfitBottomNav{border-radius:18px 18px 0 0!important}}
 </style>
+
+<style id="myprofit-v64-polish">
+#prayerStrip{position:sticky;top:0;z-index:1200} .v64-weather-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}.v64-weather-col{min-width:0;text-align:center;background:#f5f8f6;border-radius:10px;padding:7px 3px;font-size:11px}.v64-weather-track{height:58px;display:flex;align-items:flex-end;justify-content:center;background:#e7efea;border-radius:7px;margin:5px 0;overflow:hidden}.v64-weather-bar{width:65%;min-height:2px;background:#6da98b;border-radius:6px 6px 0 0}.v64-weather-col strong{display:block;font-size:12px}.v64-month-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.v64-month-kpi{background:#f3f8f5;border:1px solid #dce9e1;border-radius:13px;padding:12px}.v64-month-kpi span{display:block;font-size:11px;color:#587064}.v64-month-kpi strong{display:block;font-size:18px;margin-top:4px}.v64-inline-status{font-size:12px;color:#547061;margin-top:5px}
+@media(min-width:600px){.v64-weather-chart{grid-template-columns:repeat(12,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header><div class="wrap brand"><div aria-hidden="true" class="logo"><img alt="" height="48" src="./icon-192.png" width="48"/></div><div class="brand-copy"><h1>MyProfit</h1><div aria-live="polite" class="prayer-strip" id="prayerStrip">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div><button aria-label="Switch to dark mode" class="theme-toggle icon-theme-toggle" id="themeToggle" title="Switch to dark mode" type="button"><svg aria-hidden="true" class="theme-sun" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg><svg aria-hidden="true" class="theme-moon" viewbox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"></path></svg></button></div></header>
@@ -501,8 +506,8 @@ main>#stack.view.active{display:block!important}
 <section class="card">
 <h2>Prayer &amp; shift sound alerts</h2>
 <p class="sub">Alerts run while this PWA is open and active. Browser and device notification permissions are required for system notifications.</p>
-<div class="early-prayer-options"><label><input checked="" id="earlyZohorAlert" style="width:auto" type="checkbox"/> Zohor warning 10 minutes early</label><label><input checked="" id="earlyAsarAlert" style="width:auto" type="checkbox"/> Asar warning 10 minutes early</label></div>
-<div class="alert-actions" style="margin-top:10px"><button class="secondary btn" id="testAlertSound" type="button">Test Alert Sound</button><button class="secondary btn" disabled="" id="alertStatusButton" type="button">Alerts: Off</button></div>
+<div class="early-prayer-options"><label><input checked="" id="earlyZohorAlert" style="width:auto" type="checkbox"/> Zohor warning 10 minutes early</label><label><input checked="" id="earlyAsarAlert" style="width:auto" type="checkbox"/> Asar warning 10 minutes early</label><label><input id="earlyMaghribAlert" style="width:auto" type="checkbox"/> Maghrib warning 10 minutes early</label></div>
+<div class="alert-actions" style="margin-top:10px"><button class="secondary btn" id="testAlertSound" type="button">Test Prayer Chime</button><button class="secondary btn" disabled="" id="alertStatusButton" type="button">Alerts: Off</button></div>
 <div class="early-prayer-options"><label><input id="includeKonicaCalendar" style="width:auto" type="checkbox"/> Include 4:10 PM Konica return cutoff in full-year calendar</label></div>
 <button class="sync-alarms-btn" id="exportFullYearAlarms" type="button">Export Full-Year Solat &amp; Shift Alarms (.ics)</button>
 <div aria-live="polite" class="sub" id="icsStatus" style="display:block;background:#f0f7f2;border:1px solid #c8dfd0;border-radius:12px;padding:11px;margin-top:8px;color:#193229">Ready to export the 365-day JAKIM Shah Alam calendar (13 monthly requests).</div>
@@ -835,9 +840,15 @@ function jobsWeekKey(dateValue){
 }
 function renderJobs(){
  const month=$('historyMonth')?.value||localDateInputValue().slice(0,7);
- const all=reportRecords().filter(j=>!month||monthKey(j.date)===month).sort((a,b)=>dateKey(b.date).localeCompare(dateKey(a.date)));
+ const rawAll=reportRecords().filter(j=>!month||monthKey(j.date)===month);
+ const all=rawAll.filter(j=>window.__v64JobFilter==='estimates'?String(j.kind||'').toLowerCase().includes('estimate'):window.__v64JobFilter==='completed'?String(j.kind||'').toLowerCase().includes('actual')||!!j.actual:true).sort((a,b)=>dateKey(b.date).localeCompare(dateKey(a.date)));
  const list=$('jobsSummaryList');
  if(!list)return;
+ const monthGross=rawAll.reduce((a,r)=>a+(Number(r.payout)||0),0),monthNet=rawAll.reduce((a,r)=>a+(Number(r.profit)||0),0),monthKm=rawAll.reduce((a,r)=>a+(Number(r.km)||0),0),monthShifts=rawAll.filter(r=>String(r.kind||'').toLowerCase().includes('actual')||!!r.actual).length;
+ let monthCards=$('v64MonthlySummary');if(!monthCards){monthCards=document.createElement('section');monthCards.id='v64MonthlySummary';monthCards.className='v64-month-kpis';list.parentNode.insertBefore(monthCards,list);}
+ const monthLabel=month?new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('en-MY',{month:'long',year:'numeric'}):'All records';
+ monthCards.innerHTML=`<div style="grid-column:1/-1;font-weight:700">${monthLabel} · Monthly Summary</div><div class="v64-month-kpi"><span>Monthly Gross (RM)</span><strong>${money(monthGross)}</strong></div><div class="v64-month-kpi"><span>Monthly Net Profit (RM)</span><strong>${money(monthNet)}</strong></div><div class="v64-month-kpi"><span>Total Distance (km)</span><strong>${monthKm.toFixed(1)}</strong></div><div class="v64-month-kpi"><span>Completed Shifts</span><strong>${monthShifts}</strong></div><div style="grid-column:1/-1;display:flex;gap:8px"><button type="button" class="secondary btn" data-v64-job-filter="completed">Completed Only</button><button type="button" class="secondary btn" data-v64-job-filter="estimates">Saved Estimates</button><button type="button" class="secondary btn" data-v64-job-filter="all">All Records</button></div>`;
+ monthCards.querySelectorAll('[data-v64-job-filter]').forEach(b=>{b.style.opacity=(window.__v64JobFilter||'all')===b.dataset.v64JobFilter?'1':'.65';b.addEventListener('click',()=>{window.__v64JobFilter=b.dataset.v64JobFilter;renderJobs();});});
  const groups=new Map();
  all.forEach(r=>{
   const d=dateKey(r.date);let key,label;
@@ -1694,7 +1705,7 @@ async function loadPrayerTimes(coords=SHAH_ALAM){
 }
 function haversine(a,b){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(b.lat-a.lat),dLon=toRad(b.lon-a.lon),x=Math.sin(dLat/2)**2+Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
 function distanceLabel(m){return m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1)} km`;}
-function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));} window.safeText=safeText;
 function requestGps(){return new Promise((resolve,reject)=>{
  const cached=()=>{try{const c=JSON.parse(localStorage.getItem('myprofit_last_gps_coords_v1')||'null');if(c&&Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&Date.now()-Number(c.savedAt||0)<30*24*60*60*1000)return {...c,fromCache:true};}catch(e){}return null;};
  if(!navigator.geolocation){const c=cached();return c?resolve(c):reject(new Error('This browser does not support GPS location.'));}
@@ -1716,30 +1727,21 @@ async function fetchOverpass(url,q,timeoutMs=12000){
 
 async function loadMasjids(){
  const status=$('gpsStatus'),host=$('masjidResults');
- status.textContent='Requesting precise GPS location…';host.innerHTML='<p class="sub">Finding nearby masjid and surau within 5 km…</p>';
+ status.textContent='Requesting GPS location…';host.innerHTML='<p class="sub">Searching OpenStreetMap for nearby masjids and suraus within 5 km…</p>';
  try{
   currentCoords=await requestGps();lastGpsRefresh=Date.now();window.__myProfitGpsCoords=currentCoords;
   document.dispatchEvent(new CustomEvent('myprofit:gps-updated',{detail:currentCoords}));updateLiveMapLinks();
-  status.textContent=`GPS ${currentCoords.fromCache?'fallback coordinates':'acquired'} · accuracy ±${Math.round(currentCoords.accuracy||0)} m · 5 km radius`;
+  status.textContent=`GPS ${currentCoords.fromCache?'cached':'acquired'} · 5 km radius`;
   await loadPrayerTimes(currentCoords);
-  const endpoint=localStorage.getItem('myprofit_places_proxy_endpoint_v1')||'';
-  if(!endpoint){
-   host.innerHTML='<div class="warn">Google Places Nearby Search needs the secure Cloudflare Worker endpoint. No Google API key is stored in this app. Use the direct Google Maps or Waze shortcuts below until Cloudflare is connected.</div>';
-   return;
-  }
-  const url=new URL(endpoint,location.href);url.searchParams.set('lat',currentCoords.lat);url.searchParams.set('lng',currentCoords.lon);url.searchParams.set('radius','5000');url.searchParams.set('query','surau OR masjid');
-  const response=await fetch(url.toString(),{headers:{'Accept':'application/json'},cache:'no-store'});
-  if(!response.ok)throw new Error(`Google Places service HTTP ${response.status}`);
-  const payload=await response.json();
-  const places=(payload.places||payload.results||[]).map(p=>{
-   const loc=p.location||p.geometry?.location||{};
-   const lat=Number(loc.latitude??loc.lat),lon=Number(loc.longitude??loc.lng);
-   if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
-   return {name:p.displayName?.text||p.name||p.title||'Masjid / Surau',address:p.formattedAddress||p.vicinity||p.address||'',lat,lon,metres:haversine(currentCoords,{lat,lon}),id:p.id||p.place_id||''};
-  }).filter(p=>p&&p.metres<=5000).sort((a,b)=>a.metres-b.metres);
-  if(!places.length){host.innerHTML='<p class="sub">No Google Places results found within 5 km. Try refreshing your GPS location.</p>';return;}
-  host.innerHTML=places.map((p,i)=>{const g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(p.name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${safeText(p.address||'Google Places result')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Google Maps</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
- }catch(err){updateLiveMapLinks();status.textContent='Location / Places search error: '+err.message;host.innerHTML='<p class="sub">Unable to retrieve nearby masjid and surau. Check GPS permission and internet access, then use the direct Google Maps or Waze shortcuts above.</p>';}
+  const {lat,lon}=currentCoords;
+  const q=`[out:json][timeout:20];(node[amenity~"^(place_of_worship)$"][religion~"^(muslim)$"](around:5000,${lat},${lon});way[amenity="place_of_worship"][religion="muslim"](around:5000,${lat},${lon});relation[amenity="place_of_worship"][religion="muslim"](around:5000,${lat},${lon});node[building="mosque"](around:5000,${lat},${lon});way[building="mosque"](around:5000,${lat},${lon}););out center tags;`;
+  let payload;const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+  let lastError;for(const endpoint of endpoints){try{payload=await fetchOverpass(endpoint,q,18000);break;}catch(err){lastError=err;}}
+  if(!payload)throw lastError||new Error('OpenStreetMap Overpass is temporarily unavailable.');
+  const places=(payload.elements||[]).map(el=>{const tags=el.tags||{},pt=el.lat!=null?{lat:el.lat,lon:el.lon}:el.center?{lat:el.center.lat,lon:el.center.lon}:null;if(!pt)return null;return {name:tags.name||tags['name:en']||'Masjid / Surau',address:[tags['addr:street'],tags['addr:suburb'],tags['addr:city']].filter(Boolean).join(', '),...pt,metres:haversine(currentCoords,pt)};}).filter(x=>x&&x.metres<=5000).sort((a,b)=>a.metres-b.metres).slice(0,8);
+  if(!places.length){host.innerHTML='<p class="sub">No mapped masjids or suraus found within 5 km. OpenStreetMap coverage may be incomplete.</p>';return;}
+  host.innerHTML=places.map((p,i)=>{const g=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`,w=`https://waze.com/ul?ll=${p.lat}%2C${p.lon}&navigate=yes`;return `<article class="masjid-card"><div class="row"><strong>${i+1}. ${safeText(p.name)}</strong><span class="distance">${distanceLabel(p.metres)}</span></div><div class="small">${safeText(p.address||'OpenStreetMap location')}</div><div class="masjid-actions"><a href="${g}" target="_blank" rel="noopener">Google Maps</a><a href="${w}" target="_blank" rel="noopener">Waze</a></div></article>`;}).join('');
+ }catch(err){updateLiveMapLinks();status.textContent='Nearby search failed: '+(err?.message||err);host.innerHTML='<p class="sub">Could not retrieve nearby places. Check GPS and internet access, then try again.</p>';}
 }
 updateLiveMapLinks();
 $('refreshMasjidLocation')?.addEventListener('click',loadMasjids);
@@ -1757,7 +1759,7 @@ $('dismissAlertPopup')?.addEventListener('click',()=>{$('alertPopup').style.disp
 async function notify(title,body){showInAppAlert(title,body);chime();try{let reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',requireInteraction:true,renotify:true,silent:false,vibrate:[200,100,200],tag:'drph-'+title.replace(/\W/g,'-')});return;}}catch(e){}if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,requireInteraction:true,renotify:true,silent:false,vibrate:[200,100,200]});}catch(e){}}}
 async function enableAlerts(){try{if(!('Notification'in window))throw new Error('Notifications are not supported in this browser.');const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notification permission was not granted.');if('serviceWorker'in navigator){await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;}alertsEnabled=true;localStorage.setItem('drph_sound_alerts_v8','true');$('alertStatusButton').textContent='Alerts: On';$('alertStatus').textContent='Sound alerts enabled. Keep the PWA open for scheduled alerts.';}catch(e){$('alertStatus').textContent='Could not enable alerts: '+e.message;}}
 $('enableSoundAlerts')?.addEventListener('click',enableAlerts);
-$('testAlertSound')?.addEventListener('click',()=>{notify('Delivery HQ · Test Alert','Sound and notification test.');$('alertStatus').textContent='Test alert sent. If silent, check device volume and notification settings.';});
+$('testAlertSound')?.addEventListener('click',()=>{unlockAlertAudio();notify('MyProfit · Test Prayer Chime','Sound and notification test.');$('alertStatus').textContent='Test alert sent. If silent, check device volume and notification settings.';});
 if(alertsEnabled){$('alertStatusButton').textContent='Alerts: On';if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{});}
 $('earlyZohorAlert')?.addEventListener('change',()=>localStorage.setItem('drph_early_zohor_v8',$('earlyZohorAlert').checked?'true':'false'));
 if(localStorage.getItem('drph_early_zohor_v8')==='false'&&$('earlyZohorAlert'))$('earlyZohorAlert').checked=false;
@@ -1767,9 +1769,9 @@ function todayMinute(){const d=new Date();return {date:localDate(),minute:d.getH
 function fireOnce(key,title,body){const storageKey='drph_alert_fired_'+key;if(localStorage.getItem(storageKey)===localDate())return;localStorage.setItem(storageKey,localDate());if($('alertStatus'))$('alertStatus').textContent=`ALERT: ${title} — ${body}`;notify(title,body);}
 function parsePrayerMinute(value){const m=String(value||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;}
 function checkAlerts(){if(!alertsEnabled)return;const t=todayMinute();if(t.minute===600)fireOnce('rollout','10:00 AM Roll-Out','Reset your Myvi trip meter to 0.0 km before departure.');
- const z=parsePrayerMinute(prayerTimes?.Dhuhr),a=parsePrayerMinute(prayerTimes?.Asr);
+ const z=parsePrayerMinute(prayerTimes?.Dhuhr),a=parsePrayerMinute(prayerTimes?.Asr),m=parsePrayerMinute(prayerTimes?.Maghrib);
  if(z!==null){if($('earlyZohorAlert')?.checked&&t.minute===z-10)fireOnce('zohor-early','Zohor in 10 minutes','Prepare to stop for Zohor prayer.');if(t.minute===z)fireOnce('zohor','Zohor Prayer Time','It is Zohor prayer time.');}
- if(a!==null){if($('earlyAsarAlert')?.checked&&t.minute===a-10)fireOnce('asar-early','Asar in 10 minutes','Prepare to stop for Asar prayer.');if(t.minute===a)fireOnce('asar','Asar Prayer Time','It is Asar prayer time.');}
+ if(a!==null){if($('earlyAsarAlert')?.checked&&t.minute===a-10)fireOnce('asar-early','Asar in 10 minutes','Prepare to stop for Asar prayer.');if(t.minute===a)fireOnce('asar','Asar Prayer Time','It is Asar prayer time.');}if(m!==null&&$('earlyMaghribAlert')?.checked&&t.minute===m-10)fireOnce('maghrib-early','Maghrib in 10 minutes','Prepare to stop for Maghrib prayer.');
  if($('returnViaHub')?.checked&&t.minute===970)fireOnce('konica-cutoff','4:10 PM Konica Return Cutoff','Begin the return leg via Konica Minolta.');}
 setInterval(checkAlerts,15000);
 // Build a standards-compliant, single-day iCalendar export. Calendar apps control how imported alarms sound.
@@ -2598,12 +2600,10 @@ document.addEventListener('DOMContentLoaded',()=>{
    ar.hidden=false;
    const times=data.hourly?.time||[],temps=data.hourly?.temperature_2m||[],rain=data.hourly?.precipitation_probability||[],amount=data.hourly?.precipitation||[],codes=data.hourly?.weather_code||[];
    let start=times.findIndex(t=>new Date(t).getTime()>=new Date(cur.time).getTime());if(start<0)start=0;
-   const periods=rainPeriods(data.hourly||{},start);
-   if(periods.length){rw.innerHTML='<strong>Expected rain periods</strong>'+periods.map(x=>`<div>${esc(timeLabel(x.from))} – ${esc(timeLabel(new Date(new Date(x.to).getTime()+3600000).toISOString()))} · up to ${Math.round(x.maxProb)}% chance · ${x.total.toFixed(1)} mm forecast</div>`).join('');}
-   else rw.innerHTML='<strong>No significant rain expected in the next 18 hours</strong><div>Hourly forecast does not show a likely rain period (40% threshold).</div>';
-   rw.hidden=false;
-   const items=[];for(let i=start;i<Math.min(start+6,times.length);i++){items.push(`<div class="weather-hour"><div class="time">${esc(timeLabel(times[i]))}</div><div class="temp">${Math.round(temps[i])}°</div><div class="rain">${Math.round(rain[i]??0)}% rain</div><div class="rain">${Number(amount[i]??0).toFixed(1)} mm</div></div>`);}
-   h.innerHTML=items.join('');h.hidden=!items.length;
+   rw.hidden=true;rw.innerHTML='';
+   const items=[];for(let i=start;i<Math.min(start+12,times.length);i++){const prob=Math.max(0,Math.min(100,Number(rain[i]??0))),mm=Math.max(0,Number(amount[i]??0)),height=Math.max(2,Math.min(100,mm*20));items.push(`<div class="v64-weather-col"><strong>${esc(timeLabel(times[i]))}</strong><div>${Math.round(temps[i])}°C</div><div class="v64-weather-track"><div class="v64-weather-bar" style="height:${height}%" title="${mm.toFixed(1)} mm"></div></div><div>${Math.round(prob)}%</div><div>${mm.toFixed(1)} mm</div></div>`);}
+   h.innerHTML=`<div class="v64-weather-chart">${items.join('')}</div>`;h.hidden=!items.length;
+   const locHeader=$('v64WeatherLocation');if(locHeader&&window.__myProfitGpsCoords){locHeader.textContent='Detecting area…';fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${window.__myProfitGpsCoords.lat}&lon=${window.__myProfitGpsCoords.lon}`,{headers:{'Accept-Language':'en'}}).then(r=>r.ok?r.json():null).then(g=>{const a=g?.address||{},area=a.suburb||a.neighbourhood||a.village||a.town||a.city_district||a.city||'Nearby area',state=a.state||'Selangor';if(locHeader)locHeader.textContent=`${area}, ${state}`;}).catch(()=>{if(locHeader)locHeader.textContent='Selangor';});}
    st.textContent='GPS weather and air-quality forecast loaded.';u.textContent='Updated '+new Date(updated||Date.now()).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
  }
  async function loadWeather(coords){
@@ -2717,5 +2717,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
 })();
 </script>
-<script src="app-v63.js" defer></script>
+<script src="app-v64.js" defer></script>
 </body></html>
