@@ -1,10 +1,11 @@
 <!-- MyProfit v62; stability, unified UI and address-based routing -->
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v62"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
-<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>MyProfit</title>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+<meta content="#ffffff" id="themeColorMeta" name="theme-color"/><meta content="v62" name="app-version"/><meta content="Delivery job cost and profit tracker for independent couriers." name="description"/>
+<link href="./manifest.json" rel="manifest"/><link href="./icon-192.png" rel="icon"/><title>MyProfit</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -467,82 +468,77 @@ main>#stack.view.active{display:block!important}
 </style>
 </head>
 <body>
-<header><div class="wrap brand"><div class="logo" aria-hidden="true"><img src="./icon-192.png" alt="" width="48" height="48"></div><div class="brand-copy"><h1>MyProfit</h1><div id="prayerStrip" class="prayer-strip" aria-live="polite">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div><button id="themeToggle" class="theme-toggle icon-theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg></button></div></header>
-<div id="alertPopup" role="alert" aria-live="assertive" style="display:none;position:sticky;top:0;z-index:9999;background:#f6bd45;color:#173c2c;padding:12px 14px;box-shadow:0 4px 14px #0002;font-weight:800"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div id="alertPopupTitle"></div><div id="alertPopupBody" style="font-weight:600;font-size:13px;margin-top:3px"></div></div><button id="dismissAlertPopup" type="button" style="background:#173c2c;color:white;border:0;border-radius:10px;padding:8px 12px">Dismiss</button></div></div>
-<div id="myProfitBottomNav" class="bottom-nav" aria-label="Main navigation">
-<button class="active" data-view="stack" aria-label="Stack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg><span>Stack</span></button>
-<button data-view="tollPlannerView" aria-label="Toll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8m16 12V8M2 8h20M6 4h12M8 8v12m8-12v12M2 20h20"/></svg><span>Toll</span></button>
-<button data-view="log" aria-label="Jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M8 10h8m-8 4h8m-8 4h5"/></svg><span>Jobs</span></button>
-<button data-view="weatherView" aria-label="Weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 1 1 .8-7.9A5.5 5.5 0 1 1 18 18H7Z"/><path d="m9 20-1 2m6-2-1 2m6-2-1 2"/></svg><span>Weather</span></button>
-<button data-view="masjidView" aria-label="Surau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V10l7-5 7 5v10M9 20v-6h6v6M12 3V1m-2 2h4"/></svg><span>Surau</span></button>
+<header><div class="wrap brand"><div aria-hidden="true" class="logo"><img alt="" height="48" src="./icon-192.png" width="48"/></div><div class="brand-copy"><h1>MyProfit</h1><div aria-live="polite" class="prayer-strip" id="prayerStrip">JAKIM Selangor · Zohor --:-- · Asar --:-- · Maghrib --:--</div></div><button aria-label="Switch to dark mode" class="theme-toggle icon-theme-toggle" id="themeToggle" title="Switch to dark mode" type="button"><svg aria-hidden="true" class="theme-sun" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg><svg aria-hidden="true" class="theme-moon" viewbox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"></path></svg></button></div></header>
+<div aria-live="assertive" id="alertPopup" role="alert" style="display:none;position:sticky;top:0;z-index:9999;background:#f6bd45;color:#173c2c;padding:12px 14px;box-shadow:0 4px 14px #0002;font-weight:800"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div id="alertPopupTitle"></div><div id="alertPopupBody" style="font-weight:600;font-size:13px;margin-top:3px"></div></div><button id="dismissAlertPopup" style="background:#173c2c;color:white;border:0;border-radius:10px;padding:8px 12px" type="button">Dismiss</button></div></div>
+<div aria-label="Main navigation" class="bottom-nav" id="myProfitBottomNav">
+<button aria-label="Stack" class="active" data-view="stack"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z"></path><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"></path></svg><span>Stack</span></button>
+<button aria-label="Toll" data-view="tollPlannerView"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 20V8m16 12V8M2 8h20M6 4h12M8 8v12m8-12v12M2 20h20"></path></svg><span>Toll</span></button>
+<button aria-label="Jobs" data-view="log"><svg aria-hidden="true" viewbox="0 0 24 24"><rect height="17" rx="2" width="16" x="4" y="4"></rect><path d="M8 2v4m8-4v4M8 10h8m-8 4h8m-8 4h5"></path></svg><span>Jobs</span></button>
+<button aria-label="Weather" data-view="weatherView"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M7 18a4 4 0 1 1 .8-7.9A5.5 5.5 0 1 1 18 18H7Z"></path><path d="m9 20-1 2m6-2-1 2m6-2-1 2"></path></svg><span>Weather</span></button>
+<button aria-label="Surau" data-view="masjidView"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 20h18M5 20V10l7-5 7 5v10M9 20v-6h6v6M12 3V1m-2 2h4"></path></svg><span>Surau</span></button>
 </div>
 <main>
-<section id="weatherView" class="view"> <section class="card weather-card">
-  <div class="row weather-heading"><div><h2>Local weather</h2><p class="sub" style="margin:0">GPS-based weather, air quality and rain outlook</p></div><span id="weatherUpdated" class="small">Not loaded</span></div>
-  <div id="weatherStatus" class="sub" aria-live="polite" style="margin-top:10px">Refresh to get weather for your current GPS location.</div>
-  <div id="weatherCurrent" class="weather-current" hidden></div>
-  <div id="weatherAirRain" class="weather-summary" hidden></div>
-  <div id="weatherRainWindow" class="weather-rain-window" hidden></div>
-  <div id="weatherHourly" class="weather-hourly" hidden></div>
-  <button id="refreshWeather" class="secondary btn full" type="button" style="margin-top:10px">Refresh local weather</button>
-  <p class="small weather-source-note">Forecast provided by Open-Meteo. GPS permission is required. Air quality is a modelled estimate, not an official APIMS station reading. Rain timing is forecast-based, not live radar.</p>
- </section>
+<section class="view" id="weatherView"> <section class="card weather-card">
+<div class="row weather-heading"><div><h2>Local weather</h2><p class="sub" style="margin:0">GPS-based weather, air quality and rain outlook</p></div><span class="small" id="weatherUpdated">Not loaded</span></div>
+<div aria-live="polite" class="sub" id="weatherStatus" style="margin-top:10px">Refresh to get weather for your current GPS location.</div>
+<div class="weather-current" hidden="" id="weatherCurrent"></div>
+<div class="weather-summary" hidden="" id="weatherAirRain"></div>
+<div class="weather-rain-window" hidden="" id="weatherRainWindow"></div>
+<div class="weather-hourly" hidden="" id="weatherHourly"></div>
+<button class="secondary btn full" id="refreshWeather" style="margin-top:10px" type="button">Refresh local weather</button>
+<p class="small weather-source-note">Forecast provided by Open-Meteo. GPS permission is required. Air quality is a modelled estimate, not an official APIMS station reading. Rain timing is forecast-based, not live radar.</p>
 </section>
-
-
-<section id="masjidView" class="view">
- <section class="card">
-  <h2>Masjid / Surau within 5 km</h2>
-  <p class="sub">Uses your current GPS location and OpenStreetMap data. Results are filtered to a strict 5,000 m straight-line radius and sorted nearest first.</p>
-  <div class="grid"><button id="refreshMasjidLocation" class="primary btn" type="button">Refresh My Location</button><button id="enableSoundAlerts" class="secondary btn" type="button">Enable Sound Alerts</button></div>
-  <div id="liveMapLinks" class="live-map-links" aria-label="Open nearby masjid and surau maps"><a id="googleNearbyLink" href="https://google.com" target="_blank" rel="noopener">Surau &amp; Masjid (Google Maps &lt;5 km)</a><a id="wazeNearbyLink" href="https://waze.com" target="_blank" rel="noopener">Nearest Surau (Waze)</a></div>
-  <div id="gpsStatus" class="sub" aria-live="polite" style="margin-top:9px">Open this tab or refresh to request GPS permission.</div>
-  <div id="masjidResults" aria-live="polite"><p class="sub">Masjid and surau results will appear here.</p></div>
- </section>
- <section class="card">
-  <h2>Prayer &amp; shift sound alerts</h2>
-  <p class="sub">Alerts run while this PWA is open and active. Browser and device notification permissions are required for system notifications.</p>
-  <div class="early-prayer-options"><label><input id="earlyZohorAlert" type="checkbox" style="width:auto" checked> Zohor warning 10 minutes early</label><label><input id="earlyAsarAlert" type="checkbox" style="width:auto" checked> Asar warning 10 minutes early</label></div>
-  <div class="alert-actions" style="margin-top:10px"><button id="testAlertSound" class="secondary btn" type="button">Test Alert Sound</button><button id="alertStatusButton" class="secondary btn" type="button" disabled>Alerts: Off</button></div>
-  <div class="early-prayer-options"><label><input id="includeKonicaCalendar" type="checkbox" style="width:auto"> Include 4:10 PM Konica return cutoff in full-year calendar</label></div>
-  <button id="exportFullYearAlarms" class="sync-alarms-btn" type="button">Export Full-Year Solat &amp; Shift Alarms (.ics)</button>
-  <div id="icsStatus" class="sub" aria-live="polite" style="display:block;background:#f0f7f2;border:1px solid #c8dfd0;border-radius:12px;padding:11px;margin-top:8px;color:#193229">Ready to export the 365-day JAKIM Shah Alam calendar (13 monthly requests).</div>
-  <ul class="sub" style="padding-left:18px;margin-top:12px">
-   <li><strong>10:00 AM</strong> — Roll-Out: reset Myvi trip meter to 0.0 km</li>
-   <li><strong>Zohor &amp; Asar</strong> — Prayer times, based on today’s JAKIM method 17 timings</li>
-   <li><strong>4:10 PM</strong> — Konica return cutoff; active only when the 2-way return checkbox is enabled</li>
-  </ul>
-  <div id="alertStatus" class="sub" aria-live="polite">Sound alerts are disabled.</div>
- </section>
 </section>
-
-<section id="tollPlannerView" class="view" hidden>
+<section class="view" id="masjidView">
 <section class="card">
-<button id="startNewDayToll" class="primary btn full" type="button" style="margin-bottom:12px">Start New Day (Reset Form Only)</button>
+<h2>Masjid / Surau within 5 km</h2>
+<p class="sub">Uses your current GPS location and OpenStreetMap data. Results are filtered to a strict 5,000 m straight-line radius and sorted nearest first.</p>
+<div class="grid"><button class="primary btn" id="refreshMasjidLocation" type="button">Refresh My Location</button><button class="secondary btn" id="enableSoundAlerts" type="button">Enable Sound Alerts</button></div>
+<div aria-label="Open nearby masjid and surau maps" class="live-map-links" id="liveMapLinks"><a href="https://google.com" id="googleNearbyLink" rel="noopener" target="_blank">Surau &amp; Masjid (Google Maps &lt;5 km)</a><a href="https://waze.com" id="wazeNearbyLink" rel="noopener" target="_blank">Nearest Surau (Waze)</a></div>
+<div aria-live="polite" class="sub" id="gpsStatus" style="margin-top:9px">Open this tab or refresh to request GPS permission.</div>
+<div aria-live="polite" id="masjidResults"><p class="sub">Masjid and surau results will appear here.</p></div>
+</section>
+<section class="card">
+<h2>Prayer &amp; shift sound alerts</h2>
+<p class="sub">Alerts run while this PWA is open and active. Browser and device notification permissions are required for system notifications.</p>
+<div class="early-prayer-options"><label><input checked="" id="earlyZohorAlert" style="width:auto" type="checkbox"/> Zohor warning 10 minutes early</label><label><input checked="" id="earlyAsarAlert" style="width:auto" type="checkbox"/> Asar warning 10 minutes early</label></div>
+<div class="alert-actions" style="margin-top:10px"><button class="secondary btn" id="testAlertSound" type="button">Test Alert Sound</button><button class="secondary btn" disabled="" id="alertStatusButton" type="button">Alerts: Off</button></div>
+<div class="early-prayer-options"><label><input id="includeKonicaCalendar" style="width:auto" type="checkbox"/> Include 4:10 PM Konica return cutoff in full-year calendar</label></div>
+<button class="sync-alarms-btn" id="exportFullYearAlarms" type="button">Export Full-Year Solat &amp; Shift Alarms (.ics)</button>
+<div aria-live="polite" class="sub" id="icsStatus" style="display:block;background:#f0f7f2;border:1px solid #c8dfd0;border-radius:12px;padding:11px;margin-top:8px;color:#193229">Ready to export the 365-day JAKIM Shah Alam calendar (13 monthly requests).</div>
+<ul class="sub" style="padding-left:18px;margin-top:12px">
+<li><strong>10:00 AM</strong> — Roll-Out: reset Myvi trip meter to 0.0 km</li>
+<li><strong>Zohor &amp; Asar</strong> — Prayer times, based on today’s JAKIM method 17 timings</li>
+<li><strong>4:10 PM</strong> — Konica return cutoff; active only when the 2-way return checkbox is enabled</li>
+</ul>
+<div aria-live="polite" class="sub" id="alertStatus">Sound alerts are disabled.</div>
+</section>
+</section>
+<section class="view" hidden="" id="tollPlannerView">
+<section class="card">
+<button class="primary btn full" id="startNewDayToll" style="margin-bottom:12px" type="button">Start New Day (Reset Form Only)</button>
 <h2>Delivery date</h2>
-<label for="routeDate">Planned delivery date</label><input id="routeDate" type="date">
+<label for="routeDate">Planned delivery date</label><input id="routeDate" type="date"/>
 <p class="sub">Saved estimates and actual results are grouped by this date.</p>
 </section>
 <section class="card">
 <h2>1. Build your delivery loop</h2>
 <p class="sub">The fixed route points are starting suggestions. You can edit them. Add delivery areas in the order you want to visit them; this version does not claim to calculate the geographically optimal order.</p>
-<label for="home">Home base / start and finish</label><input id="home" value="Subang Bestari, Shah Alam, Selangor, Malaysia">
-<div class="tog"><input type="checkbox" id="helper" checked><label for="helper" style="margin:0">Include helper pickup and drop-off at Gugusan Melur</label></div>
-<label for="helperAddr">Helper location</label><input id="helperAddr" value="Gugusan Melur D, Kota Damansara, Selangor, Malaysia">
-<label>Pre-Hub Feeder Stops (optional)</label><div id="tollFeederStops"></div><button type="button" class="secondary btn" id="addTollFeeder">+ Add feeder stop</button><input id="preHub" type="hidden"><input id="preHubPostcode" type="hidden">
-<label for="hub">Main collection hub</label><input id="hub" value="Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia">
+<label for="home">Home base / start and finish</label><input id="home" value="Subang Bestari, Shah Alam, Selangor, Malaysia"/>
+<div class="tog"><input checked="" id="helper" type="checkbox"/><label for="helper" style="margin:0">Include helper pickup and drop-off at Gugusan Melur</label></div>
+<label for="helperAddr">Helper location</label><input id="helperAddr" value="Gugusan Melur D, Kota Damansara, Selangor, Malaysia"/>
+<label>Pre-Hub Feeder Stops (optional)</label><div id="tollFeederStops"></div><button class="secondary btn" id="addTollFeeder" type="button">+ Add feeder stop</button><input id="preHub" type="hidden"/><input id="preHubPostcode" type="hidden"/>
+<label for="hub">Main collection hub</label><input id="hub" value="Konica Minolta Business Solutions (M) Sdn Bhd, Infinite Centre, Lot 1, Jalan 13/6, 46200 Petaling Jaya, Selangor, Malaysia"/>
 <label>Delivery stops</label><p class="sub">Enter the navigation address and postcode separately. The postcode is used for toll corridor estimation.</p>
 <div id="stops"></div>
-<label class="two-way-global"><input type="checkbox" id="returnViaHub"> 2-way return via Konica Minolta after deliveries</label>
+<label class="two-way-global"><input id="returnViaHub" type="checkbox"/> 2-way return via Konica Minolta after deliveries</label>
 <button class="secondary btn" id="add">+ Add delivery stop</button>
-
 </section>
-
 <section class="card">
 <h2>2. Toll corridor suggestions</h2>
 <p class="sub">Classifies your delivery stops into the furthest matching zone profile, resets every plaza first, then selects only the specified Class 1 plazas and pass counts. Treat this as a planning profile and confirm the actual route in Waze or Google Maps.</p>
-<button id="suggestTolls" class="secondary">Auto-Estimate Route Tolls</button>
-<div id="suggestionResult" class="sub" style="margin-top:10px" aria-live="polite">No suggestions yet.</div>
+<button class="secondary" id="suggestTolls">Auto-Estimate Route Tolls</button>
+<div aria-live="polite" class="sub" id="suggestionResult" style="margin-top:10px">No suggestions yet.</div>
 </section>
 <section class="card">
 <h2>3. Selangor toll budget · Class 1 car</h2>
@@ -550,37 +546,36 @@ main>#stack.view.active{display:block!important}
 <details id="manualTollDetails" style="margin-top:10px">
 <summary style="cursor:pointer;font-weight:700;color:var(--green);padding:10px 0">Manual toll selection (optional) · Tap to show or hide</summary>
 <div style="padding-top:8px">
-<label for="tollSearch">Filter by highway or toll plaza</label><input id="tollSearch" type="search" placeholder="Type DASH, RRIM, LDP, Penchala...">
+<label for="tollSearch">Filter by highway or toll plaza</label><input id="tollSearch" placeholder="Type DASH, RRIM, LDP, Penchala..." type="search"/>
 <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
-<button type="button" class="secondary toll-filter" data-filter="ALL">All</button>
-<button type="button" class="secondary toll-filter" data-filter="DASH">DASH</button>
-<button type="button" class="secondary toll-filter" data-filter="GCE">GCE</button>
-<button type="button" class="secondary toll-filter" data-filter="LDP">LDP</button>
-<button type="button" class="secondary toll-filter" data-filter="SPRINT">SPRINT</button>
-<button type="button" class="secondary toll-filter" data-filter="KESAS">KESAS</button>
+<button class="secondary toll-filter" data-filter="ALL" type="button">All</button>
+<button class="secondary toll-filter" data-filter="DASH" type="button">DASH</button>
+<button class="secondary toll-filter" data-filter="GCE" type="button">GCE</button>
+<button class="secondary toll-filter" data-filter="LDP" type="button">LDP</button>
+<button class="secondary toll-filter" data-filter="SPRINT" type="button">SPRINT</button>
+<button class="secondary toll-filter" data-filter="KESAS" type="button">KESAS</button>
 </div>
-<div id="tollHint" class="sub" style="margin:8px 0">Run the corridor suggestion to populate likely toll plazas.</div>
+<div class="sub" id="tollHint" style="margin:8px 0">Run the corridor suggestion to populate likely toll plazas.</div>
 <div id="tolls"></div>
 </div>
 </details>
 <div class="row" style="margin-top:12px"><div class="metric"><small>Selected plaza tolls</small><strong id="knownTotal">RM0.00</strong></div><div class="metric"><small>Manual / closed-system allowance</small><strong id="manualTotal">RM0.00</strong></div></div>
-<label for="manual">Additional estimated tolls (e.g. PLUS/NKVE entry–exit journey)</label><input id="manual" type="number" min="0" step="0.01" value="0">
-<label for="buffer">Toll contingency (%)</label><label style="display:flex;align-items:center;gap:8px;font-weight:700"><input id="tollBufferEnabled" type="checkbox" checked style="width:auto"> Apply 10% estimate buffer</label><input id="buffer" type="number" min="0" max="100" step="1" value="10">
+<label for="manual">Additional estimated tolls (e.g. PLUS/NKVE entry–exit journey)</label><input id="manual" min="0" step="0.01" type="number" value="0"/>
+<label for="buffer">Toll contingency (%)</label><label style="display:flex;align-items:center;gap:8px;font-weight:700"><input checked="" id="tollBufferEnabled" style="width:auto" type="checkbox"/> Apply 10% estimate buffer</label><input id="buffer" max="100" min="0" step="1" type="number" value="10"/>
 <div class="metric" style="margin-top:12px"><small>Recommended toll budget</small><strong id="grandTotal">RM0.00</strong></div>
 <div class="warn" style="margin-top:12px">Do not count a closed-system journey as one fixed plaza pass. Enter its estimated entry-to-exit fare in the manual allowance. Verify actual charges against the selected route or toll operator before travel.</div>
 </section>
-
 <section class="card">
 <h2>4. Save estimate and record actuals</h2>
-<button id="calculateLoopToll" type="button" class="primary btn full" style="margin-bottom:8px">Calculate Loop KM &amp; Time</button><div data-route-estimate-status class="sub" aria-live="polite" style="margin-bottom:8px"></div><label for="km">Estimated complete-loop distance (km)</label><input id="km" type="number" min="0" step="0.1" placeholder="Estimated complete-loop km">
-<div class="actions"><button id="saveEstimate">Save route estimate</button><button class="secondary" id="saveActual">Save actual results</button></div><div id="routeSaveBanner" class="save-status-banner" aria-live="polite" hidden></div>
+<button class="primary btn full" id="calculateLoopToll" style="margin-bottom:8px" type="button">Calculate Loop KM &amp; Time</button><div aria-live="polite" class="sub" data-route-estimate-status="" style="margin-bottom:8px"></div><label for="km">Estimated complete-loop distance (km)</label><input id="km" min="0" placeholder="Estimated complete-loop km" step="0.1" type="number"/>
+<div class="actions"><button id="saveEstimate">Save route estimate</button><button class="secondary" id="saveActual">Save actual results</button></div><div aria-live="polite" class="save-status-banner" hidden="" id="routeSaveBanner"></div>
 <div class="grid" style="margin-top:10px">
-<div><label for="actualToll">Actual toll paid (RM)</label><input id="actualToll" type="number" min="0" step="0.01" placeholder="Enter actual toll"></div>
-<div><label for="actualOther">Actual parking / other (RM)</label><input id="actualOther" type="number" min="0" step="0.01" placeholder="Enter actual other costs"></div>
+<div><label for="actualToll">Actual toll paid (RM)</label><input id="actualToll" min="0" placeholder="Enter actual toll" step="0.01" type="number"/></div>
+<div><label for="actualOther">Actual parking / other (RM)</label><input id="actualOther" min="0" placeholder="Enter actual other costs" step="0.01" type="number"/></div>
 </div>
-<div class="quick-toll-wrap card" style="margin-top:10px;background:#f7faf8"><label>Quick Toll Tap (adds once to actual toll)</label><div class="quick-toll-buttons"><button type="button" class="primary btn quick-toll" data-amount="2.10">+RM2.10 LDP</button><button type="button" class="primary btn quick-toll" data-amount="1.80">+RM1.80 SILK</button><button type="button" class="primary btn quick-toll" data-amount="1.85">+RM1.85 BESRAYA</button><button type="button" class="primary btn quick-toll" data-amount="1.75">+RM1.75 GCE</button><button type="button" class="primary btn quick-toll" data-amount="1.60">+RM1.60 NKVE</button></div><div class="grid" style="margin-top:8px"><input id="customTollTap" type="number" min="0" step="0.01" placeholder="Custom toll RM"><button id="addCustomTollTap" type="button" class="primary btn">Custom toll (+ Add)</button></div><button id="undoTollTap" type="button" class="secondary btn full" style="margin-top:8px">Undo last tap</button><div id="tollTapStatus" class="small" aria-live="polite" style="margin-top:6px">Tap history: 0</div></div>
-<div id="recordStatus" class="sub" aria-live="polite"></div>
-<div class="row" style="align-items:center;margin-top:14px;flex-wrap:wrap"><h3 style="font-size:15px;margin:0">Saved route records</h3><button type="button" class="secondary" id="copyHistory" style="width:auto">Copy History (CSV)</button><button type="button" class="secondary" id="deleteAllHistory" style="width:auto">Delete all records</button></div><div id="savedRecords" class="sub">No saved routes yet.</div>
+<div class="quick-toll-wrap card" style="margin-top:10px;background:#f7faf8"><label>Quick Toll Tap (adds once to actual toll)</label><div class="quick-toll-buttons"><button class="primary btn quick-toll" data-amount="2.10" type="button">+RM2.10 LDP</button><button class="primary btn quick-toll" data-amount="1.80" type="button">+RM1.80 SILK</button><button class="primary btn quick-toll" data-amount="1.85" type="button">+RM1.85 BESRAYA</button><button class="primary btn quick-toll" data-amount="1.75" type="button">+RM1.75 GCE</button><button class="primary btn quick-toll" data-amount="1.60" type="button">+RM1.60 NKVE</button></div><div class="grid" style="margin-top:8px"><input id="customTollTap" min="0" placeholder="Custom toll RM" step="0.01" type="number"/><button class="primary btn" id="addCustomTollTap" type="button">Custom toll (+ Add)</button></div><button class="secondary btn full" id="undoTollTap" style="margin-top:8px" type="button">Undo last tap</button><div aria-live="polite" class="small" id="tollTapStatus" style="margin-top:6px">Tap history: 0</div></div>
+<div aria-live="polite" class="sub" id="recordStatus"></div>
+<div class="row" style="align-items:center;margin-top:14px;flex-wrap:wrap"><h3 style="font-size:15px;margin:0">Saved route records</h3><button class="secondary" id="copyHistory" style="width:auto" type="button">Copy History (CSV)</button><button class="secondary" id="deleteAllHistory" style="width:auto" type="button">Delete all records</button></div><div class="sub" id="savedRecords">No saved routes yet.</div>
 </section>
 <section class="card">
 <details id="rateReferenceDetails">
@@ -596,136 +591,132 @@ main>#stack.view.active{display:block!important}
 <li>LATAR: Ijok/Kuang/Taman Rimba Templer RM2.50; Kundang Barat/Timur RM1.30; Eco Grandeur RM1.15.</li>
 <li>BESRAYA: Mines (North/South) and Loke Yew RM1.85 each.</li>
 </ul>
-<p class="sub">Reference list: <a href="https://lapan-nav.com/ms/toll-fares" target="_blank" rel="noopener">LAPAN Nav toll table</a>; <a href="https://www.prolintas.com.my/dash/" target="_blank" rel="noopener">PROLINTAS DASH</a>; <a href="https://www.latar.com.my/kutipan-tol-di-plaza-tol-eco-grandeur-lebuhraya-latar-berkuat-kuasa-mulai-7-ogos-2026" target="_blank" rel="noopener">LATAR official notice</a>.</p>
-
+<p class="sub">Reference list: <a href="https://lapan-nav.com/ms/toll-fares" rel="noopener" target="_blank">LAPAN Nav toll table</a>; <a href="https://www.prolintas.com.my/dash/" rel="noopener" target="_blank">PROLINTAS DASH</a>; <a href="https://www.latar.com.my/kutipan-tol-di-plaza-tol-eco-grandeur-lebuhraya-latar-berkuat-kuasa-mulai-7-ogos-2026" rel="noopener" target="_blank">LATAR official notice</a>.</p>
 </details>
 </section>
 </section>
-<section id="stack" class="view active">
- <div class="card"><button id="startNewDayStack" class="primary btn full" type="button">Start New Day (Reset Form Only)</button></div>
- <div class="hero"><div class="grid"><div class="metric"><div class="k">Estimated stack net profit</div><div class="v" id="stackProfit">RM 0.00</div></div><div class="metric"><div class="k">Net profit per adjusted km</div><div class="v" id="stackNetKm">RM 0.00</div></div></div></div>
- <div class="card">
-  <h2>1. Add jobs to this route</h2>
-  <p class="tabsnote">Add every job you plan to combine. Enter each job's full payout before uParcel commission.</p>
-  <div class="field"><label for="stackDate">Route date (planned / delivery date)</label><input id="stackDate" type="date"><div class="small">Choose a past date to backtrack or a future date to plan upcoming deliveries. Saved stacking plans will use this date.</div></div>
-  <h3 style="margin:12px 0 6px">Pre-Hub Feeder Stops (optional)</h3><p class="sub">Add pickup / feeder stops before Konica. Leave blank if not needed.</p><div id="stackFeederStops"></div><button type="button" class="secondary btn" id="addStackFeeder">+ Add feeder stop</button><div id="stackJobs"></div>
-  <div class="field" style="margin-top:12px"><label style="display:flex;align-items:center;gap:9px"><input id="stackHelper" type="checkbox" style="width:auto;transform:scale(1.15)"> Helper accompanying me — include Gugusan Melur pickup and drop-off</label></div>
-  <div class="warn">Suggested loop: Subang Bestari → (Gugusan Melur helper pickup, if selected) → Konica Minolta, Infinite Centre → Route A/B/C delivery areas in the order listed → (Gugusan Melur helper drop-off, if selected) → Subang Bestari.</div>
-  <div class="row" style="margin-top:8px"><button type="button" class="secondary btn" id="addStackJob">+ Add another job</button><strong id="stackGross">Gross: RM 0.00</strong></div><div id="stackGrossBreakdown" class="small" aria-live="polite">Feeder gross RM 0.00 + Route gross RM 0.00</div>
-  <div class="grid" style="margin-top:12px"><div class="field"><label>Platform commission (%)</label><input id="stackCommission" type="number" min="0" max="100" step=".1" value="20"></div><div class="field"><label>Rest day?</label><select id="stackRestDay"><option value="no">No</option><option value="yes">Yes — Friday / day off</option></select></div></div>
- </div>
- <div class="card">
-  <h2>2. Suggested complete delivery loop</h2>
-  <p class="small">Calculate the complete loop in the Toll &amp; Route tab. Estimated distance and driving time + stop handling sync here. Use Waze separately for driving directions.</p>
-  <div class="grid">
-   <div class="field"><div data-route-estimate-status class="small" aria-live="polite"></div><label>Estimated loop distance (km)</label><input id="stackMapsKm" type="number" min="0" step=".1" placeholder="Estimated complete-loop km"></div>
-   <div class="field"><label>Estimated driving time + stop handling</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackMapsHours" class="small">Hours</label><input id="stackMapsHours" type="number" min="0" step="1" placeholder="e.g. 3"></div><div><label for="stackMapsMinutes" class="small">Minutes</label><input id="stackMapsMinutes" type="number" min="0" max="59" step="1" placeholder="e.g. 14"></div></div><p class="small" style="margin:5px 0 0">Automatic route estimates include stop handling. Tap a time field to edit driving time only; 15 minutes per active feeder, delivery stop and Konica hub is added to total work time.</p></div>
-   <div class="field"><label>Distance safety buffer (%)</label><input id="stackBuffer" type="number" min="0" max="30" step="1" value="5"></div>
-   <div class="field"><label>Traffic / fuel estimate</label><select id="stackTraffic"><option value="smooth" selected>Normal (13 km/L)</option><option value="mixed">Mixed (10.5 km/L)</option><option value="heavy">Heavy (8.5 km/L)</option></select></div>
-  </div>
-  <p class="small">The buffer is a conservative planning allowance for route variation. Set it to 0% if you want to use the exact Maps distance without adjustment. Replace estimated distance with odometer kilometres after the trip.</p>
- </div>
- <div class="card">
-  <h2>3. Fuel, tolls and vehicle costs</h2>
-  <div class="grid">
-   <div class="field"><label>RON95 price (RM/L)</label><input id="stackFuelPrice" type="number" min="0" step=".01" value="1.99"></div>
-   <div class="field"><label>Vehicle wear reserve (RM/km)</label><input id="stackWear" type="number" min="0" step=".01" value="0.10"></div>
-   <div class="field"><label>Total toll (RM)</label><input id="stackToll" type="number" min="0" step=".01" value="0" placeholder="Enter Maps / toll estimate"></div>
-   <div class="field"><label>Parking + other (RM)</label><input id="stackOther" type="number" min="0" step=".01" value="0"></div>
-  </div>
-  <div class="warn">Tolls are entered manually. Google Maps may indicate a toll route, but the exact charge depends on the entry/exit and route selected. Use a confirmed toll estimate or actual toll paid; do not leave a known toll out.</div>
- </div>
- <div class="card">
-  <h2>4. Stacking profitability</h2>
-  <div class="grid">
-   <div class="metric"><div class="k">Gross payout</div><div class="v" id="stGross">RM 0</div></div>
-   <div class="metric"><div class="k">After commission</div><div class="v" id="stAfter">RM 0</div></div>
-   <div class="metric"><div class="k">Adjusted km</div><div class="v" id="stKm">0</div></div>
-   <div class="metric"><div class="k">Fuel estimate</div><div class="v" id="stFuel">—</div></div>
-   <div class="metric"><div class="k">All costs</div><div class="v" id="stCosts">RM 0</div></div>
-   <div class="metric"><div class="k">Net / km</div><div class="v" id="stNetKm">RM 0</div></div>
-   <div class="metric"><div class="k">Gross / km</div><div class="v" id="stGrossKm">RM 0</div></div>
-   <div class="metric"><div class="k">Estimated net</div><div class="v" id="stProfit">RM 0</div></div>
-   <div class="metric"><div class="k">Total work time</div><div class="v" id="stWorkTime">—</div></div>
-  </div>
-  <div id="stackVerdict" class="warn">Add jobs, route distance, fuel price and review tolls to calculate.</div>
-  <div class="tabsnote">Gross rate rules: hard floor RM0.63/km; below this, find another order. Preferred target remains RM1.20/km, using complete route distance including the return home. Net profit deducts commission, fuel, the saved wear & maintenance rate, tolls and other costs. Extra-stop handling time uses 15 minutes per additional stop.</div>
-  <div class="card" style="background:#f7faf8;margin-top:12px"><h2>Actual trip expenses</h2><p class="small">Actual toll and parking/other are synchronized with Toll &amp; Route. Enter actual odometer and shift hours/minutes after the trip; fuel is calculated automatically.</p><div class="grid"><div class="field"><label>Actual odometer distance (km)</label><input id="stackActualKm" type="number" min="0" step=".1" placeholder="Total actual km"></div><div class="field"><label>Actual shift time</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="stackActualHours" class="small">Hours</label><input id="stackActualHours" type="number" min="0" step="1" placeholder="Hours"></div><div><label for="stackActualMinutes" class="small">Minutes</label><input id="stackActualMinutes" type="number" min="0" max="59" step="1" placeholder="Minutes"></div></div></div><div class="field"><label>Actual toll paid (RM)</label><input id="stackActualToll" type="number" min="0" step=".01" placeholder="0.00"></div><div class="field"><label>Actual parking / other (RM)</label><input id="stackActualOther" type="number" min="0" step=".01" placeholder="0.00"></div></div><div class="grid"><button class="primary btn" id="saveStack">Save route estimate</button><button class="gold btn" id="saveStackActual">Save actual result</button></div><div id="stackSaveBanner" class="save-status-banner" aria-live="polite" hidden></div></div>
-  <button class="secondary btn full" id="resetStack">Clear route</button>
-  <div id="stackStatus" class="small" aria-live="polite"></div>
- </div>
- <div class="card">
-  <h2>5. Actual stacking profitability</h2>
-  <div class="grid">
-   <div class="metric"><div class="k">Gross payout</div><div class="v" id="actualStackGross">RM 0.00</div></div>
-   <div class="metric"><div class="k">After commission</div><div class="v" id="actualStackAfter">RM 0.00</div></div>
-   <div class="metric"><div class="k">Actual odometer (km)</div><div class="v" id="actualStackKm">0.0</div></div>
-   <div class="metric"><div class="k">Actual fuel (auto)</div><div class="v" id="actualStackFuel">RM 0.00</div></div>
-   <div class="metric"><div class="k">Actual all costs</div><div class="v" id="actualStackCosts">RM 0.00</div></div>
-   <div class="metric"><div class="k">Actual Net / km</div><div class="v" id="actualStackNetKm">RM 0.00</div></div>
-   <div class="metric"><div class="k">Actual Gross / km</div><div class="v" id="actualStackGrossKm">RM 0.00</div></div>
-   <div class="metric"><div class="k">Actual Net Profit</div><div class="v" id="actualStackProfit">RM 0.00</div></div>
-   <div class="metric"><div class="k">Actual shift time</div><div class="v" id="actualStackHours">—</div></div>
-   <div class="metric"><div class="k">Actual Net RM / Hour</div><div class="v" id="actualStackNetHour">—</div></div>
-  </div>
-  <p class="small">Actual fuel is calculated as (actual odometer km ÷ 13 km/L) × RM1.99. If actual odometer is 0, estimated adjusted km is used for fuel and per-km estimates.</p>
- </div>
- <div class="card"><div class="row"><h2>Saved stacking plans</h2><button type="button" class="secondary btn" id="deleteAllStackPlans">Delete all</button></div><div id="stackHistory" class="tabsnote">No stacking plans saved.</div></div>
+<section class="view active" id="stack">
+<div class="card"><button class="primary btn full" id="startNewDayStack" type="button">Start New Day (Reset Form Only)</button></div>
+<div class="hero"><div class="grid"><div class="metric"><div class="k">Estimated stack net profit</div><div class="v" id="stackProfit">RM 0.00</div></div><div class="metric"><div class="k">Net profit per adjusted km</div><div class="v" id="stackNetKm">RM 0.00</div></div></div></div>
+<div class="card">
+<h2>1. Add jobs to this route</h2>
+<p class="tabsnote">Add every job you plan to combine. Enter each job's full payout before uParcel commission.</p>
+<div class="field"><label for="stackDate">Route date (planned / delivery date)</label><input id="stackDate" type="date"/><div class="small">Choose a past date to backtrack or a future date to plan upcoming deliveries. Saved stacking plans will use this date.</div></div>
+<h3 style="margin:12px 0 6px">Pre-Hub Feeder Stops (optional)</h3><p class="sub">Add pickup / feeder stops before Konica. Leave blank if not needed.</p><div id="stackFeederStops"></div><button class="secondary btn" id="addStackFeeder" type="button">+ Add feeder stop</button><div id="stackJobs"></div>
+<div class="field" style="margin-top:12px"><label style="display:flex;align-items:center;gap:9px"><input id="stackHelper" style="width:auto;transform:scale(1.15)" type="checkbox"/> Helper accompanying me — include Gugusan Melur pickup and drop-off</label></div>
+<div class="warn">Suggested loop: Subang Bestari → (Gugusan Melur helper pickup, if selected) → Konica Minolta, Infinite Centre → Route A/B/C delivery areas in the order listed → (Gugusan Melur helper drop-off, if selected) → Subang Bestari.</div>
+<div class="row" style="margin-top:8px"><button class="secondary btn" id="addStackJob" type="button">+ Add another job</button><strong id="stackGross">Gross: RM 0.00</strong></div><div aria-live="polite" class="small" id="stackGrossBreakdown">Feeder gross RM 0.00 + Route gross RM 0.00</div>
+<div class="grid" style="margin-top:12px"><div class="field"><label>Platform commission (%)</label><input id="stackCommission" max="100" min="0" step=".1" type="number" value="20"/></div><div class="field"><label>Rest day?</label><select id="stackRestDay"><option value="no">No</option><option value="yes">Yes — Friday / day off</option></select></div></div>
+</div>
+<div class="card">
+<h2>2. Suggested complete delivery loop</h2>
+<p class="small">Calculate the complete loop in the Toll &amp; Route tab. Estimated distance and driving time + stop handling sync here. Use Waze separately for driving directions.</p>
+<div class="grid">
+<div class="field"><div aria-live="polite" class="small" data-route-estimate-status=""></div><label>Estimated loop distance (km)</label><input id="stackMapsKm" min="0" placeholder="Estimated complete-loop km" step=".1" type="number"/></div>
+<div class="field"><label>Estimated driving time + stop handling</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label class="small" for="stackMapsHours">Hours</label><input id="stackMapsHours" min="0" placeholder="e.g. 3" step="1" type="number"/></div><div><label class="small" for="stackMapsMinutes">Minutes</label><input id="stackMapsMinutes" max="59" min="0" placeholder="e.g. 14" step="1" type="number"/></div></div><p class="small" style="margin:5px 0 0">Automatic route estimates include stop handling. Tap a time field to edit driving time only; 15 minutes per active feeder, delivery stop and Konica hub is added to total work time.</p></div>
+<div class="field"><label>Distance safety buffer (%)</label><input id="stackBuffer" max="30" min="0" step="1" type="number" value="5"/></div>
+<div class="field"><label>Traffic / fuel estimate</label><select id="stackTraffic"><option selected="" value="smooth">Normal (13 km/L)</option><option value="mixed">Mixed (10.5 km/L)</option><option value="heavy">Heavy (8.5 km/L)</option></select></div>
+</div>
+<p class="small">The buffer is a conservative planning allowance for route variation. Set it to 0% if you want to use the exact Maps distance without adjustment. Replace estimated distance with odometer kilometres after the trip.</p>
+</div>
+<div class="card">
+<h2>3. Fuel, tolls and vehicle costs</h2>
+<div class="grid">
+<div class="field"><label>RON95 price (RM/L)</label><input id="stackFuelPrice" min="0" step=".01" type="number" value="1.99"/></div>
+<div class="field"><label>Vehicle wear reserve (RM/km)</label><input id="stackWear" min="0" step=".01" type="number" value="0.10"/></div>
+<div class="field"><label>Total toll (RM)</label><input id="stackToll" min="0" placeholder="Enter Maps / toll estimate" step=".01" type="number" value="0"/></div>
+<div class="field"><label>Parking + other (RM)</label><input id="stackOther" min="0" step=".01" type="number" value="0"/></div>
+</div>
+<div class="warn">Tolls are entered manually. Google Maps may indicate a toll route, but the exact charge depends on the entry/exit and route selected. Use a confirmed toll estimate or actual toll paid; do not leave a known toll out.</div>
+</div>
+<div class="card">
+<h2>4. Stacking profitability</h2>
+<div class="grid">
+<div class="metric"><div class="k">Gross payout</div><div class="v" id="stGross">RM 0</div></div>
+<div class="metric"><div class="k">After commission</div><div class="v" id="stAfter">RM 0</div></div>
+<div class="metric"><div class="k">Adjusted km</div><div class="v" id="stKm">0</div></div>
+<div class="metric"><div class="k">Fuel estimate</div><div class="v" id="stFuel">—</div></div>
+<div class="metric"><div class="k">All costs</div><div class="v" id="stCosts">RM 0</div></div>
+<div class="metric"><div class="k">Net / km</div><div class="v" id="stNetKm">RM 0</div></div>
+<div class="metric"><div class="k">Gross / km</div><div class="v" id="stGrossKm">RM 0</div></div>
+<div class="metric"><div class="k">Estimated net</div><div class="v" id="stProfit">RM 0</div></div>
+<div class="metric"><div class="k">Total work time</div><div class="v" id="stWorkTime">—</div></div>
+</div>
+<div class="warn" id="stackVerdict">Add jobs, route distance, fuel price and review tolls to calculate.</div>
+<div class="tabsnote">Gross rate rules: hard floor RM0.63/km; below this, find another order. Preferred target remains RM1.20/km, using complete route distance including the return home. Net profit deducts commission, fuel, the saved wear &amp; maintenance rate, tolls and other costs. Extra-stop handling time uses 15 minutes per additional stop.</div>
+<div class="card" style="background:#f7faf8;margin-top:12px"><h2>Actual trip expenses</h2><p class="small">Actual toll and parking/other are synchronized with Toll &amp; Route. Enter actual odometer and shift hours/minutes after the trip; fuel is calculated automatically.</p><div class="grid"><div class="field"><label>Actual odometer distance (km)</label><input id="stackActualKm" min="0" placeholder="Total actual km" step=".1" type="number"/></div><div class="field"><label>Actual shift time</label><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label class="small" for="stackActualHours">Hours</label><input id="stackActualHours" min="0" placeholder="Hours" step="1" type="number"/></div><div><label class="small" for="stackActualMinutes">Minutes</label><input id="stackActualMinutes" max="59" min="0" placeholder="Minutes" step="1" type="number"/></div></div></div><div class="field"><label>Actual toll paid (RM)</label><input id="stackActualToll" min="0" placeholder="0.00" step=".01" type="number"/></div><div class="field"><label>Actual parking / other (RM)</label><input id="stackActualOther" min="0" placeholder="0.00" step=".01" type="number"/></div></div><div class="grid"><button class="primary btn" id="saveStack">Save route estimate</button><button class="gold btn" id="saveStackActual">Save actual result</button></div><div aria-live="polite" class="save-status-banner" hidden="" id="stackSaveBanner"></div></div>
+<button class="secondary btn full" id="resetStack">Clear route</button>
+<div aria-live="polite" class="small" id="stackStatus"></div>
+</div>
+<div class="card">
+<h2>5. Actual stacking profitability</h2>
+<div class="grid">
+<div class="metric"><div class="k">Gross payout</div><div class="v" id="actualStackGross">RM 0.00</div></div>
+<div class="metric"><div class="k">After commission</div><div class="v" id="actualStackAfter">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual odometer (km)</div><div class="v" id="actualStackKm">0.0</div></div>
+<div class="metric"><div class="k">Actual fuel (auto)</div><div class="v" id="actualStackFuel">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual all costs</div><div class="v" id="actualStackCosts">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual Net / km</div><div class="v" id="actualStackNetKm">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual Gross / km</div><div class="v" id="actualStackGrossKm">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual Net Profit</div><div class="v" id="actualStackProfit">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual shift time</div><div class="v" id="actualStackHours">—</div></div>
+<div class="metric"><div class="k">Actual Net RM / Hour</div><div class="v" id="actualStackNetHour">—</div></div>
+</div>
+<p class="small">Actual fuel is calculated as (actual odometer km ÷ 13 km/L) × RM1.99. If actual odometer is 0, estimated adjusted km is used for fuel and per-km estimates.</p>
+</div>
+<div class="card"><div class="row"><h2>Saved stacking plans</h2><button class="secondary btn" id="deleteAllStackPlans" type="button">Delete all</button></div><div class="tabsnote" id="stackHistory">No stacking plans saved.</div></div>
 </section>
-
-<section id="log" class="view">
- <div class="card">
-  <div class="row"><h2>Job history · Completed only</h2><button class="secondary btn" id="exportCsv">Export CSV</button></div>
-  <div class="segmented" id="jobsPeriodFilter" role="group" aria-label="History period"><button type="button" class="active" data-period="daily">Daily</button><button type="button" data-period="weekly">Weekly</button><button type="button" data-period="monthly">Monthly</button></div>
-  <div class="field"><label for="historyMonth">Select month</label><input id="historyMonth" type="month"></div>
-  <div id="jobsSummaryList" class="jobs-summary-list"></div><button type="button" class="secondary btn full" id="openFullReport">Open full monthly report &amp; settings</button>
-  <details class="jobs-legacy"><summary>Individual completed job records</summary><div id="jobList" class="tabsnote">No jobs saved yet.</div></details>
- </div>
+<section class="view" id="log">
+<div class="card">
+<div class="row"><h2>Job history · Completed only</h2><button class="secondary btn" id="exportCsv">Export CSV</button></div>
+<div aria-label="History period" class="segmented" id="jobsPeriodFilter" role="group"><button class="active" data-period="daily" type="button">Daily</button><button data-period="weekly" type="button">Weekly</button><button data-period="monthly" type="button">Monthly</button></div>
+<div class="field"><label for="historyMonth">Select month</label><input id="historyMonth" type="month"/></div>
+<div class="jobs-summary-list" id="jobsSummaryList"></div><button class="secondary btn full" id="openFullReport" type="button">Open full monthly report &amp; settings</button>
+<details class="jobs-legacy"><summary>Individual completed job records</summary><div class="tabsnote" id="jobList">No jobs saved yet.</div></details>
+</div>
 </section>
-<section id="reports" class="view"><div class="card"><button type="button" class="secondary btn full" id="backToJobs">Back to Jobs</button></div>
- <div class="card">
-  <div class="row"><h2>Monthly report</h2><span class="pill" id="reportPeriodLabel">MTD</span></div>
-  <div class="field"><label for="reportMonth">Select reporting month</label><input id="reportMonth" type="month"></div>
-  <p class="small">MTD = month to date. Only completed actual results are included. Estimates remain in Route &amp; Stacking for planning and are excluded from history and reports.</p>
- </div>
- <div class="hero"><div class="grid">
-  <div class="metric"><div class="k">Actual net profit · MTD</div><div class="v" id="reportActualProfit">RM 0.00</div></div>
-  <div class="metric"><div class="k">Actual routes / jobs</div><div class="v" id="reportActualCount">0</div></div>
- </div></div>
- <div class="card"><h2>Actual results</h2><table><tbody id="reportActualTable"></tbody></table></div>
- <div class="card"><h2>Copy / import backup</h2><p class="tabsnote">Move your saved jobs, stacking plans, vehicle settings and active draft between iPhone and Android.</p><div class="grid"><button type="button" class="secondary btn" id="copyBackupReport">Copy Backup</button><button type="button" class="secondary btn" id="importBackupReport">Import Backup</button></div><div class="small" id="backupStatusReport" aria-live="polite"></div></div>
- <div class="card"><h2>Daily net profit</h2><div id="reportDaily" class="tabsnote">No records for this month.</div></div>
- <div class="card"><h2>Important</h2><p class="tabsnote">Reports include completed actual results only. Uncompleted route estimates remain available in Route &amp; Stacking and are not included in Job History or Reports. This tracker does not connect to delivery platforms or bank accounts.</p></div>
-<details class="card"><summary><strong>Vehicle &amp; Rates Settings</strong></summary><section id="settings" class="settings-embedded">
- <div class="card">
-  <h2>Vehicle profile</h2>
-  <div class="grid">
-   <div class="field"><label>Vehicle</label><input value="Perodua Myvi SE 1.5" readonly></div>
-   <div class="field"><label>Model year</label><input value="2013" readonly></div>
-   <div class="field"><label>Smooth traffic</label><input id="smoothRate" type="number" min=".1" step=".1" value="13"></div>
-   <div class="field"><label>Heavy traffic</label><input id="heavyRate" type="number" min=".1" step=".1" value="8.5"></div>
-   <div class="field"><label>Hard floor (gross RM/km)</label><input id="hardFloor" type="number" min="0" step=".01" value="0.63"></div>
-   <div class="field"><label>Preferred target (gross RM/km)</label><input id="targetRate" type="number" min="0" step=".01" value="1.2"></div>
-  </div>
-  <div class="field"><label>Default uParcel commission (%)</label><input id="defaultCommission" type="number" min="0" max="100" step=".1" value="20"></div>
-  <div class="field"><label>Default wear & maintenance (RM/km)</label><input id="defaultWear" type="number" min="0" step=".01" value="0.10"></div>
-  <div class="field"><label>Default fuel price (RM/L)</label><input id="defaultFuel" type="number" min="0" step=".01" value="1.99"></div>
-  <button class="primary full" id="saveSettings">Save vehicle settings</button>
-  <div class="muted">Defaults: BUDI RON95 RM1.99/L and wear & maintenance RM0.10/km. You can change these rates and save them here.</div>
- </div>
- <div class="card"><h2>Device backup / sync</h2><p class="tabsnote">Copy a backup on one device, then paste and import it on the other device. Import replaces the saved tracker data on this device.</p><div class="grid"><button type="button" class="secondary btn" id="copyBackupSettings">Copy Backup</button><button type="button" class="secondary btn" id="importBackupSettings">Import Backup</button></div><div class="small" id="backupStatusSettings" aria-live="polite"></div></div>
- <div class="card"><h2>Calculation method</h2>
-  <p class="tabsnote" id="formulaNote">Round-trip km = delivery distance + empty return distance. Fuel = round-trip km ÷ selected km/L × fuel price. Commission = gross payout × commission rate. Wear provision = round-trip km × saved wear & maintenance rate. Estimated net profit = payout after commission − fuel − wear provision − toll − parking/other − any manually entered extra-stop allowance.</p>
-  <p class="tabsnote">Extra stops: 15 minutes handling time each. Extra-stop payment allowance defaults to RM0.00 because no helper payment is assumed. Enter an amount manually only when you actually pay someone or incur an extra stop-related cost. A job that meets the gross RM/km threshold can still have low or negative net profit.</p>
- </div>
+<section class="view" id="reports"><div class="card"><button class="secondary btn full" id="backToJobs" type="button">Back to Jobs</button></div>
+<div class="card">
+<div class="row"><h2>Monthly report</h2><span class="pill" id="reportPeriodLabel">MTD</span></div>
+<div class="field"><label for="reportMonth">Select reporting month</label><input id="reportMonth" type="month"/></div>
+<p class="small">MTD = month to date. Only completed actual results are included. Estimates remain in Route &amp; Stacking for planning and are excluded from history and reports.</p>
+</div>
+<div class="hero"><div class="grid">
+<div class="metric"><div class="k">Actual net profit · MTD</div><div class="v" id="reportActualProfit">RM 0.00</div></div>
+<div class="metric"><div class="k">Actual routes / jobs</div><div class="v" id="reportActualCount">0</div></div>
+</div></div>
+<div class="card"><h2>Actual results</h2><table><tbody id="reportActualTable"></tbody></table></div>
+<div class="card"><h2>Copy / import backup</h2><p class="tabsnote">Move your saved jobs, stacking plans, vehicle settings and active draft between iPhone and Android.</p><div class="grid"><button class="secondary btn" id="copyBackupReport" type="button">Copy Backup</button><button class="secondary btn" id="importBackupReport" type="button">Import Backup</button></div><div aria-live="polite" class="small" id="backupStatusReport"></div></div>
+<div class="card"><h2>Daily net profit</h2><div class="tabsnote" id="reportDaily">No records for this month.</div></div>
+<div class="card"><h2>Important</h2><p class="tabsnote">Reports include completed actual results only. Uncompleted route estimates remain available in Route &amp; Stacking and are not included in Job History or Reports. This tracker does not connect to delivery platforms or bank accounts.</p></div>
+<details class="card"><summary><strong>Vehicle &amp; Rates Settings</strong></summary><section class="settings-embedded" id="settings">
+<div class="card">
+<h2>Vehicle profile</h2>
+<div class="grid">
+<div class="field"><label>Vehicle</label><input readonly="" value="Perodua Myvi SE 1.5"/></div>
+<div class="field"><label>Model year</label><input readonly="" value="2013"/></div>
+<div class="field"><label>Smooth traffic</label><input id="smoothRate" min=".1" step=".1" type="number" value="13"/></div>
+<div class="field"><label>Heavy traffic</label><input id="heavyRate" min=".1" step=".1" type="number" value="8.5"/></div>
+<div class="field"><label>Hard floor (gross RM/km)</label><input id="hardFloor" min="0" step=".01" type="number" value="0.63"/></div>
+<div class="field"><label>Preferred target (gross RM/km)</label><input id="targetRate" min="0" step=".01" type="number" value="1.2"/></div>
+</div>
+<div class="field"><label>Default uParcel commission (%)</label><input id="defaultCommission" max="100" min="0" step=".1" type="number" value="20"/></div>
+<div class="field"><label>Default wear &amp; maintenance (RM/km)</label><input id="defaultWear" min="0" step=".01" type="number" value="0.10"/></div>
+<div class="field"><label>Default fuel price (RM/L)</label><input id="defaultFuel" min="0" step=".01" type="number" value="1.99"/></div>
+<button class="primary full" id="saveSettings">Save vehicle settings</button>
+<div class="muted">Defaults: BUDI RON95 RM1.99/L and wear &amp; maintenance RM0.10/km. You can change these rates and save them here.</div>
+</div>
+<div class="card"><h2>Device backup / sync</h2><p class="tabsnote">Copy a backup on one device, then paste and import it on the other device. Import replaces the saved tracker data on this device.</p><div class="grid"><button class="secondary btn" id="copyBackupSettings" type="button">Copy Backup</button><button class="secondary btn" id="importBackupSettings" type="button">Import Backup</button></div><div aria-live="polite" class="small" id="backupStatusSettings"></div></div>
+<div class="card"><h2>Calculation method</h2>
+<p class="tabsnote" id="formulaNote">Round-trip km = delivery distance + empty return distance. Fuel = round-trip km ÷ selected km/L × fuel price. Commission = gross payout × commission rate. Wear provision = round-trip km × saved wear &amp; maintenance rate. Estimated net profit = payout after commission − fuel − wear provision − toll − parking/other − any manually entered extra-stop allowance.</p>
+<p class="tabsnote">Extra stops: 15 minutes handling time each. Extra-stop payment allowance defaults to RM0.00 because no helper payment is assumed. Enter an amount manually only when you actually pay someone or incur an extra stop-related cost. A job that meets the gross RM/km threshold can still have low or negative net profit.</p>
+</div>
 </section></details></section>
-
 </main>
-
 <!-- Compatibility controls retained for shared legacy calculation/report functions; hidden because v5 uses the unified four-tab interface. -->
-<div id="legacyCompat" hidden aria-hidden="true">
-<input id="actualKm" type="hidden" value="">
-<input id="payout" value="0"><input id="outKm" value="0"><input id="returnKm" value="0"><input id="toll" value="0"><input id="parking" value="0"><input id="commission" value="20"><input id="fuelPrice" value="1.99"><input id="stopAllowance" value="0"><input id="traffic" value="smooth"><input id="wearRate" value="0.10">
+<div aria-hidden="true" hidden="" id="legacyCompat">
+<input id="actualKm" type="hidden" value=""/>
+<input id="payout" value="0"/><input id="outKm" value="0"/><input id="returnKm" value="0"/><input id="toll" value="0"/><input id="parking" value="0"/><input id="commission" value="20"/><input id="fuelPrice" value="1.99"/><input id="stopAllowance" value="0"/><input id="traffic" value="smooth"/><input id="wearRate" value="0.10"/>
 <select id="platform"><option value="uParcel">uParcel</option></select>
 <button id="resetCalc" type="button"></button><button id="saveJob" type="button"></button>
 <div id="calcStatus"></div><div id="fuelCost"></div><div id="grossPerKm"></div><div id="heroPerKm"></div><div id="heroProfit"></div><div id="netPayout"></div><div id="netPerKm"></div><div id="totalCosts"></div><div id="totalKm"></div><div id="verdict"></div>
@@ -2150,16 +2141,9 @@ setTimeout(scheduleRouteEstimate,1200);
 })();
 </script>
 
-
-<script>/* v51: obsolete duplicate reset handler removed. */</script>
-
 <script>
 (()=>{const el=document.getElementById('preHubPostcode');if(!el)return;el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,5);});})();
 </script>
-
-
-
-
 <script>
 /* v40 canonical form model: one feeder record, one jobs array, shared rendering and live recalculation. */
 document.addEventListener('DOMContentLoaded',()=>{
@@ -2403,8 +2387,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.recalculateAll();
 });
 </script>
-
-
 <script>
 /* v44 calculation and numeric synchronization guard */
 (function(){
@@ -2568,8 +2550,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   else initV44();
 })();
 </script>
-
-
 <script>
 /* MyProfit v61 appearance preference. Isolated key; does not touch existing app records. */
 (()=>{
@@ -2652,8 +2632,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 })();
 
 </script>
-
-
 <script>
 /* MyProfit v61: input clear affordances, local GPS fallback and five-tab view behaviour. */
 (()=>{
@@ -2692,8 +2670,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.querySelector('#myProfitBottomNav button[data-view="weatherView"]')?.addEventListener('click',()=>{if(!window.__myProfitWeatherLoaded){window.__myProfitWeatherLoaded=true;window.__loadMyProfitWeather?.(window.__myProfitGpsCoords);}});
 })();
 </script>
-
-
 <script>
 (()=>{
  const filter=document.getElementById('jobsPeriodFilter');
@@ -2717,8 +2693,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
 })();
 </script>
-
-
 <script>
 /* v61 startup guard: render Stack on first load and keep the bottom bar in sync. */
 (()=>{
@@ -2743,5 +2717,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
 })();
 </script>
-
+<script src="app-v63.js" defer></script>
 </body></html>
