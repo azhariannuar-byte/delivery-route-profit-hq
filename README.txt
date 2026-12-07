@@ -204,3 +204,28 @@ MyProfit v61 - Blank Screen / Navigation Repair
 - Kept all six view sections and their existing IDs; Stack is the initial active view.
 - Preserved the existing green bar-chart icon assets byte-for-byte.
 - No storage keys, route/profit calculations, saved records, or Gemini settings were cleared.
+
+
+MYPROFIT v62 STABILITY BUILD (7 DECEMBER 2026)
+
+Changes in this build:
+- Unified the Start New Day controls in Stack and Toll so they share the same size, colour, border, radius, font weight and visual treatment.
+- Unified primary and secondary action styles across the Stack and Toll screens.
+- Route estimates now geocode the actual ordered route addresses and request a driving route from OSRM.
+- Removed the fabricated Haversine/postcode-centroid fallback from the active route-estimation path. If address resolution or routing fails, the app reports that the estimate is unavailable instead of displaying guessed kilometres or driving time.
+- Added a 20-second timeout to the routing request.
+- Route recalculation now responds to changes in delivery address fields as well as postcode fields.
+- Preserved existing localStorage keys, saved route records, settings and drafts. No broad localStorage clearing or destructive migration was added.
+- Updated the service worker cache name to myprofit-v62.
+
+Important service limitations:
+- Address lookup uses the public OpenStreetMap Nominatim service and route calculation uses the public OSRM demo service. Both are best-effort public services, subject to availability and usage policies; neither provides an SLA.
+- Toll suggestions remain planning estimates based on the app's existing toll data and postcode/corridor logic. They are not verified live toll-gate routing results. Confirm tolls using the actual navigation route.
+- Gemini and Cloudflare are not connected in this build. The core app is intended to work without either. Gemini can be added after the local app has been tested; the MyKalori Worker has not been changed or reused.
+
+Validation performed:
+- Extracted inline JavaScript and passed `node --check`.
+- Passed `node --check` on sw.js.
+- Parsed manifest.json successfully.
+- Checked literal HTML IDs and references; the remaining four references are generated/conditional fields.
+- A full Android-device interaction test has not been performed in this environment. Please test on the target phone before replacing the live PWA files.

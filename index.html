@@ -1,9 +1,9 @@
-<!-- MyProfit v61; GPS weather and light/dark mode; existing route and profit engines preserved -->
+<!-- MyProfit v62; stability, unified UI and address-based routing -->
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v61"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
+<meta name="theme-color" content="#ffffff" id="themeColorMeta"><meta name="app-version" content="v62"><meta name="description" content="Delivery job cost and profit tracker for independent couriers.">
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><title>MyProfit</title>
 <style>
 :root{--g:#0d4836;--g2:#147753;--gold:#f6bd45;--bg:#f1f6f2;--card:#fff;--ink:#193229;--muted:#65756e;--line:#dce7e0;--red:#a53b32;--green:#13734f}
@@ -337,6 +337,25 @@ nav.bottom-nav button span{display:block!important}
 [data-theme="dark"] .weather-rain-window strong{color:#fff!important}
 [data-theme="dark"] a{color:#9ce6b7!important}
 [data-theme="dark"] .jobs-legacy{border-color:#34413B!important}
+
+
+/* MyProfit v62: one shared action system across Stack and Toll */
+:root{--mp-action:#126b50;--mp-action-hover:#0e5b44;--mp-action-soft:#e9f5ef;--mp-action-border:#cfe6d9;--mp-action-shadow:0 4px 12px rgba(18,107,80,.14)}
+#startNewDayToll,#startNewDayStack{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-height:48px!important;padding:13px 16px!important;margin:0 0 12px!important;
+ border:1px solid var(--mp-action)!important;border-radius:14px!important;
+ background:var(--mp-action)!important;color:#fff!important;
+ box-shadow:var(--mp-action-shadow)!important;font:800 13px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif!important;
+ letter-spacing:0!important;text-align:center!important;cursor:pointer!important
+}
+#startNewDayToll:active,#startNewDayStack:active{background:var(--mp-action-hover)!important;transform:translateY(1px)}
+#stack .primary.btn,#tollPlannerView .primary.btn{background:var(--mp-action)!important;color:#fff!important;border:1px solid var(--mp-action)!important;border-radius:13px!important;box-shadow:var(--mp-action-shadow)!important}
+#stack .secondary.btn,#tollPlannerView .secondary.btn{background:var(--mp-action-soft)!important;color:var(--mp-action)!important;border:1px solid var(--mp-action-border)!important;border-radius:13px!important}
+#stack .card,#tollPlannerView .card{border-radius:17px!important}
+#stack button:focus-visible,#tollPlannerView button:focus-visible,#myProfitBottomNav button:focus-visible{outline:3px solid #6dbb96!important;outline-offset:2px!important}
+[data-theme="dark"] #startNewDayToll,[data-theme="dark"] #startNewDayStack{background:#176344!important;border-color:#287b58!important;color:#fff!important}
+[data-theme="dark"] #stack .secondary.btn,[data-theme="dark"] #tollPlannerView .secondary.btn{background:#294638!important;color:#dff5e8!important;border-color:#426b55!important}
 
 </style><style>
 /* MyProfit v57 — premium floating interface */
@@ -1923,28 +1942,41 @@ function routeCoordinateSequence(){
  return points;
 }
 async function estimateRouteAutomatically(){
- let coords;
- try{coords=routeCoordinateSequence();}
- catch(err){const validPostcodes=routePostcodesFromActiveForm();estimateStatus(validPostcodes.length?'Delivery postcode(s) detected. '+(err?.message||String(err)):'Cannot calculate route: '+(err?.message||String(err)));return;}
- document.querySelectorAll('[data-route-estimate-status]').forEach(el=>{if(/^Cannot calculate route:/i.test(el.textContent||''))el.textContent='';});
- // Instant synchronous fallback: write KM and driving time before the first network await.
- let fallbackKm=0;
- for(let i=1;i<coords.length;i++)fallbackKm+=haversineKm(coords[i-1],coords[i]);
- fallbackKm*=1.32;
- const fallbackMinutes=fallbackKm/42*60;
- writeEstimatedRoute(fallbackKm,fallbackMinutes,'Instant postcode Haversine fallback (1.32× road factor, 42 km/h)');
- estimateStatus('Instant postcode estimate shown. Requesting OSRM driving distance and duration to refine it…');
- const key=JSON.stringify({date:$('routeDate')?.value||$('stackDate')?.value||localDate(),coords});
+ const statusMessage='Resolving the actual route addresses. Please wait…';
+ estimateStatus(statusMessage);
+ const points=routePoints();
+ if(points.length<3){estimateStatus('Add at least one delivery stop with a full address before calculating the route.');return;}
+ const activeKey=routeEstimateKey();
+ const cached=readRouteEstimateCache(activeKey);
+ if(cached&&Number.isFinite(cached.km)&&Number.isFinite(cached.minutes)){
+  writeEstimatedRoute(cached.km,cached.minutes,'Cached OSRM route');
+  estimateStatus('Cached route result · '+Number(cached.km).toFixed(1)+' km · '+formatDuration(Math.round(cached.minutes))+' driving. Recalculate to refresh the route.');
+  return;
+ }
  try{
+  const coords=[];
+  for(let i=0;i<points.length;i++){
+   estimateStatus(`Resolving stop ${i+1} of ${points.length}: ${points[i]}`);
+   coords.push(await geocodeRoutePoint(points[i]));
+  }
   const coordPath=coords.map(p=>`${p.lon},${p.lat}`).join(';');
   const url=`https://router.project-osrm.org/route/v1/driving/${coordPath}?overview=false&steps=false`;
-  const response=await fetch(url);if(!response.ok)throw new Error('OSRM HTTP '+response.status);
-  const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error(data.message||'OSRM route unavailable');
-  const km=data.routes[0].distance/1000,minutes=data.routes[0].duration/60;
-  const value={km,minutes,source:'OSRM driving route using built-in postcode coordinates',savedAt:new Date().toISOString()};
-  saveRouteEstimateCache(key,value);writeEstimatedRoute(km,minutes,value.source);
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  let response;
+  try{response=await fetch(url,{signal:controller.signal,headers:{'Accept':'application/json'}});}finally{clearTimeout(timeout);}
+  if(!response.ok)throw new Error('Routing service returned HTTP '+response.status);
+  const data=await response.json();
+  if(data.code!=='Ok'||!data.routes?.length)throw new Error(data.message||'No driving route was returned');
+  const km=Number(data.routes[0].distance)/1000;
+  const minutes=Number(data.routes[0].duration)/60;
+  if(!Number.isFinite(km)||!Number.isFinite(minutes)||km<=0||minutes<=0)throw new Error('The routing service returned invalid distance or time');
+  const value={km,minutes,source:'OSRM driving route using geocoded full addresses',savedAt:new Date().toISOString()};
+  saveRouteEstimateCache(activeKey,value);
+  writeEstimatedRoute(km,minutes,value.source);
  }catch(err){
-  estimateStatus(`OSRM unavailable (${err.message||err}). Keeping the instant postcode estimate: ${fallbackKm.toFixed(1)} km · ${Math.round(fallbackMinutes)} min. Haversine estimate is approximate; Waze remains your navigation app.`);
+  const reason=err?.name==='AbortError'?'The routing request timed out.':(err?.message||String(err));
+  estimateStatus('Route estimate unavailable: '+reason+'. Check the full address and postcode, then try again. No distance or driving time has been guessed.');
  }
 }
 function builtInPostcodeCoordinate(place){
@@ -1984,12 +2016,12 @@ function triggerRouteEstimateNow(){clearTimeout(routeEstimateTimer);estimateRout
 $('calculateLoopToll')?.addEventListener('click',triggerRouteEstimateNow);$('calculateLoopStack')?.addEventListener('click',triggerRouteEstimateNow);
 ['home','helper','helperAddr','preHub','preHubPostcode','hub','returnViaHub','routeDate'].forEach(id=>$(id)?.addEventListener('change',triggerRouteEstimateNow));
  ['preHub','preHubPostcode'].forEach(id=>$(id)?.addEventListener('input',scheduleRouteEstimate));
-$('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode'))scheduleRouteEstimate();});
-$('tollPlannerView')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode'))triggerRouteEstimateNow();});
-$('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-postcode'))scheduleRouteEstimate();});
-$('stackJobs')?.addEventListener('change',e=>{if(e.target.matches('.sj-postcode'))triggerRouteEstimateNow();});
-$('stops')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode'))scheduleRouteEstimate();});
-$('stops')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode'))triggerRouteEstimateNow();});
+$('tollPlannerView')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode,.stop-address'))scheduleRouteEstimate();});
+$('tollPlannerView')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode,.stop-address'))triggerRouteEstimateNow();});
+$('stackJobs')?.addEventListener('input',e=>{if(e.target.matches('.sj-postcode,.sj-name'))scheduleRouteEstimate();});
+$('stackJobs')?.addEventListener('change',e=>{if(e.target.matches('.sj-postcode,.sj-name'))triggerRouteEstimateNow();});
+$('stops')?.addEventListener('input',e=>{if(e.target.matches('.stop-postcode,.stop-address'))scheduleRouteEstimate();});
+$('stops')?.addEventListener('change',e=>{if(e.target.matches('.stop-postcode,.stop-address'))triggerRouteEstimateNow();});
 $('add')?.addEventListener('click',scheduleRouteEstimate);
 // Direct expense inputs stay identical across both route tabs.
 function syncExpenseFields(fromId,toId){const a=$(fromId),b=$(toId);if(a&&b&&b.value!==a.value)b.value=a.value;window.recalculateAll?.();}
