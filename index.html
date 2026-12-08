@@ -82,7 +82,7 @@ label{color:#6b7280}
 </head>
 <body>
 <div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v90</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v91</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -211,14 +211,23 @@ function refreshFuelOptions(){
 }
 function persistWorkerUrl(){const v=$("routeWorkerUrl").value.trim();if(v)localStorage.setItem(ROUTE_WORKER_KEY,v);else localStorage.removeItem(ROUTE_WORKER_KEY);saveActiveDraft()}
 function buildWorkerStops(){
- const stops=[{address:"Subang Bestari, Shah Alam, Selangor",postcode:"40150"}];
- if($("helper").checked)stops.push({address:"Gugusan Melur, Selangor",postcode:"47810"});
- feeders.forEach(f=>{if(f.postcode)stops.push({address:String(f.name||"Feeder stop"),postcode:String(f.postcode)})});
- stops.push({address:"Konica Minolta Business Solutions, Infinite Centre, Lot 1 Jalan 13/6, Petaling Jaya",postcode:"46200"});
- routes.forEach(r=>{if(r.postcode){stops.push({address:String(r.name||"Delivery address"),postcode:String(r.postcode)});if(r.returnHub)stops.push({address:"Konica Minolta Business Solutions, Infinite Centre, Lot 1 Jalan 13/6, Petaling Jaya",postcode:"46200"})}});
- if($("helper").checked)stops.push({address:"Gugusan Melur, Selangor",postcode:"47810"});
- stops.push({address:"Subang Bestari, Shah Alam, Selangor",postcode:"40150"});
+ const stops=[{address:"Subang Bestari, Shah Alam, Selangor",postcode:"40150",kind:"home"}];
+ if($("helper").checked)stops.push({address:"Gugusan Melur, Selangor",postcode:"47810",kind:"gugusan"});
+ feeders.forEach(f=>{if(f.postcode)stops.push({address:String(f.name||"Feeder stop"),postcode:String(f.postcode),kind:"feeder"})});
+ stops.push({address:"Konica Minolta Business Solutions, Infinite Centre, Lot 1 Jalan 13/6, Petaling Jaya",postcode:"46200",kind:"konica"});
+ routes.forEach(r=>{if(r.postcode){stops.push({address:String(r.name||"Delivery address"),postcode:String(r.postcode),kind:"delivery"});if(r.returnHub)stops.push({address:"Konica Minolta Business Solutions, Infinite Centre, Lot 1 Jalan 13/6, Petaling Jaya",postcode:"46200",kind:"konica"})}});
+ if($("helper").checked)stops.push({address:"Gugusan Melur, Selangor",postcode:"47810",kind:"gugusan"});
+ stops.push({address:"Subang Bestari, Shah Alam, Selangor",postcode:"40150",kind:"home"});
  return stops;
+}
+function handlingMinutesForStops(stops){
+ return stops.reduce((total,stop)=>{
+  const kind=stop.kind||(stop===HOME?"home":stop===HELPER?"gugusan":stop===HUB?"konica":routes.includes(stop)?"delivery":feeders.includes(stop)?"feeder":"other");
+  if(kind==="gugusan")return total+15;
+  if(kind==="konica")return total+30;
+  if(kind==="delivery")return total+20;
+  return total;
+ },0);
 }
 function renderCalculatedEstimate(stops){
  const bufferedKm=estimate.km*(1+Math.max(0,num($("safetyBuffer").value))/100);
@@ -298,7 +307,7 @@ async function calculateLoopWithWorker(){
     if(!response.ok||!data||!data.ok||!Number.isFinite(Number(data.distanceKm))||!Number.isFinite(Number(data.durationMinutes))){
      throw new Error(data?.error||`Route Worker failed (HTTP ${response.status})`);
     }
-    estimate={km:Number(data.distanceKm),drive:Number(data.durationMinutes),work:Number(data.durationMinutes)+stops.length*15,toll:tollProfile(activeStops())};
+    estimate={km:Number(data.distanceKm),drive:Number(data.durationMinutes),work:Number(data.durationMinutes)+handlingMinutesForStops(stops),toll:tollProfile(activeStops())};
     renderCalculatedEstimate(stops);toast(geocoded.usedPostcodeFallback?"Street route calculated · postcode coordinates used for fixed/unmatched stops":"Street route calculated");return;
    }finally{clearTimeout(timer)}
   }catch(error){
@@ -323,7 +332,7 @@ function renderFeeders(){
 function hav(a,b){const rad=x=>x*Math.PI/180,R=6371,d1=rad(b[0]-a[0]),d2=rad(b[1]-a[1]),q=Math.sin(d1/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(d2/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
 function activeStops(){let s=[HOME];if($("helper").checked)s.push(HELPER);feeders.forEach(f=>{if(f.postcode)s.push(f)});s.push(HUB);routes.forEach(r=>{if(r.postcode){s.push(r);if(r.returnHub)s.push(HUB)}});if($("helper").checked)s.push(HELPER);s.push(HOME);return s}
 function tollProfile(stops){const pcs=stops.map(s=>Number(String(s.postcode).match(/\d{5}/)?.[0]||0));let t=0;const max=Math.max(0,...pcs);if(max>=47000&&max<48000)t+=1.8;if(max>=46000&&max<47000)t+=2.1;if(max>=43000&&max<44000)t+=1.85;if(max>=50000)t+=1.6;if($("helper").checked)t+=6.5;return t*1.1}
-function calc(){const stops=activeStops();let km=0,valid=true;for(let i=1;i<stops.length;i++){const a=coord(stops[i-1].postcode),b=coord(stops[i].postcode);if(!a||!b){valid=false;break}km+=hav(a,b)*1.32}if(!valid){km=0;}const drive=km/42*60,handling=stops.length*15;estimate={km,drive,work:drive+handling,toll:tollProfile(stops)};const bufferedKm=km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=bufferedKm.toFixed(1)+" km";$("workTime").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;$("tollKm").textContent=$("loopKm").textContent;$("tollTime").textContent=$("workTime").textContent;$("baseToll").textContent=money(estimate.toll);$("bufferToll").textContent=money(estimate.toll*1.1);$("loopSummary").textContent=stops.map(s=>s.name||s.label||s.postcode).join(" → ");calcProfit();saveActiveDraft();return valid}
+function calc(){const stops=activeStops();let km=0,valid=true;for(let i=1;i<stops.length;i++){const a=coord(stops[i-1].postcode),b=coord(stops[i].postcode);if(!a||!b){valid=false;break}km+=hav(a,b)*1.32}if(!valid){km=0;}const drive=km/42*60,handling=handlingMinutesForStops(stops);estimate={km,drive,work:drive+handling,toll:tollProfile(stops)};const bufferedKm=km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=bufferedKm.toFixed(1)+" km";$("workTime").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;$("tollKm").textContent=$("loopKm").textContent;$("tollTime").textContent=$("workTime").textContent;$("baseToll").textContent=money(estimate.toll);$("bufferToll").textContent=money(estimate.toll*1.1);$("loopSummary").textContent=stops.map(s=>s.name||s.label||s.postcode).join(" → ");calcProfit();saveActiveDraft();return valid}
 function totalPayout(){return routes.reduce((s,r)=>s+num(r.payout),0)+feeders.reduce((s,f)=>s+num(f.payout),0)}
 function syncGross(){const g=totalPayout();$("gross").value=g.toFixed(2);$("grossDisplay").textContent=money(g);$("afterCommission").textContent=money(g*.8)}
 function calcProfit(){
