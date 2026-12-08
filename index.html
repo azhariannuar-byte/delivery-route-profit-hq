@@ -82,7 +82,7 @@ label{color:#6b7280}
 </head>
 <body>
 <div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v88</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v89</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -268,13 +268,12 @@ async function calculateLoopWithWorker(){
  if(url){
   try{
    toast("Finding delivery locations…");
-   const coordinates=await geocodeRouteStopsInBrowser(stops);
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
    try{
     const response=await fetch(url.replace(/\/+$/,""),{
      method:"POST",
      headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({coordinates}),
+     body:JSON.stringify({stops}),
      signal:controller.signal
     });
     let data;
@@ -288,7 +287,7 @@ async function calculateLoopWithWorker(){
   }catch(error){
    console.warn("Street route unavailable; using offline postcode estimate",error);
    calc();
-   toast("Street routing unavailable — offline estimate used");
+   toast("Street route failed: "+String(error?.message||"unknown error").slice(0,90)+" — offline estimate used");
    return;
   }
  }
