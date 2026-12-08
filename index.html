@@ -82,7 +82,7 @@ label{color:#6b7280}
 </head>
 <body>
 <div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v89</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v90</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -230,14 +230,24 @@ function renderCalculatedEstimate(stops){
  calcProfit();saveActiveDraft();
 }
 async function geocodeRouteStop(stop,index){
- const query=[stop.address,stop.postcode,"Malaysia"].filter(Boolean).join(", ");
+ const postcode=String(stop.postcode||"").match(/\d{5}/)?.[0]||"";
+ const query=[stop.address,postcode,"Malaysia"].filter(Boolean).join(", ");
+ // Fixed route anchors use the app's existing postcode coordinate table. This
+ // avoids making the entire route depend on Photon resolving Subang Bestari,
+ // Gugusan Melur or the Konica Minolta hub on every calculation.
+ const fixedPostcodes={"40150":true,"46200":true,"47810":true};
+ if(fixedPostcodes[postcode]){
+  const known=coord(postcode);
+  if(known)return {lat:known[0],lon:known[1],source:"known-postcode"};
+ }
  const endpoint=new URL("https://photon.komoot.io/api/");
  endpoint.searchParams.set("q",query);
  endpoint.searchParams.set("limit","1");
  endpoint.searchParams.set("lat","3.0738");
  endpoint.searchParams.set("lon","101.5183");
- endpoint.searchParams.set("countrycode","my");
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ endpoint.searchParams.set("lang","en");
+ let photonError="";
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
  try{
   const response=await fetch(endpoint.toString(),{method:"GET",headers:{Accept:"application/json"},signal:controller.signal,mode:"cors"});
   if(!response.ok)throw new Error("Photon HTTP "+response.status);
@@ -245,35 +255,42 @@ async function geocodeRouteStop(stop,index){
   if(!Array.isArray(point)||point.length<2)throw new Error("No matching location found");
   const lon=Number(point[0]),lat=Number(point[1]);
   if(!Number.isFinite(lon)||!Number.isFinite(lat)||lon<99||lon>120||lat<0||lat>10)throw new Error("Result is outside Malaysia");
-  return {lat,lon};
+  return {lat,lon,source:"photon"};
  }catch(error){
-  throw new Error(`Stop ${index+1} (${query}): ${error.name==="AbortError"?"Photon request timed out":error.message}`);
+  photonError=error.name==="AbortError"?"Photon timed out":error.message;
  }finally{clearTimeout(timer)}
+ // If the address service is unavailable, use the postcode centroid already
+ // maintained by MyProfit. This is an approximate fallback, not an exact door.
+ const fallback=coord(postcode);
+ if(fallback)return {lat:fallback[0],lon:fallback[1],source:"postcode-fallback",warning:photonError};
+ throw new Error(`Stop ${index+1} (${query}): ${photonError||"No geocoding result"}; no postcode fallback is available`);
 }
 async function geocodeRouteStopsInBrowser(stops){
- const coordinates=new Array(stops.length);
+ const results=new Array(stops.length);
  let next=0;
  const worker=async()=>{
   while(true){
    const index=next++;
    if(index>=stops.length)return;
-   coordinates[index]=await geocodeRouteStop(stops[index],index);
+   results[index]=await geocodeRouteStop(stops[index],index);
   }
  };
  await Promise.all(Array.from({length:Math.min(4,stops.length)},()=>worker()));
- return coordinates;
+ return {coordinates:results.map(({lat,lon})=>({lat,lon})),usedPostcodeFallback:results.some(r=>r.source!=="photon"),sources:results.map(r=>r.source)};
 }
 async function calculateLoopWithWorker(){
  const stops=buildWorkerStops(),url=$("routeWorkerUrl").value.trim();
  if(url){
   try{
    toast("Finding delivery locations…");
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+   const geocoded=await geocodeRouteStopsInBrowser(stops);
+   const coordinates=geocoded.coordinates;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
    try{
     const response=await fetch(url.replace(/\/+$/,""),{
      method:"POST",
      headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({stops}),
+     body:JSON.stringify({coordinates}),
      signal:controller.signal
     });
     let data;
@@ -282,12 +299,12 @@ async function calculateLoopWithWorker(){
      throw new Error(data?.error||`Route Worker failed (HTTP ${response.status})`);
     }
     estimate={km:Number(data.distanceKm),drive:Number(data.durationMinutes),work:Number(data.durationMinutes)+stops.length*15,toll:tollProfile(activeStops())};
-    renderCalculatedEstimate(stops);toast("Street route calculated");return;
+    renderCalculatedEstimate(stops);toast(geocoded.usedPostcodeFallback?"Street route calculated · postcode coordinates used for fixed/unmatched stops":"Street route calculated");return;
    }finally{clearTimeout(timer)}
   }catch(error){
    console.warn("Street route unavailable; using offline postcode estimate",error);
    calc();
-   toast("Street route failed: "+String(error?.message||"unknown error").slice(0,90)+" — offline estimate used");
+   toast("Street routing unavailable — offline estimate used");
    return;
   }
  }
