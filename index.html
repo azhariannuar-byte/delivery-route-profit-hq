@@ -8,6 +8,7 @@
 <link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png">
 <title>MyProfit</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root{--green:#0d4937;--green2:#167653;--bg:#f3f7f4;--card:#fff;--ink:#18352a;--muted:#65766d;--line:#e5ece8;--soft:#f3f7f5;--red:#a53b32;--gold:#f3c45a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 header{background:linear-gradient(135deg,#0d4937,#16835e);color:white;padding:17px 16px 19px;border-radius:0 0 22px 22px}.head{max-width:760px;margin:auto;display:flex;justify-content:space-between;align-items:center}.brand{font-size:22px;font-weight:850}.sub{font-size:11px;color:#d7ebe0}.prayer{max-width:760px;margin:10px auto 0;padding:9px 12px;border-radius:12px;background:#ffffff1b;font-size:12px;display:flex;justify-content:space-between;gap:8px}
@@ -38,10 +39,42 @@ label{display:block;font-size:11px;font-weight:750;color:#455b50;margin:0 0 5px}
 #jobs #jobsDayJump{width:100%;max-width:145px;height:30px;min-height:30px;padding:3px 6px;font-size:11px}
 @media(max-width:360px){#jobs .period-navigator{gap:5px;padding:7px}#jobs .period-navigator>.btn{padding:6px 7px;font-size:11px}}
 
+
+
+/* MyProfit v83 — clean fintech / health design system */
+:root{
+ --green:#0f5132;--green2:#198754;--bg:#f4f7f5;--card:#ffffff;
+ --ink:#111827;--muted:#6b7280;--line:#e2e8f0;--soft:#e8f5ee;
+ --red:#a53b32;--gold:#f3c45a;
+}
+*{box-sizing:border-box}
+html,body,button,input,select,textarea{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif}
+body{background:#f4f7f5;color:#111827;font-variant-numeric:tabular-nums}
+header{background:linear-gradient(135deg,#0f5132,#198754)}
+.sub{color:#e2f4e9}
+.card{background:#fff;border-radius:20px;padding:18px;border:1px solid #e2e8f0;box-shadow:0 2px 10px rgba(15,81,50,.04);margin-bottom:14px}
+.metric,.profit-mini,.record,.period-navigator{border-radius:14px;padding:12px 14px;background:#f7faf8;border:1px solid #edf2ef}
+.metric .k,.profit-mini .k,.muted{color:#6b7280}
+.metric .v,.profit-mini .v,.prayer strong,.prayer-countdown,.timer,.money,.currency,.distance,.km-value{font-variant-numeric:tabular-nums}
+input:not([type=checkbox]),select{border-radius:12px;height:46px;min-height:46px;border:1.5px solid #cbd5e1;padding:0 12px;font-size:15px;color:#111827}
+textarea{border-radius:12px;border:1.5px solid #cbd5e1;padding:12px;font-size:15px;color:#111827}
+textarea{padding:12px}
+.actual-odometer-field>input,.shift-time-fields input{height:46px;min-height:46px;padding:0 12px;border:1.5px solid #cbd5e1;border-radius:12px}
+.btn{border-radius:14px;font-family:inherit;font-weight:600}
+.btn.primary{height:48px;min-height:48px;background:#0f5132;color:#fff}
+.btn.secondary{height:42px;min-height:42px;background:#f0fdf4;color:#0f5132;border:1px solid #bbf7d0}
+.bottom-nav{background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid #e2e8f0}
+.bottom-nav button.active{background:#0f5132;color:#fff}
+.pill{background:#e8f5ee;color:#0f5132}
+.section-title{color:#0f5132}
+label{color:#6b7280}
+.route-card{border-radius:16px;border:1px solid #e2e8f0}
+.surau-actions a{background:#e8f5ee;color:#0f5132}
 </style>
 </head>
 <body>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v82</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v83</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -310,9 +343,18 @@ function showPrayerToast(message,sticky=false){
  if(!sticky)prayerToastTimer=setTimeout(()=>{box.hidden=true},5000);
 }
 $("dismissPrayerToast").onclick=()=>{$("prayerToast").hidden=true;clearTimeout(prayerToastTimer);prayerToastTimer=null;prayerToastDismissed=true};
+let prayerToastBannerTimer=null;
+function showPrayerToastBanner(sticky=false){
+ const banner=$("prayerToastBanner"),message=$("prayerToastMsg");
+ if(!banner||!message)return;
+ message.textContent="Prayer Sound Alerts Active — 10-min early warning enabled for Zuhur, Asar & Maghrib";
+ banner.style.display="flex";
+ clearTimeout(prayerToastBannerTimer);prayerToastBannerTimer=null;
+ if(!sticky)prayerToastBannerTimer=setTimeout(()=>{banner.style.display="none";prayerToastBannerTimer=null},5000);
+}
 function showPrayerAlertsTapped(){
  prayerToastDismissed=false;
- showPrayerToast("Prayer Sound Alerts Active — 10-min early warning enabled for Zuhur, Asar & Maghrib",false);
+ showPrayerToastBanner(false);
  updatePrayer();
 }
 async function loadPrayer(){try{const r=await fetch("https://api.aladhan.com/v1/timingsByCity?city=Shah%20Alam&country=Malaysia&method=17");if(!r.ok)throw Error();const j=await r.json();prayerData=j.data.timings;$("prayerTimes").textContent=["Fajr","Dhuhr","Asr","Maghrib","Isha"].map(k=>prayerLabels[k]+" "+prayerData[k]).join(" · ");updatePrayer()}catch{$("prayerTimes").textContent="Prayer times unavailable. Check internet connection."}}
@@ -336,9 +378,10 @@ function updatePrayer(){
   }
  }
  if(warningPrayer){
-  if(!prayerToastDismissed)showPrayerToast(warningPrayer+" prayer in 10 minutes. Prepare for prayer.",true);
+  if(!prayerToastDismissed)showPrayerToastBanner(true);
  }else{
   prayerToastDismissed=false;
+  if(prayerToastBannerTimer===null)$("prayerToastBanner").style.display="none";
   if(prayerToastTimer===null)$("prayerToast").hidden=true;
  }
 }
