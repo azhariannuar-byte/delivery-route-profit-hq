@@ -16,11 +16,10 @@ main{max-width:760px;margin:auto;padding:12px}.view{display:none}.view.active{di
 label{display:block;font-size:11px;font-weight:750;color:#455b50;margin:0 0 5px}input,select,textarea{width:100%;min-width:0;border:1px solid #cbd9d0;border-radius:12px;background:#fff;color:var(--ink);padding:10px;font:inherit}input[type=checkbox]{width:18px;height:18px;min-width:18px;margin:0;accent-color:var(--green);vertical-align:middle}input:focus,select:focus,textarea:focus{outline:2px solid #16835e33;border-color:var(--green2)}.field{margin-bottom:10px}.inline-check{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin:8px 0 12px}.inline-check label{margin:0;font-size:12px}.btn{border:0;border-radius:11px;padding:11px 13px;font:750 12px system-ui;cursor:pointer;min-height:40px}.primary{background:var(--green);color:white}.secondary{background:var(--soft);color:var(--green)}.danger{background:#fbeae8;color:var(--red)}.gold{background:#fff4d7;color:#6b5014}.full{width:100%}.muted{color:var(--muted);font-size:11px}.pill{display:inline-flex;align-items:center;border-radius:99px;padding:5px 10px;background:#e8f3eb;color:var(--green);font-size:10px;font-weight:800}.analysis-list{margin:10px 0 0;padding-left:22px;display:grid;gap:10px;font-size:12px;line-height:1.5;color:var(--ink)}.analysis-list li{padding-left:2px}.analysis-list strong{font-size:12px}.saved-delete{min-height:26px;padding:4px 8px;font-size:10px;background:#fbeae8;color:#a83232;border:1px solid #f1c9c6}.route-card{border:1px solid var(--line);border-radius:15px;padding:12px;margin:9px 0;background:#fff}.route-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.route-head strong{font-size:13px}.xbtn{width:30px;height:30px;min-height:30px;padding:0;border-radius:9px;font-size:17px;line-height:1}.route-return{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;margin:8px 0 0}.route-return label{margin:0;font-size:11px}.bottom-nav{position:fixed;z-index:20;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:7px 7px calc(7px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.bottom-nav button{border:0;background:transparent;color:#63736b;border-radius:12px;padding:8px 2px;font-size:10px;font-weight:750}.bottom-nav button.active{background:var(--soft);color:var(--green)}.bottom-nav span{display:block;font-size:17px;margin-bottom:1px}.strip{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 8px;scroll-snap-type:x mandatory}.hour{flex:0 0 76px;min-width:76px;background:#f3f7f4;border:1px solid var(--line);border-radius:13px;padding:9px;text-align:center;scroll-snap-align:start}.hour .time{font-weight:850;font-size:12px}.rainbar{height:42px;width:9px;background:#dce9ef;border-radius:99px;margin:7px auto;display:flex;align-items:end;overflow:hidden}.rainbar i{display:block;width:100%;background:#3d94c5;border-radius:99px}.hour .temp{font-weight:800;font-size:13px}.hour .rain{font-size:11px}.hour .mm{font-size:10px;color:var(--muted);margin-top:3px}.dayrow{border-top:1px solid var(--line);padding:11px 0}.daytop{display:flex;justify-content:space-between;gap:8px;align-items:center}.daytop strong{font-size:12px}.daydetail{display:none;padding:8px 0 0}.daydetail.open{display:block}.record{padding:9px;background:#f7faf8;border-radius:11px;margin:7px 0;font-size:11px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.toast{position:fixed;z-index:99;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#173e30;color:#fff;padding:11px 15px;border-radius:13px;max-width:90vw;box-shadow:0 4px 20px #0003;font-size:12px}.hide{display:none!important}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.quick button{padding:10px 4px}.location{font-size:13px;font-weight:800}.status{font-size:11px}.surau-item{padding:10px 0;border-bottom:1px solid var(--line)}.surau-item:last-child{border:0}.surau-actions{display:flex;gap:7px;margin-top:7px}.surau-actions a{background:var(--soft);color:var(--green);border-radius:9px;padding:7px 10px;text-decoration:none;font-size:11px;font-weight:800}
 @media(max-width:390px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.metric .v{font-size:17px}}
 .fare-grid{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:8px;align-items:end}.fare-grid .field{margin-bottom:8px}.verdict-good{background:#e3f4e9;color:#12633f}.verdict-thin{background:#fff2d8;color:#765514}.verdict-loss{background:#fde8e6;color:#a52e28}.metric .v{font-variant-numeric:tabular-nums}.card h2{font-weight:800;letter-spacing:-.01em}.route-card{border-radius:16px;border-color:#e5ece8}@media(max-width:350px){.fare-grid{grid-template-columns:1fr 105px}}\n
-/* Prayer sound alert visual confirmation */
-.prayer-alert-banner{background:#e2f4e8;color:#14533c;border:1px solid #a8d7b8;border-radius:12px;padding:11px 13px;margin:10px 12px;font-size:12px;font-weight:850;line-height:1.4}
-.prayer-alert-banner[hidden]{display:none}
-.global-prayer-alert{margin:10px 12px 0}
-#surau .prayer-alert-banner{margin:0 0 12px}
+/* Floating amber prayer alert toast */
+.prayer-toast{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;background:#fff2cc;color:#754600;border:1px solid #edc45b;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(35,27,8,.2);font-size:13px;font-weight:800;line-height:1.4}
+.prayer-toast[hidden]{display:none}
+.prayer-toast button{flex:0 0 auto;border:0;background:transparent;color:#754600;font-size:24px;line-height:1;padding:0 2px;min-width:28px;min-height:28px}
 /* Jobs tab layout and profitability summaries */
 #jobs .jobs-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0}
 #jobs .period{min-width:0;min-height:38px;padding:8px 4px;background:#f3f7f5;color:#29483a;font-weight:750;border:1px solid #e0e9e3}
@@ -42,8 +41,7 @@ label{display:block;font-size:11px;font-weight:750;color:#455b50;margin:0 0 5px}
 </style>
 </head>
 <body>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v80</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
-<div class="prayer-alert-banner global-prayer-alert" id="globalPrayerAlertBanner" hidden>Prayer Sound Alerts Active — Early warning 10 mins before Dhuhr, Asr &amp; Maghrib</div>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v81</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -90,11 +88,11 @@ label{display:block;font-size:11px;font-weight:750;color:#455b50;margin:0 0 5px}
 <div class="actions"><button class="btn secondary" id="exportCsv">Export CSV</button><button class="btn secondary" id="copyBackup">Copy JSON Backup</button><button class="btn secondary" id="toggleImport" aria-expanded="false">Import JSON Backup</button></div><div id="importJsonBox" style="display:none;"><div class="field" style="margin-top:10px"><label>Import JSON backup</label><textarea id="importJson" rows="2" placeholder="Paste exported JSON here"></textarea><button class="btn secondary full" id="importBackup" style="margin-top:6px">Import backup</button></div></div>
 </div></section>
 <section id="weather" class="view"><div class="card"><div class="row"><h2>Weather & air quality</h2><span id="aqiBadge" class="pill">AQI —</span></div><div id="weatherLocation" class="location">Detecting location…</div><div id="weatherStatus" class="muted">Using device location where available</div><div class="strip" id="weatherStrip" style="margin-top:12px"></div><div class="grid" id="weatherSummary" style="margin-top:10px"><div class="metric"><div class="k">Current Temp & Condition</div><div class="v" id="wxCurrent">—</div></div><div class="metric"><div class="k">RealFeel / Apparent Temp</div><div class="v" id="wxFeels">—</div></div><div class="metric"><div class="k">Today’s High / Low</div><div class="v" id="wxHighLow">—</div></div><div class="metric"><div class="k">Humidity & Wind</div><div class="v" id="wxHumidityWind">—</div></div></div></div></section>
-<section id="surau" class="view"><div class="prayer-alert-banner" id="prayerAlertBanner" hidden>Prayer Sound Alerts Active — Early warning 10 mins before Dhuhr, Asr &amp; Maghrib</div><div class="card"><h2>Nearby masjid & surau</h2><div id="surauStatus" class="muted">Location is needed to search within 5 km.</div><button class="btn primary full" id="refreshSurau" style="margin-top:10px">Refresh My Location</button><div id="surauList" style="margin-top:10px"></div></div>
+<section id="surau" class="view"><div class="card"><h2>Nearby masjid & surau</h2><div id="surauStatus" class="muted">Location is needed to search within 5 km.</div><button class="btn primary full" id="refreshSurau" style="margin-top:10px">Refresh My Location</button><div id="surauList" style="margin-top:10px"></div></div>
 <div class="card"><h2>Prayer times · Selangor</h2><div class="muted" id="prayerTimes">Loading prayer times…</div><div class="actions"><button class="btn secondary" id="enableAlerts">Enable Sound Alerts</button><button class="btn secondary" id="testChime">Test Prayer Chime</button><button class="btn secondary" id="icsExport">Export 365-day calendar (.ics)</button></div><div class="muted" id="alertStatus" style="margin-top:8px">Sound alerts are off.</div></div></section>
 </main>
 <nav class="bottom-nav" id="bottomNav"><button class="active" data-tab="stack"><span>▦</span>Stack</button><button data-tab="toll"><span>▤</span>Toll</button><button data-tab="jobs"><span>▣</span>Jobs</button><button data-tab="weather"><span>☁</span>Weather</button><button data-tab="surau"><span>⌂</span>Surau</button></nav>
-<div id="toast" class="toast hide" role="status"></div>
+<div id="toast" class="toast hide" role="status"></div><div id="prayerToast" class="prayer-toast" role="status" aria-live="polite" hidden><span id="prayerToastText"></span><button type="button" id="dismissPrayerToast" aria-label="Dismiss prayer alert">×</button></div>
 <script>
 "use strict";
 const KEYS={records:"smartRouteOptimizerRecordsV1",stack:"profit_tracker_active_draft_v1",toll:"smart_route_planner_active_draft_v1",feeders:"drph_feeder_stops_v1",taps:"drph_quick_toll_history_v22",theme:"myprofit_theme_preference_v1"};
@@ -299,11 +297,20 @@ async function refreshSurau(){
   renderSurauList(list,list.length?"OpenStreetMap results within 5 km":"No OpenStreetMap places found within 5 km.");
  }catch(e){
   const fallback=builtInSurauFallback.map(x=>({...x,d:hav(coords,[x.lat,x.lon])})).sort((a,b)=>a.d-b.d).slice(0,8);
-  renderSurauList(fallback,"Overpass unavailable — showing built-in nearby-area locations (distances calculated from your GPS position).");
+  renderSurauList(fallback,"Nearest masjids & suraus based on your GPS position.");
  }
 }
 $("refreshSurau").onclick=refreshSurau;
-let prayerData=null,alertsOn=false,lastWarn={};async function loadPrayer(){try{const r=await fetch("https://api.aladhan.com/v1/timingsByCity?city=Shah%20Alam&country=Malaysia&method=17");if(!r.ok)throw Error();const j=await r.json();prayerData=j.data.timings;$("prayerTimes").textContent=["Fajr","Dhuhr","Asr","Maghrib","Isha"].map(k=>k+" "+prayerData[k]).join(" · ");updatePrayer()}catch{$("prayerTimes").textContent="Prayer times unavailable. Check internet connection."}}
+let prayerData=null,alertsOn=false,lastWarn={},prayerToastTimer=null,prayerToastDismissed=false;
+const prayerLabels={Fajr:"Subuh/Fajr",Dhuhr:"Zuhur",Asr:"Asar",Maghrib:"Maghrib",Isha:"Isyak/Isha"};
+function showPrayerToast(message,sticky=false){
+ const box=$("prayerToast");if(!box)return;
+ $("prayerToastText").textContent=message;box.hidden=false;
+ clearTimeout(prayerToastTimer);prayerToastTimer=null;
+ if(!sticky)prayerToastTimer=setTimeout(()=>{box.hidden=true},5000);
+}
+$("dismissPrayerToast").onclick=()=>{$("prayerToast").hidden=true;clearTimeout(prayerToastTimer);prayerToastTimer=null;prayerToastDismissed=true};
+async function loadPrayer(){try{const r=await fetch("https://api.aladhan.com/v1/timingsByCity?city=Shah%20Alam&country=Malaysia&method=17");if(!r.ok)throw Error();const j=await r.json();prayerData=j.data.timings;$("prayerTimes").textContent=["Fajr","Dhuhr","Asr","Maghrib","Isha"].map(k=>prayerLabels[k]+" "+prayerData[k]).join(" · ");updatePrayer()}catch{$("prayerTimes").textContent="Prayer times unavailable. Check internet connection."}}
 function updatePrayer(){
  if(!prayerData)return;
  const now=new Date(),names=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
@@ -311,20 +318,24 @@ function updatePrayer(){
  for(const n of names){const [h,m]=prayerData[n].split(":").map(Number),d=new Date();d.setHours(h,m,0,0);if(d>now){next=n;when=d;break}}
  if(!next){next="Fajr";when=new Date();when.setDate(when.getDate()+1);const [h,m]=prayerData.Fajr.split(":").map(Number);when.setHours(h,m,0,0)}
  const sec=Math.max(0,Math.floor((when-now)/1000));
- $("prayerCurrent").textContent="Next prayer · "+next;
+ $("prayerCurrent").textContent="Next prayer · "+prayerLabels[next];
  $("prayerCountdown").textContent=[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(x=>String(x).padStart(2,"0")).join(":");
- let withinEarlyWindow=false;
+ let warningPrayer=null;
  for(const n of ["Dhuhr","Asr","Maghrib"]){
   const [h,m]=prayerData[n].split(":").map(Number),d=new Date();d.setHours(h,m,0,0);
   const diff=(d-now)/60000;
-  if(diff>=0&&diff<=15)withinEarlyWindow=true;
+  if(diff>=0&&diff<=10&&!warningPrayer)warningPrayer=n;
   if(alertsOn&&Math.round(diff)===10&&lastWarn[n]!==today()){
    lastWarn[n]=today();playPrayerChime();
-   if("Notification"in window&&Notification.permission==="granted")new Notification(n+" in 10 minutes");
+   if("Notification"in window&&Notification.permission==="granted")new Notification(prayerLabels[n]+" in 10 minutes");
   }
  }
- const showBanner=alertsOn||withinEarlyWindow;
- ["prayerAlertBanner","globalPrayerAlertBanner"].forEach(id=>{const el=$(id);if(el)el.hidden=!showBanner});
+ if(warningPrayer){
+  if(!prayerToastDismissed)showPrayerToast(warningPrayer+" prayer in 10 minutes. Prepare for prayer.",true);
+ }else{
+  prayerToastDismissed=false;
+  if(prayerToastTimer===null)$("prayerToast").hidden=true;
+ }
 }
 let sharedAudioContext=null;
 async function playPrayerChime(){
@@ -337,7 +348,7 @@ async function playPrayerChime(){
   if(navigator.vibrate)navigator.vibrate([200,100,200]);return true;
  }catch(e){$("alertStatus").textContent="Audio unavailable: "+e.message;return false}
 }
-$("enableAlerts").onclick=async()=>{const ok=await playPrayerChime();if("Notification"in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch{}}alertsOn=true;updatePrayer();$("alertStatus").textContent=ok?"Sound alerts enabled while MyProfit remains open.":"Sound alerts enabled; audio playback was blocked.";toast("Prayer chime played! Alerts active.")};
+$("enableAlerts").onclick=async()=>{const ok=await playPrayerChime();if("Notification"in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch{}}alertsOn=true;updatePrayer();$("alertStatus").textContent=ok?"Sound alerts enabled while MyProfit remains open.":"Sound alerts enabled; audio playback was blocked.";const inWarning=prayerData&&["Dhuhr","Asr","Maghrib"].some(n=>{const [h,m]=prayerData[n].split(":").map(Number),d=new Date();d.setHours(h,m,0,0);const diff=(d-new Date())/60000;return diff>=0&&diff<=10});if(!inWarning)showPrayerToast("Prayer sound alerts enabled.",false)};
 $("testChime").onclick=async()=>{const ok=await playPrayerChime();if("Notification"in window&&Notification.permission==="granted")new Notification("MyProfit prayer chime test");$("alertStatus").textContent=ok?"Test prayer chime played.":"Audio playback was blocked.";toast("Prayer chime played! Alerts active.")};
 $("icsExport").onclick=()=>{const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Teman Kasih Care//MyProfit//EN"];const start=new Date();for(let i=0;i<365;i++){const d=new Date(start);d.setDate(d.getDate()+i);const day=d.toISOString().slice(0,10).replace(/-/g,"");lines.push("BEGIN:VEVENT","UID:myprofit-prayer-"+day+"@temankasihcare","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""),"DTSTART;VALUE=DATE:"+day,"SUMMARY:Check JAKIM Selangor prayer times","END:VEVENT")}lines.push("END:VCALENDAR");download("myprofit-prayer-calendar.ics",lines.join("\r\n"),"text/calendar")};
 // Bank-style cent entry: digits are interpreted as cents from right to left.
