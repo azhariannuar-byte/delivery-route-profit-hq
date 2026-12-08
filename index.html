@@ -27,10 +27,17 @@ label{display:block;font-size:11px;font-weight:750;color:#455b50;margin:0 0 5px}
 #jobs .profit-mini .v{font-size:12px;font-weight:850;color:#183d2e;overflow-wrap:anywhere}
 #jobs .period-summary{background:#f7faf8;border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}
 #jobs .period-summary h3{font-size:13px;margin:0 0 8px}
+#jobs .period-navigator{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:12px;padding:9px;background:#f7faf8;border:1px solid #e2ebe5;border-radius:12px}
+#jobs .period-navigator>.btn{min-height:36px;padding:7px 10px;white-space:nowrap;font-size:12px}
+#jobs .period-current{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+#jobs #periodLabel{font-size:12px;font-weight:850;color:#183d2e;line-height:1.25}
+#jobs #periodDateJump{width:100%;max-width:145px;height:30px;min-height:30px;padding:3px 6px;font-size:11px}
+@media(max-width:360px){#jobs .period-navigator{gap:5px;padding:7px}#jobs .period-navigator>.btn{padding:6px 7px;font-size:11px}}
+
 </style>
 </head>
 <body>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v77</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v78</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -73,7 +80,7 @@ label{display:block;font-size:11px;font-weight:750;color:#455b50;margin:0 0 5px}
 <section id="jobs" class="view">
 <div class="card"><h2>Jobs & monthly report</h2><div class="field"><label>Selected month</label><input type="month" id="monthSelect"></div>
 <div class="grid"><div class="metric"><div class="k">Monthly Gross (RM)</div><div class="v" id="monthGross">0.00</div></div><div class="metric"><div class="k">Monthly Net Profit (RM)</div><div class="v" id="monthNet">0.00</div></div><div class="metric"><div class="k">Total Distance (km)</div><div class="v" id="monthDistance">0.0</div></div><div class="metric"><div class="k">Completed Shifts</div><div class="v" id="monthShifts">0</div></div></div>
-<div class="jobs-periods"><button class="btn period active" data-period="daily">Daily</button><button class="btn period" data-period="weekly">Weekly</button><button class="btn period" data-period="monthly">Monthly</button><button class="btn period" data-period="yearly">Yearly</button></div><select id="recordFilter"><option value="all">All records</option><option value="completed">Completed Only</option><option value="estimates">Saved Estimates</option></select></div><div id="jobGroups"></div>
+<div class="jobs-periods"><button class="btn period active" data-period="daily">Daily</button><button class="btn period" data-period="weekly">Weekly</button><button class="btn period" data-period="monthly">Monthly</button><button class="btn period" data-period="yearly">Yearly</button></div><select id="recordFilter"><option value="all">All records</option><option value="completed">Completed Only</option><option value="estimates">Saved Estimates</option></select><div id="periodNavigator" class="period-navigator"><button type="button" class="btn secondary" id="periodPrev">&lt; Prev</button><div class="period-current"><strong id="periodLabel">—</strong><input type="date" id="periodDateJump" aria-label="Jump to date"></div><button type="button" class="btn secondary" id="periodNext">Next &gt;</button></div></div><div id="jobGroups"></div>
 <div class="actions"><button class="btn secondary" id="exportCsv">Export CSV</button><button class="btn secondary" id="copyBackup">Copy JSON Backup</button><button class="btn secondary" id="toggleImport" aria-expanded="false">Import JSON Backup</button></div><div id="importJsonBox" style="display:none;"><div class="field" style="margin-top:10px"><label>Import JSON backup</label><textarea id="importJson" rows="2" placeholder="Paste exported JSON here"></textarea><button class="btn secondary full" id="importBackup" style="margin-top:6px">Import backup</button></div></div>
 </div></section>
 <section id="weather" class="view"><div class="card"><div class="row"><h2>Weather & air quality</h2><span id="aqiBadge" class="pill">AQI —</span></div><div id="weatherLocation" class="location">Detecting location…</div><div id="weatherStatus" class="muted">Using device location where available</div><div class="strip" id="weatherStrip" style="margin-top:12px"></div><div class="grid" id="weatherSummary" style="margin-top:10px"><div class="metric"><div class="k">Current Temp & Condition</div><div class="v" id="wxCurrent">—</div></div><div class="metric"><div class="k">RealFeel / Apparent Temp</div><div class="v" id="wxFeels">—</div></div><div class="metric"><div class="k">Today’s High / Low</div><div class="v" id="wxHighLow">—</div></div><div class="metric"><div class="k">Humidity & Wind</div><div class="v" id="wxHumidityWind">—</div></div></div></div></section>
@@ -151,40 +158,66 @@ function syncHelper(from){const other=from==="helper"?"helperToll":"helper";$(ot
 function renderSavedRecordStatus(){const date=$("routeDate").value||today();$("savedRecordDate").textContent=date;const day=records().filter(r=>(r.date||"")===date);const estimateSaved=day.some(r=>!(r.completed||r.status==="completed")),actualSaved=day.some(r=>!!(r.completed||r.status==="completed"));const set=(id,saved)=>{const e=$(id);e.textContent=saved?"Saved":"Not saved";e.className="pill"+(saved?" verdict-good":"")};set("estimatedRecordBadge",estimateSaved);set("actualRecordBadge",actualSaved);$("deleteEstimateDate").hidden=!estimateSaved;$("deleteActualDate").hidden=!actualSaved}
 function deleteDateRecord(completed){const date=$("routeDate").value||today(),label=completed?"actual":"estimated";if(!confirm(`Delete the ${label} record for ${date}? This cannot be undone.`))return;const all=records(),kept=all.filter(r=>!((r.date||"")===date&&(completed?(r.completed||r.status==="completed"):!(r.completed||r.status==="completed"))));saveRecords(kept);renderSavedRecordStatus();renderJobs();toast(`${completed?"Actual":"Estimated"} record deleted`)}
 $("deleteEstimateDate").onclick=()=>deleteDateRecord(false);$("deleteActualDate").onclick=()=>deleteDateRecord(true);$("toggleSavedRecord").onclick=()=>{const content=$("savedRecordContent");content.hidden=!content.hidden;$("toggleSavedRecord").textContent=content.hidden?"Unhide":"Hide"};$("routeDate").addEventListener("change",renderSavedRecordStatus);function storeRecord(completed){const gross=num($("gross").value),km=num($("actualKm").value)||estimate.km,drive=num($("actualShiftHours").value)+(num($("actualShiftMinutes").value)/60),toll=num($("actualToll").value),parking=num($("actualParking").value),fuel=km/num($("traffic").value)*1.99,wear=km*.1,net=gross*.8-fuel-wear-toll-parking;const r={id:"mp65-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),date:$("routeDate").value||today(),savedAt:new Date().toISOString(),status:completed?"completed":"estimate",recordType:completed?"Completed":"Estimate",completed,route:routes.map(x=>({name:x.name,postcode:x.postcode,returnHub:x.returnHub,payout:num(x.payout)})),feeders:feeders.map(x=>({...x,payout:num(x.payout)})),estimatedKm:estimate.km,estimatedDrivingMinutes:estimate.drive,estimatedWorkMinutes:estimate.work,estimatedToll:estimate.toll,actualKm:completed?km:null,actualShiftHours:completed?drive:null,actualToll:completed?toll:null,actualParking:completed?parking:null,gross,commission:gross*.2,fuelCost:fuel,wearCost:wear,netProfit:net};const all=records();all.push(r);saveRecords(all);$("savedStatus").textContent=completed?"Actual saved":"Estimate saved";renderSavedRecordStatus();toast(completed?"Actual result saved":"Route estimate saved");renderJobs();return r}
+let jobsPeriodDate=today();
+function dateAtNoon(iso){return new Date(iso+"T12:00:00")}
+function isoDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return `${y}-${m}-${day}`}
+function mondayOf(iso){const d=dateAtNoon(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function periodLabelFor(period,iso){
+ const d=dateAtNoon(iso),fmt=x=>x.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+ if(period==="daily")return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+ if(period==="weekly"){const mon=mondayOf(iso),sun=new Date(mon);sun.setDate(mon.getDate()+6);return `Week of ${fmt(mon)} – ${fmt(sun)}`}
+ if(period==="monthly")return d.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+ return String(d.getFullYear());
+}
+function stepJobsPeriod(delta){
+ const period=document.querySelector(".period.active")?.dataset.period||"daily";
+ const d=dateAtNoon(jobsPeriodDate);
+ if(period==="daily")d.setDate(d.getDate()+delta);
+ else if(period==="weekly")d.setDate(d.getDate()+(7*delta));
+ else if(period==="monthly")d.setMonth(d.getMonth()+delta,1);
+ else d.setFullYear(d.getFullYear()+delta,1,1);
+ jobsPeriodDate=isoDate(d);
+ if(period==="monthly")$("monthSelect").value=jobsPeriodDate.slice(0,7);
+ renderJobs();
+}
 function renderJobs(){
- const month=$("monthSelect").value||today().slice(0,7),filter=$("recordFilter").value,period=document.querySelector(".period.active")?.dataset.period||"daily";
- const filtered=records().filter(r=>filter==="all"||(filter==="completed"?!!(r.completed||r.status==="completed"):!(r.completed||r.status==="completed")));
- const monthRecords=filtered.filter(r=>(r.date||"").startsWith(month));
+ const filter=$("recordFilter").value,period=document.querySelector(".period.active")?.dataset.period||"daily";
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(jobsPeriodDate))jobsPeriodDate=today();
+ if(period==="monthly"){jobsPeriodDate=jobsPeriodDate.slice(0,7)+"-01";$("monthSelect").value=jobsPeriodDate.slice(0,7)}
+ if(period==="yearly")jobsPeriodDate=jobsPeriodDate.slice(0,4)+"-01-01";
+ const month=$("monthSelect").value||today().slice(0,7);
+ const allFiltered=records().filter(r=>filter==="all"||(filter==="completed"?!!(r.completed||r.status==="completed"):!(r.completed||r.status==="completed")));
+ const monthRecords=allFiltered.filter(r=>(r.date||"").startsWith(month));
  const gross=monthRecords.reduce((s,r)=>s+num(r.gross),0),net=monthRecords.reduce((s,r)=>s+num(r.netProfit),0),km=monthRecords.reduce((s,r)=>s+num(r.actualKm??r.estimatedKm),0),shifts=monthRecords.filter(r=>r.completed||r.status==="completed").length;
  $("monthGross").textContent=gross.toFixed(2);$("monthNet").textContent=net.toFixed(2);$("monthDistance").textContent=km.toFixed(1);$("monthShifts").textContent=shifts;
- const host=$("jobGroups");
- const value=(r,key)=>num(r[key]);
- const reserves=r=>({fuel:value(r,"fuelCost"),wear:value(r,"wearCost"),toll:value(r,"actualToll")||value(r,"estimatedToll"),parking:value(r,"actualParking")});
+ const host=$("jobGroups"),value=(r,key)=>num(r[key]),reserves=r=>({fuel:value(r,"fuelCost"),wear:value(r,"wearCost"),toll:value(r,"actualToll")||value(r,"estimatedToll"),parking:value(r,"actualParking")});
  const money2=v=>money(num(v));
+ $("periodLabel").textContent=periodLabelFor(period,jobsPeriodDate);
+ $("periodDateJump").value=jobsPeriodDate;
+ $("periodDateJump").style.display=period==="daily"?"block":"none";
+ let selected=[];
  if(period==="daily"){
-  const groups={};monthRecords.forEach(r=>{const key=r.date||"Undated";(groups[key]??=[]).push(r)});
-  const keys=Object.keys(groups).sort().reverse();
-  host.innerHTML=keys.length?keys.map((k,i)=>{
-   const rs=groups[k],g=rs.reduce((s,r)=>s+value(r,"gross"),0),n=rs.reduce((s,r)=>s+value(r,"netProfit"),0);
-   return `<div class="dayrow"><div class="daytop"><div><strong>${safeText(k)}</strong><div class="muted">Gross ${money(g)} · Net ${money(n)}</div></div><button class="btn secondary toggleDay" data-day="${i}">Show Details</button></div><div class="daydetail" id="day${i}">${rs.map(r=>{
-    const rg=value(r,"gross"),commission=num(r.commission??rg*.2),after=rg-commission,rr=reserves(r),tollParking=rr.toll+rr.parking,kmValue=num(r.actualKm??r.estimatedKm),mins=(r.completed||r.status==="completed")&&r.actualShiftHours!=null?Math.round(num(r.actualShiftHours)*60):num(r.estimatedWorkMinutes||r.estimatedDrivingMinutes),duration=`${Math.floor(mins/60)}h ${Math.round(mins%60)}m`;
-    return `<div class="record"><strong>${safeText(r.date||"Undated")} · ${safeText(r.recordType||(r.completed?"Completed":"Estimate"))}</strong><div>Routes: ${safeText((r.route||[]).map(x=>x.name||x.postcode).join(", ")||r.corridor||"Route details not available")}</div><div>Feeders: ${safeText((r.feeders||[]).map(x=>x.name||x.postcode).join(", "))}</div><div class="profit-mini-grid"><div class="profit-mini"><div class="k">Gross / Net After Comm</div><div class="v">${money(rg)} / ${money(after)}</div></div><div class="profit-mini"><div class="k">Net Profit</div><div class="v">${money(value(r,"netProfit"))}</div></div><div class="profit-mini"><div class="k">Fuel Reserve</div><div class="v">${money(rr.fuel)}</div></div><div class="profit-mini"><div class="k">Wear Reserve</div><div class="v">${money(rr.wear)}</div></div><div class="profit-mini"><div class="k">Toll + Parking</div><div class="v">${money(tollParking)}</div></div><div class="profit-mini"><div class="k">Distance & Shift</div><div class="v">${kmValue.toFixed(1)} km · ${duration}</div></div></div><div class="actions"><button class="btn secondary loadRecord" data-id="${safeText(r.id)}">Load into Form</button><button class="btn danger deleteRecord" data-id="${safeText(r.id)}">Delete</button></div></div>`;
-   }).join("")}</div></div>`;
-  }).join(""):'<div class="muted">No saved records for this month and filter.</div>';
+  selected=allFiltered.filter(r=>(r.date||"")===jobsPeriodDate);
+ }else if(period==="weekly"){
+  const mon=mondayOf(jobsPeriodDate),sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  selected=allFiltered.filter(r=>{if(!r.date)return false;const d=dateAtNoon(r.date);return d>=mon&&d<=sun});
+ }else if(period==="monthly"){
+  const key=jobsPeriodDate.slice(0,7);selected=allFiltered.filter(r=>(r.date||"").startsWith(key));
+  if($("monthSelect").value!==key)$("monthSelect").value=key;
  }else{
-  const groups={};
-  filtered.forEach(r=>{
-   const date=r.date||"Undated";let key=date;
-   if(period==="weekly"&&date!=="Undated"){const mon=new Date(date+"T12:00:00");mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const sun=new Date(mon);sun.setDate(mon.getDate()+6);const fmt=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});const monStr=fmt(mon),sunStr=fmt(sun);key=`Week of ${monStr} – ${sunStr}`}
-   else if(period==="monthly"&&date!=="Undated")key=date.slice(0,7);
-   else if(period==="yearly"&&date!=="Undated")key=date.slice(0,4);
-   (groups[key]??=[]).push(r);
-  });
-  const keys=Object.keys(groups).sort().reverse();
-  host.innerHTML=keys.length?keys.map(k=>{
-   const rs=groups[k],tot=rs.reduce((a,r)=>{const c=reserves(r);a.gross+=value(r,"gross");a.net+=value(r,"netProfit");a.km+=num(r.actualKm??r.estimatedKm);a.fuel+=c.fuel;a.wear+=c.wear;a.tollParking+=c.toll+c.parking;return a},{gross:0,net:0,km:0,fuel:0,wear:0,tollParking:0});
-   return `<div class="period-summary"><h3>${safeText(k)}</h3><div class="profit-mini-grid"><div class="profit-mini"><div class="k">Gross RM</div><div class="v">${money(tot.gross)}</div></div><div class="profit-mini"><div class="k">Net Profit RM</div><div class="v">${money(tot.net)}</div></div><div class="profit-mini"><div class="k">Total KM</div><div class="v">${tot.km.toFixed(1)} km</div></div><div class="profit-mini"><div class="k">Fuel Reserve</div><div class="v">${money(tot.fuel)}</div></div><div class="profit-mini"><div class="k">Wear Reserve</div><div class="v">${money(tot.wear)}</div></div><div class="profit-mini"><div class="k">Toll + Parking</div><div class="v">${money(tot.tollParking)}</div></div></div></div>`;
-  }).join(""):'<div class="muted">No saved records for this filter.</div>';
+  const key=jobsPeriodDate.slice(0,4);selected=allFiltered.filter(r=>(r.date||"").startsWith(key));
+ }
+ if(!selected.length){
+  host.innerHTML=`<div class="period-summary"><h3>${safeText(periodLabelFor(period,jobsPeriodDate))}</h3><div class="profit-mini-grid"><div class="profit-mini"><div class="k">Gross RM</div><div class="v">${money(0)}</div></div><div class="profit-mini"><div class="k">Net Profit RM</div><div class="v">${money(0)}</div></div><div class="profit-mini"><div class="k">Total KM</div><div class="v">0.0 km</div></div><div class="profit-mini"><div class="k">Fuel Reserve</div><div class="v">${money(0)}</div></div><div class="profit-mini"><div class="k">Wear Reserve</div><div class="v">${money(0)}</div></div><div class="profit-mini"><div class="k">Toll + Parking</div><div class="v">${money(0)}</div></div></div><div class="muted" style="margin-top:9px">No records for this period</div></div>`;
+ }else if(period==="daily"){
+  const rs=selected,g=rs.reduce((s,r)=>s+value(r,"gross"),0),n=rs.reduce((s,r)=>s+value(r,"netProfit"),0);
+  host.innerHTML=`<div class="dayrow"><div class="daytop"><div><strong>${safeText(jobsPeriodDate)}</strong><div class="muted">Gross ${money(g)} · Net ${money(n)}</div></div><button class="btn secondary toggleDay" data-day="0">Show Details</button></div><div class="daydetail" id="day0">${rs.map(r=>{
+   const rg=value(r,"gross"),commission=num(r.commission??rg*.2),after=rg-commission,rr=reserves(r),tollParking=rr.toll+rr.parking,kmValue=num(r.actualKm??r.estimatedKm),mins=(r.completed||r.status==="completed")&&r.actualShiftHours!=null?Math.round(num(r.actualShiftHours)*60):num(r.estimatedWorkMinutes||r.estimatedDrivingMinutes),duration=`${Math.floor(mins/60)}h ${Math.round(mins%60)}m`;
+   return `<div class="record"><strong>${safeText(r.date||"Undated")} · ${safeText(r.recordType||(r.completed?"Completed":"Estimate"))}</strong><div>Routes: ${safeText((r.route||[]).map(x=>x.name||x.postcode).join(", ")||r.corridor||"Route details not available")}</div><div>Feeders: ${safeText((r.feeders||[]).map(x=>x.name||x.postcode).join(", "))}</div><div class="profit-mini-grid"><div class="profit-mini"><div class="k">Gross / Net After Comm</div><div class="v">${money(rg)} / ${money(after)}</div></div><div class="profit-mini"><div class="k">Net Profit</div><div class="v">${money(value(r,"netProfit"))}</div></div><div class="profit-mini"><div class="k">Fuel Reserve</div><div class="v">${money(rr.fuel)}</div></div><div class="profit-mini"><div class="k">Wear Reserve</div><div class="v">${money(rr.wear)}</div></div><div class="profit-mini"><div class="k">Toll + Parking</div><div class="v">${money(tollParking)}</div></div><div class="profit-mini"><div class="k">Distance & Shift</div><div class="v">${kmValue.toFixed(1)} km · ${duration}</div></div></div><div class="actions"><button class="btn secondary loadRecord" data-id="${safeText(r.id)}">Load into Form</button><button class="btn danger deleteRecord" data-id="${safeText(r.id)}">Delete</button></div></div>`;
+  }).join("")}</div></div>`;
+ }else{
+  const rs=selected,tot=rs.reduce((a,r)=>{const c=reserves(r);a.gross+=value(r,"gross");a.net+=value(r,"netProfit");a.km+=num(r.actualKm??r.estimatedKm);a.fuel+=c.fuel;a.wear+=c.wear;a.tollParking+=c.toll+c.parking;return a},{gross:0,net:0,km:0,fuel:0,wear:0,tollParking:0});
+  host.innerHTML=`<div class="period-summary"><h3>${safeText(periodLabelFor(period,jobsPeriodDate))}</h3><div class="profit-mini-grid"><div class="profit-mini"><div class="k">Gross RM</div><div class="v">${money(tot.gross)}</div></div><div class="profit-mini"><div class="k">Net Profit RM</div><div class="v">${money(tot.net)}</div></div><div class="profit-mini"><div class="k">Total KM</div><div class="v">${tot.km.toFixed(1)} km</div></div><div class="profit-mini"><div class="k">Fuel Reserve</div><div class="v">${money(tot.fuel)}</div></div><div class="profit-mini"><div class="k">Wear Reserve</div><div class="v">${money(tot.wear)}</div></div><div class="profit-mini"><div class="k">Toll + Parking</div><div class="v">${money(tot.tollParking)}</div></div></div></div>`;
  }
  host.querySelectorAll(".toggleDay").forEach(b=>b.onclick=()=>{const d=$("day"+b.dataset.day);d.classList.toggle("open");b.textContent=d.classList.contains("open")?"Hide Details":"Show Details"});
  host.querySelectorAll(".deleteRecord").forEach(b=>b.onclick=()=>{if(!confirm("Delete this saved record?"))return;saveRecords(records().filter(r=>String(r.id)!==b.dataset.id));renderJobs();toast("Record deleted")});
@@ -196,7 +229,7 @@ $("addRoute").onclick=()=>{routes.push({name:"",postcode:"",returnHub:false,payo
 $("calculate").onclick=()=>{calc();toast("Offline postcode estimate calculated")};$("calculateToll").onclick=()=>{$("calculate").click();};$("gross").oninput=calcProfit;$("traffic").onchange=calcProfit;$("extraToll").oninput=calcProfit;$("safetyBuffer").oninput=()=>{if(estimate.km){const d=estimate.km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=d.toFixed(1)+" km";$("tollKm").textContent=$("loopKm").textContent}calcProfit()};["actualKm","actualShiftHours","actualShiftMinutes","actualToll","actualParking"].forEach(id=>$(id).addEventListener("input",calcProfit));
 document.querySelectorAll("[data-toll]").forEach(b=>b.onclick=()=>{taps.push({amount:num(b.dataset.toll),name:b.textContent,at:new Date().toISOString()});localStorage.setItem(KEYS.taps,JSON.stringify(taps));syncTaps();saveActiveDraft()});$("customToll").onclick=()=>{$("customTollAmount").focus()};$("addCustomToll").onclick=()=>{const v=num($("customTollAmount").value);if(v>0){taps.push({amount:v,name:"Custom",at:new Date().toISOString()});localStorage.setItem(KEYS.taps,JSON.stringify(taps));$("customTollAmount").value="";syncTaps();saveActiveDraft();toast("Custom toll added")}else toast("Enter a toll amount greater than zero")};$("undoToll").onclick=()=>{taps.pop();localStorage.setItem(KEYS.taps,JSON.stringify(taps));syncTaps();saveActiveDraft()};function tollTapValue(t){const raw=(typeof t==="number"||typeof t==="string")?t:(t&&typeof t==="object"?(t.amount??t.value??t.toll??0):0);const parsed=typeof raw==="number"?raw:Number(String(raw).replace(/[^0-9.-]/g,""));return Number.isFinite(parsed)?parsed:0}function syncTaps(){const total=taps.reduce((s,t)=>s+tollTapValue(t),0);$("tapTotal").textContent="RM "+total.toFixed(2);$("tapCount").textContent=taps.length+" taps";$("actualToll").value=total.toFixed(2);calcProfit()}syncTaps();
 $("saveEstimate").onclick=()=>storeRecord(false);$("saveActual").onclick=()=>{if(!$("actualKm").value&&!estimate.km){toast("Calculate a route or enter actual odometer first");return}storeRecord(true)};
-document.querySelectorAll(".period").forEach(b=>b.onclick=()=>{document.querySelectorAll(".period").forEach(x=>x.classList.toggle("active",x===b));renderJobs()});$("monthSelect").value=today().slice(0,7);$("monthSelect").onchange=renderJobs;$("recordFilter").onchange=renderJobs;
+document.querySelectorAll(".period").forEach(b=>b.onclick=()=>{document.querySelectorAll(".period").forEach(x=>x.classList.toggle("active",x===b));const p=b.dataset.period;if(p==="monthly")jobsPeriodDate=($("monthSelect").value||today().slice(0,7))+"-01";else if(p==="yearly")jobsPeriodDate=($("monthSelect").value||today().slice(0,4)+"-01").slice(0,4)+"-01-01";renderJobs()});$("monthSelect").value=today().slice(0,7);$("monthSelect").onchange=()=>{if(document.querySelector(".period.active")?.dataset.period==="monthly")jobsPeriodDate=$("monthSelect").value+"-01";renderJobs()};$("recordFilter").onchange=renderJobs;$("periodPrev").onclick=()=>stepJobsPeriod(-1);$("periodNext").onclick=()=>stepJobsPeriod(1);$("periodDateJump").onchange=()=>{if($("periodDateJump").value){jobsPeriodDate=$("periodDateJump").value;renderJobs()}};
 $("exportCsv").onclick=()=>{const rows=records(),cols=["date","status","gross","netProfit","estimatedKm","actualKm","estimatedToll","actualToll","fuelCost","wearCost"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>JSON.stringify(r[k]??"")).join(","))].join("\r\n");download("myprofit-jobs.csv",csv,"text/csv")};
 function setImportPanel(open){$("importJsonBox").style.display=open?"block":"none";$("toggleImport").setAttribute("aria-expanded",String(open));$("toggleImport").textContent=open?"Hide Import":"Import JSON Backup"}$("toggleImport").onclick=()=>setImportPanel($("importJsonBox").style.display==="none");$("copyBackup").onclick=async()=>{const s=JSON.stringify({records:records(),exportedAt:new Date().toISOString()},null,2);try{await navigator.clipboard.writeText(s);toast("JSON backup copied")}catch{$("importJson").value=s;setImportPanel(true);toast("Backup placed in text box; copy it manually")}};
 $("importBackup").onclick=()=>{try{const data=JSON.parse($("importJson").value);if(!Array.isArray(data.records))throw Error("Backup must contain a records array");const existing=records(),ids=new Set(existing.map(r=>String(r.id)));data.records.forEach(r=>{if(!ids.has(String(r.id)))existing.push(r)});saveRecords(existing);renderJobs();toast("Backup imported; existing records retained")}catch(e){toast("Import failed: "+e.message)}};
