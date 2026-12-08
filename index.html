@@ -82,7 +82,7 @@ label{color:#6b7280}
 </head>
 <body>
 <div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v87</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v88</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -229,19 +229,68 @@ function renderCalculatedEstimate(stops){
  $("loopSummary").textContent=stops.map(s=>s.name||s.label||s.address||s.postcode).join(" → ");
  calcProfit();saveActiveDraft();
 }
+async function geocodeRouteStop(stop,index){
+ const query=[stop.address,stop.postcode,"Malaysia"].filter(Boolean).join(", ");
+ const endpoint=new URL("https://photon.komoot.io/api/");
+ endpoint.searchParams.set("q",query);
+ endpoint.searchParams.set("limit","1");
+ endpoint.searchParams.set("lat","3.0738");
+ endpoint.searchParams.set("lon","101.5183");
+ endpoint.searchParams.set("countrycode","my");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const response=await fetch(endpoint.toString(),{method:"GET",headers:{Accept:"application/json"},signal:controller.signal,mode:"cors"});
+  if(!response.ok)throw new Error("Photon HTTP "+response.status);
+  const data=await response.json(),feature=data?.features?.[0],point=feature?.geometry?.coordinates;
+  if(!Array.isArray(point)||point.length<2)throw new Error("No matching location found");
+  const lon=Number(point[0]),lat=Number(point[1]);
+  if(!Number.isFinite(lon)||!Number.isFinite(lat)||lon<99||lon>120||lat<0||lat>10)throw new Error("Result is outside Malaysia");
+  return {lat,lon};
+ }catch(error){
+  throw new Error(`Stop ${index+1} (${query}): ${error.name==="AbortError"?"Photon request timed out":error.message}`);
+ }finally{clearTimeout(timer)}
+}
+async function geocodeRouteStopsInBrowser(stops){
+ const coordinates=new Array(stops.length);
+ let next=0;
+ const worker=async()=>{
+  while(true){
+   const index=next++;
+   if(index>=stops.length)return;
+   coordinates[index]=await geocodeRouteStop(stops[index],index);
+  }
+ };
+ await Promise.all(Array.from({length:Math.min(4,stops.length)},()=>worker()));
+ return coordinates;
+}
 async function calculateLoopWithWorker(){
  const stops=buildWorkerStops(),url=$("routeWorkerUrl").value.trim();
  if(url){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
-   const response=await fetch(url.replace(/\/+$/,""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stops}),signal:controller.signal});
-   const data=await response.json();
-   if(response.ok&&data&&data.ok&&Number.isFinite(Number(data.distanceKm))&&Number.isFinite(Number(data.durationMinutes))){
+   toast("Finding delivery locations…");
+   const coordinates=await geocodeRouteStopsInBrowser(stops);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+   try{
+    const response=await fetch(url.replace(/\/+$/,""),{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({coordinates}),
+     signal:controller.signal
+    });
+    let data;
+    try{data=await response.json()}catch{throw new Error("Route Worker returned invalid JSON")}
+    if(!response.ok||!data||!data.ok||!Number.isFinite(Number(data.distanceKm))||!Number.isFinite(Number(data.durationMinutes))){
+     throw new Error(data?.error||`Route Worker failed (HTTP ${response.status})`);
+    }
     estimate={km:Number(data.distanceKm),drive:Number(data.durationMinutes),work:Number(data.durationMinutes)+stops.length*15,toll:tollProfile(activeStops())};
     renderCalculatedEstimate(stops);toast("Street route calculated");return;
-   }
-  }catch(e){console.warn("Street route unavailable; using offline postcode estimate",e)}
-  finally{clearTimeout(timer)}
+   }finally{clearTimeout(timer)}
+  }catch(error){
+   console.warn("Street route unavailable; using offline postcode estimate",error);
+   calc();
+   toast("Street routing unavailable — offline estimate used");
+   return;
+  }
  }
  calc();toast("Offline postcode estimate calculated");
 }

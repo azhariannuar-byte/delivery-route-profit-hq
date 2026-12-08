@@ -1,14 +1,236 @@
-// MyProfit v63 Cloudflare Worker. Set GEMINI_API_KEY with: wrangler secret put GEMINI_API_KEY
-const TOLL_CORRIDORS = [
- {name:'East / LATAR corridor',min:53000,max:56100,planningRM:7.90},
- {name:'South / SILK corridor',min:43000,max:43800,planningRM:7.80},
- {name:'Far North corridor',min:48000,max:48050,planningRM:5.80},
- {name:'South-West corridor',min:47100,max:47650,planningRM:4.20}
-];
-const cors={ 'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type' };
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
-export default { async fetch(request,env){if(request.method==='OPTIONS')return new Response(null,{headers:cors});const u=new URL(request.url);if(u.pathname!=='/route-estimate')return json({error:'Not found'},404);if(request.method!=='POST')return json({error:'POST required'},405);try{const body=await request.json();if(!Array.isArray(body.coordinates)||body.coordinates.length<3||body.coordinates.length>30)return json({error:'Provide 3–30 ordered route coordinates'},400);const coords=body.coordinates.map(p=>{const lat=Number(p.lat),lon=Number(p.lon);if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<2||lat>5||lon<100||lon>104)throw new Error('Invalid Selangor/KL coordinate');return `${lon},${lat}`}).join(';');const routeUrl=`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false&steps=false`;const rr=await fetch(routeUrl,{headers:{'Accept':'application/json'}});if(!rr.ok)throw new Error('OSRM routing service unavailable');const rd=await rr.json();if(rd.code!=='Ok'||!rd.routes?.[0])throw new Error('No road route returned');const distanceKm=rd.routes[0].distance/1000,drivingMinutes=rd.routes[0].duration/60;
-// Gemini is an optional interpretation/validation layer. Numeric route metrics remain OSRM-derived.
-let routeNote='Road route calculated by OSRM; Gemini interpretation not available.';if(env.GEMINI_API_KEY){try{const prompt={contents:[{parts:[{text:'Interpret this ordered delivery route in Selangor/Kuala Lumpur. Do not calculate or alter distance, duration, toll prices, or profit. Identify likely highway corridors only when supported by the provided ordered stops/postcodes. Return concise plain text. Stops: '+JSON.stringify(body.stops||[])}]}],generationConfig:{temperature:0.1,maxOutputTokens:180}};const gr=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(env.GEMINI_API_KEY),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(prompt)});if(gr.ok){const gd=await gr.json();routeNote=gd.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join(' ').slice(0,700)||routeNote}}catch(_){}}
-const postcodes=(body.stops||[]).map(s=>Number(String(s.postcode||'').match(/\d{5}/)?.[0])).filter(Number.isFinite);let corridor='Local Klang Valley',corridorRM=0;for(const c of TOLL_CORRIDORS){if(postcodes.some(n=>n>=c.min&&n<=c.max)){corridor=c.name;corridorRM=Math.max(corridorRM,c.planningRM)}}const tollEstimateRM=(corridorRM+6.50)*1.10;return json({distanceKm:Number(distanceKm.toFixed(1)),drivingMinutes:Number(drivingMinutes.toFixed(1)),tollEstimateRM:Number(tollEstimateRM.toFixed(2)),tollLabel:'Corridor toll estimate — not exact plaza/gate pricing',corridor,routeNote,source:'OSRM route data + Gemini route interpretation'});
-}catch(e){return json({error:e.message||'Route estimate failed'},502)}}};
+export default {
+  async fetch(request, env, ctx) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Content-Type": "application/json; charset=utf-8"
+    };
+
+    const json = (data, status = 200) =>
+      new Response(JSON.stringify(data), { status, headers: cors });
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (request.method === "GET") {
+      return json({
+        ok: true,
+        service: "MyProfit Route API",
+        status: "active",
+        functions: ["vehicle", "street-routing"],
+        model: "gemini-3.5-flash-lite",
+        geocoding: "client-side-photon",
+        routing: "server-side-osrm"
+      });
+    }
+
+    if (request.method !== "POST") {
+      return json({ ok: false, error: "Method not allowed. Use POST." }, 405);
+    }
+
+    try {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ ok: false, error: "Invalid JSON request body." }, 400);
+      }
+
+      // AI vehicle calculator
+      if (body.action === "vehicle") {
+        const vehicleName = String(body.vehicle || "").trim();
+
+        if (!vehicleName) {
+          return json({ ok: false, error: "Please enter a vehicle name." }, 400);
+        }
+        if (vehicleName.length > 150) {
+          return json({ ok: false, error: "Vehicle description is too long." }, 400);
+        }
+        if (!env.GEMINI_API_KEY) {
+          return json({ ok: false, error: "GEMINI_API_KEY secret is missing in Cloudflare." }, 500);
+        }
+
+        const endpoint =
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
+          encodeURIComponent(env.GEMINI_API_KEY);
+
+        const prompt = `
+Estimate realistic Malaysian gig-delivery operating rates for this vehicle: "${vehicleName}".
+
+Return ONLY JSON with four positive numeric values:
+{
+  "smoothKmL": 13.0,
+  "mixedKmL": 10.5,
+  "heavyKmL": 8.5,
+  "wearPerKm": 0.10
+}
+
+smoothKmL, mixedKmL and heavyKmL are fuel economy in km/L for smooth, mixed urban and heavy stop-and-go traffic.
+wearPerKm is maintenance, tyres, servicing and wear reserve in MYR/km.
+Consider engine size, vehicle type, transmission and age. Do not include markdown or explanations.
+`;
+
+        let geminiResponse;
+        try {
+          geminiResponse = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.2,
+                responseMimeType: "application/json"
+              }
+            }),
+            signal: AbortSignal.timeout(20000)
+          });
+        } catch (error) {
+          return json({ ok: false, error: "Unable to connect to Gemini API.", details: error.message }, 502);
+        }
+
+        const geminiText = await geminiResponse.text();
+        if (!geminiResponse.ok) {
+          return json({
+            ok: false,
+            error: "Gemini API request failed.",
+            status: geminiResponse.status,
+            details: geminiText.slice(0, 1000)
+          }, 502);
+        }
+
+        let geminiData;
+        try {
+          geminiData = JSON.parse(geminiText);
+        } catch {
+          return json({ ok: false, error: "Gemini returned invalid JSON." }, 502);
+        }
+
+        const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          return json({
+            ok: false,
+            error: "Gemini did not return vehicle estimates.",
+            details: geminiData?.promptFeedback?.blockReason || "Empty response"
+          }, 502);
+        }
+
+        let rates;
+        try {
+          rates = JSON.parse(rawText);
+        } catch {
+          return json({ ok: false, error: "Could not parse Gemini vehicle estimates.", details: rawText.slice(0, 500) }, 502);
+        }
+
+        const smoothKmL = Number(rates.smoothKmL);
+        const mixedKmL = Number(rates.mixedKmL);
+        const heavyKmL = Number(rates.heavyKmL);
+        const wearPerKm = Number(rates.wearPerKm);
+
+        const valid =
+          [smoothKmL, mixedKmL, heavyKmL, wearPerKm].every(Number.isFinite) &&
+          smoothKmL > 0 && smoothKmL <= 100 &&
+          mixedKmL > 0 && mixedKmL <= 100 &&
+          heavyKmL > 0 && heavyKmL <= 100 &&
+          wearPerKm > 0 && wearPerKm <= 5;
+
+        if (!valid) {
+          return json({ ok: false, error: "Gemini returned vehicle rates outside the accepted range." }, 502);
+        }
+
+        return json({
+          ok: true,
+          vehicle: vehicleName,
+          smoothKmL: Number(smoothKmL.toFixed(1)),
+          mixedKmL: Number(mixedKmL.toFixed(1)),
+          heavyKmL: Number(heavyKmL.toFixed(1)),
+          wearPerKm: Number(wearPerKm.toFixed(2)),
+          source: "gemini-3.5-flash-lite"
+        });
+      }
+
+      // Street routing: geocoding is performed by the browser.
+      // Worker accepts only the ordered coordinates and calls OSRM.
+      const coordinates = Array.isArray(body.coordinates) ? body.coordinates : [];
+
+      if (coordinates.length < 2) {
+        return json({
+          ok: false,
+          error: "At least 2 geocoded coordinates are required. MyProfit v88 should geocode stops in the browser first."
+        }, 400);
+      }
+
+      if (coordinates.length > 25) {
+        return json({ ok: false, error: "Maximum 25 route coordinates allowed." }, 400);
+      }
+
+      const normalized = [];
+      for (let i = 0; i < coordinates.length; i++) {
+        const point = coordinates[i];
+        const lat = Number(point?.lat);
+        const lon = Number(point?.lon);
+
+        if (
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lon) ||
+          lat < 0 || lat > 10 ||
+          lon < 99 || lon > 120
+        ) {
+          return json({ ok: false, error: `Invalid Malaysian coordinates at stop ${i + 1}.` }, 400);
+        }
+
+        normalized.push({ lat, lon });
+      }
+
+      const coordinateString = normalized
+        .map(point => `${point.lon},${point.lat}`)
+        .join(";");
+
+      const osrmUrl =
+        "https://router.project-osrm.org/route/v1/driving/" +
+        coordinateString +
+        "?overview=false&steps=false";
+
+      let osrmResponse;
+      try {
+        osrmResponse = await fetch(osrmUrl, {
+          headers: { "User-Agent": "MyProfitRouteWorker/1.0" },
+          signal: AbortSignal.timeout(20000)
+        });
+      } catch (error) {
+        return json({
+          ok: false,
+          error: "Road routing service unavailable.",
+          details: error.message
+        }, 502);
+      }
+
+      if (!osrmResponse.ok) {
+        return json({ ok: false, error: `OSRM routing failed (HTTP ${osrmResponse.status}).` }, 502);
+      }
+
+      let osrmData;
+      try {
+        osrmData = await osrmResponse.json();
+      } catch {
+        return json({ ok: false, error: "OSRM returned invalid JSON." }, 502);
+      }
+
+      if (osrmData.code !== "Ok" || !Array.isArray(osrmData.routes) || !osrmData.routes.length) {
+        return json({ ok: false, error: osrmData.message || "No road route found." }, 502);
+      }
+
+      const route = osrmData.routes[0];
+      return json({
+        ok: true,
+        source: "street-osrm",
+        distanceKm: Number((route.distance / 1000).toFixed(1)),
+        durationMinutes: Math.round(route.duration / 60),
+        stopCount: normalized.length
+      });
+    } catch (error) {
+      return json({ ok: false, error: error?.message || "Unexpected Worker error." }, 500);
+    }
+  }
+};
