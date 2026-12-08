@@ -82,7 +82,7 @@ label{color:#6b7280}
 </head>
 <body>
 <div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v86</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v87</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -111,6 +111,8 @@ label{color:#6b7280}
 <div class="field"><label for="vehicleModel">Vehicle Type &amp; Model</label><select id="vehicleModel">
 <option value="myvi">Perodua Myvi 1.5 SE (2013)</option><option value="axia">Perodua Axia / Bezza 1.0–1.3</option><option value="saga">Proton Saga / Persona 1.3–1.6</option><option value="wira">Proton Wira 1.3 / 1.5 (Classic)</option><option value="mpv">Toyota Avanza / Perodua Alza (MPV)</option><option value="scooter">Honda Vario 150 / Yamaha NMAX (Scooter)</option><option value="kapcai">Yamaha Y15ZR / Honda RS150R (Kapcai)</option><option value="custom">Custom Vehicle (Manual Rates)</option></select></div>
 <div class="vehicle-grid"><div class="field"><label for="smoothKmL">Smooth km/L</label><input id="smoothKmL" type="number" min="1" step=".1" value="13.0"></div><div class="field"><label for="mixedKmL">Mixed km/L</label><input id="mixedKmL" type="number" min="1" step=".1" value="10.5"></div><div class="field"><label for="heavyKmL">Heavy km/L</label><input id="heavyKmL" type="number" min="1" step=".1" value="8.5"></div><div class="field"><label for="wearPerKm">Wear &amp; Tear (RM/km)</label><input id="wearPerKm" type="number" min="0" step=".01" value="0.10"></div></div>
+<div class="grid"><div class="field"><label for="fuelRatePreset">Fuel Rate Preset</label><select id="fuelRatePreset"><option value="budi">RON95 BUDI Subsidized (RM 1.99/L)</option><option value="nonbudi">RON95 Non-BUDI Market (RM 2.60/L)</option><option value="ron97">RON97 (RM 3.19/L)</option><option value="diesel">Diesel (RM 2.95/L)</option><option value="custom">Custom Rate (Manual)</option></select></div><div class="field"><label for="fuelPrice">Fuel Price (RM/L)</label><input id="fuelPrice" type="number" min="0" step="0.01" value="1.99"></div></div>
+<div id="customVehicleAI" class="hide"><div class="field"><label for="customVehicleName">Custom vehicle model</label><input id="customVehicleName" type="text" placeholder="e.g., Proton Wira 1.5 Auto 2005 or Yamaha LC135"></div><button class="btn secondary full" id="autoCalcVehicle" type="button">Auto-Calculate with AI</button><div class="status" id="vehicleAIStatus" role="status"></div></div>
 <div class="field"><label for="routeWorkerUrl">Cloudflare Street Route Worker URL</label><input id="routeWorkerUrl" type="url" inputmode="url" placeholder="https://myprofit-route-api.example.workers.dev"></div>
 <p class="muted">Vehicle rates can be edited manually. Street routing is optional; offline postcode estimation remains available.</p></div>
 <div class="card"><h2>Estimated Stacking Profitability</h2><div class="grid"><div class="metric"><div class="k">Total Estimated Costs</div><div class="v" id="estCosts">RM0.00</div></div><div class="metric"><div class="k">Estimated Net Profit</div><div class="v" id="estNet">RM0.00</div></div><div class="metric"><div class="k">Gross/km</div><div class="v" id="estGrossKm">—</div></div><div class="metric"><div class="k">Net/km</div><div class="v" id="estNetKm">—</div></div><div class="metric"><div class="k">Fuel cost</div><div class="v" id="estFuel">RM0.00</div></div><div class="metric"><div class="k">Wear reserve</div><div class="v" id="estWear">RM0.00</div></div><div class="metric"><div class="k">Recommended Estimated Toll</div><div class="v" id="estToll">RM0.00</div></div><div class="metric"><div class="k">Estimated Work Time</div><div class="v" id="estWork">—</div></div></div><div class="field" style="margin-top:10px"><label>Distance safety buffer (%)</label><input id="safetyBuffer" type="number" min="0" max="100" step="1" value="10"></div></div>
@@ -168,7 +170,7 @@ function saveRecords(v){localStorage.setItem(KEYS.records,JSON.stringify(v));}
 let routes=[{name:"",postcode:"",returnHub:false,payout:0},{name:"",postcode:"",returnHub:false,payout:0}],feeders=[],taps=readJson(KEYS.taps,[]);if(!Array.isArray(taps))taps=[];
 let estimate={km:0,drive:0,work:0,toll:0};
 const ACTIVE_DRAFT_KEY="profit_tracker_active_draft_v1";
-function activeDraftSnapshot(){return {version:1,routeDate:$("routeDate").value||today(),helper:$("helper").checked,routes:routes.map(r=>({...r})),feeders:feeders.map(f=>({...f})),estimate:{...estimate},calculated:!!estimate.km,taps:taps.map(t=>typeof t==="object"?({...t}):t),extraToll:$("extraToll").value,actualKm:$("actualKm").value,actualShiftHours:$("actualShiftHours").value,actualShiftMinutes:$("actualShiftMinutes").value,actualToll:$("actualToll").value,actualParking:$("actualParking").value,safetyBuffer:$("safetyBuffer").value,traffic:$("traffic").value,vehicleModel:$("vehicleModel").value,smoothKmL:$("smoothKmL").value,mixedKmL:$("mixedKmL").value,heavyKmL:$("heavyKmL").value,wearPerKm:$("wearPerKm").value,routeWorkerUrl:$("routeWorkerUrl").value};}
+function activeDraftSnapshot(){return {version:1,routeDate:$("routeDate").value||today(),helper:$("helper").checked,routes:routes.map(r=>({...r})),feeders:feeders.map(f=>({...f})),estimate:{...estimate},calculated:!!estimate.km,taps:taps.map(t=>typeof t==="object"?({...t}):t),extraToll:$("extraToll").value,actualKm:$("actualKm").value,actualShiftHours:$("actualShiftHours").value,actualShiftMinutes:$("actualShiftMinutes").value,actualToll:$("actualToll").value,actualParking:$("actualParking").value,safetyBuffer:$("safetyBuffer").value,traffic:$("traffic").value,vehicleModel:$("vehicleModel").value,smoothKmL:$("smoothKmL").value,mixedKmL:$("mixedKmL").value,heavyKmL:$("heavyKmL").value,wearPerKm:$("wearPerKm").value,routeWorkerUrl:$("routeWorkerUrl").value,fuelRatePreset:$("fuelRatePreset").value,fuelPrice:$("fuelPrice").value};}
 function saveActiveDraft(){try{localStorage.setItem(ACTIVE_DRAFT_KEY,JSON.stringify(activeDraftSnapshot()))}catch(e){console.warn("Active draft could not be saved",e)}}
 function restoreActiveDraft(){const d=readJson(ACTIVE_DRAFT_KEY,null);if(!d||typeof d!=="object")return false;
  $("routeDate").value=d.routeDate||today();$("helper").checked=!!d.helper;$("helperToll").checked=!!d.helper;
@@ -177,7 +179,7 @@ function restoreActiveDraft(){const d=readJson(ACTIVE_DRAFT_KEY,null);if(!d||typ
  taps=Array.isArray(d.taps)?d.taps.map(t=>typeof t==="object"?({...t}):t):[];
  estimate=d.estimate&&typeof d.estimate==="object"?{km:num(d.estimate.km),drive:num(d.estimate.drive),work:num(d.estimate.work),toll:num(d.estimate.toll)}:{km:0,drive:0,work:0,toll:0};
  $("extraToll").value=d.extraToll??"0.00";$("actualKm").value=d.actualKm??"";$("actualShiftHours").value=d.actualShiftHours??"";$("actualShiftMinutes").value=d.actualShiftMinutes??"";$("actualToll").value=d.actualToll??"0.00";$("actualParking").value=d.actualParking??"0.00";$("safetyBuffer").value=d.safetyBuffer??"10";$("traffic").value=d.traffic??"10.5";
- $("vehicleModel").value=d.vehicleModel||"myvi";$("smoothKmL").value=d.smoothKmL??"13";$("mixedKmL").value=d.mixedKmL??"10.5";$("heavyKmL").value=d.heavyKmL??"8.5";$("wearPerKm").value=d.wearPerKm??"0.10";$("routeWorkerUrl").value=d.routeWorkerUrl??localStorage.getItem(ROUTE_WORKER_KEY)??"";refreshFuelOptions();$("traffic").value=d.traffic??$("mixedKmL").value;
+ $("vehicleModel").value=d.vehicleModel||"myvi";$("smoothKmL").value=d.smoothKmL??"13";$("mixedKmL").value=d.mixedKmL??"10.5";$("heavyKmL").value=d.heavyKmL??"8.5";$("wearPerKm").value=d.wearPerKm??"0.10";$("routeWorkerUrl").value=d.routeWorkerUrl??localStorage.getItem(ROUTE_WORKER_KEY)??"";$("fuelRatePreset").value=d.fuelRatePreset||"budi";$("fuelPrice").value=d.fuelPrice??"1.99";refreshFuelOptions();$("traffic").value=d.traffic??$("mixedKmL").value;
  return true}
 
 
@@ -193,6 +195,7 @@ const VEHICLE_PRESETS={
 const ROUTE_WORKER_KEY="myprofit_route_worker_url_v1";
 function selectedWear(){const v=Number($("wearPerKm")?.value);return Number.isFinite(v)?Math.max(0,v):.10}
 function selectedFuelRate(){const v=$("traffic").value;return Math.max(1,num(v)||num($("mixedKmL").value)||10.5)}
+function selectedFuelPrice(){const v=Number($("fuelPrice")?.value);return Number.isFinite(v)&&v>=0?v:1.99}
 function applyVehiclePreset(key,save=true){
  const p=VEHICLE_PRESETS[key];if(!p)return;
  $("smoothKmL").value=p.smooth.toFixed(1);$("mixedKmL").value=p.mixed.toFixed(1);$("heavyKmL").value=p.heavy.toFixed(1);$("wearPerKm").value=p.wear.toFixed(2);
@@ -260,10 +263,10 @@ function totalPayout(){return routes.reduce((s,r)=>s+num(r.payout),0)+feeders.re
 function syncGross(){const g=totalPayout();$("gross").value=g.toFixed(2);$("grossDisplay").textContent=money(g);$("afterCommission").textContent=money(g*.8)}
 function calcProfit(){
  const gross=totalPayout(),km=num(estimate.km),buffer=Math.max(0,num($("safetyBuffer").value))/100,effKm=km*(1+buffer),eff=selectedFuelRate(),wearRate=selectedWear();
- const commission=gross*.2,after=gross-commission,estFuel=effKm/eff*1.99,estWear=effKm*wearRate,estToll=num(estimate.toll)*1.1+num($("extraToll").value),estCosts=commission+estFuel+estWear+estToll,estNet=gross-estCosts;
+ const commission=gross*.2,after=gross-commission,fuelPrice=selectedFuelPrice(),estFuel=effKm/eff*fuelPrice,estWear=effKm*wearRate,estToll=num(estimate.toll)*1.1+num($("extraToll").value),estCosts=commission+estFuel+estWear+estToll,estNet=gross-estCosts;
  $("gross").value=gross.toFixed(2);$("grossDisplay").textContent=money(gross);$("afterCommission").textContent=money(after);
  $("estCosts").textContent=money(estCosts);$("estNet").textContent=money(estNet);$("estGrossKm").textContent=effKm?(gross/effKm).toFixed(2):"—";$("estNetKm").textContent=effKm?(estNet/effKm).toFixed(2):"—";$("estFuel").textContent=money(estFuel);$("estWear").textContent=money(estWear);$("estToll").textContent=money(estToll);$("estWork").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;
- const actualKm=num($("actualKm").value),actualHours=num($("actualShiftHours").value)+(num($("actualShiftMinutes").value)/60),actualToll=num($("actualToll").value),parking=num($("actualParking").value),actFuel=actualKm/eff*1.99,actWear=actualKm*wearRate,actCosts=commission+actFuel+actWear+actualToll+parking,actNet=gross-actCosts;
+ const actualKm=num($("actualKm").value),actualHours=num($("actualShiftHours").value)+(num($("actualShiftMinutes").value)/60),actualToll=num($("actualToll").value),parking=num($("actualParking").value),actFuel=actualKm/eff*fuelPrice,actWear=actualKm*wearRate,actCosts=commission+actFuel+actWear+actualToll+parking,actNet=gross-actCosts;
  $("actFuel").textContent=money(actFuel);$("actWear").textContent=money(actWear);$("actTollParking").textContent=money(actualToll+parking);$("actCosts").textContent=money(actCosts);$("actGrossKm").textContent=actualKm?(gross/actualKm).toFixed(2):"—";$("actNet").textContent=actualKm?money(actNet):"—";$("actNetKm").textContent=actualKm?(actNet/actualKm).toFixed(2):"—";const actualDuration=actualHours?`${Math.floor(actualHours)}h ${Math.round((actualHours%1)*60)}m`:"";$("actNetHour").textContent=actualHours?`${money(actNet/actualHours)}/hr · ${actualDuration}`:"—";
  const useActual=actualKm>0,net=useActual?actNet:estNet,netKm=useActual?(actualKm?actNet/actualKm:0):(effKm?estNet/effKm:0),grossKm=useActual?(actualKm?gross/actualKm:0):(effKm?gross/effKm:0),perHour=useActual&&actualHours?actNet/actualHours:(estimate.work?estNet/(estimate.work/60):0);
  const roadCosts=useActual?(actFuel+actWear+actualToll+parking):(estFuel+estWear+estToll),netPayout=after,roadPct=netPayout>0?roadCosts/netPayout*100:0;
@@ -282,7 +285,7 @@ function calcProfit(){
  else if(grossKm>=.63){actionTip=`Gross rate is ${money(grossKm)}/km—above your RM 0.63/km floor but below your RM 1.20/km target. Pair one more feeder stop on this corridor to lift net pay.`}
  else{actionTip=`Gross rate is ${money(grossKm)}/km—below your RM 0.63/km floor and RM 1.20/km target. Add sufficient payout before accepting this route.`}
  const vehicleOption=$("vehicleModel").selectedOptions[0],vehicleName=vehicleOption?vehicleOption.textContent:"Selected vehicle";
- const fuelRmKm=1.99/eff,vehicleRunRmKm=fuelRmKm+wearRate,commissionRate=.20,breakEvenFloor=vehicleRunRmKm/(1-commissionRate);
+ const fuelRmKm=fuelPrice/eff,vehicleRunRmKm=fuelRmKm+wearRate,commissionRate=.20,breakEvenFloor=vehicleRunRmKm/(1-commissionRate);
  const grossBasisKm=useActual&&actualKm?gross/actualKm:(effKm?gross/effKm:0);
  const clearedBeforeTolls=(grossBasisKm*(1-commissionRate)-vehicleRunRmKm)*(useActual?actualKm:effKm);
  const vehicleVerdict=`Your ${vehicleName} costs ${money(vehicleRunRmKm)}/km to run (break-even floor: ${money(breakEvenFloor)}/km gross). At ${money(grossBasisKm)}/km actual gross, the remaining after commission and vehicle running costs is ${money(clearedBeforeTolls)} before tolls.`;
@@ -391,15 +394,19 @@ async function getLocation(){return new Promise((resolve,reject)=>{if(!navigator
 async function loadWeather(){try{coords=await getLocation();let place="Current location";try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords[0]}&lon=${coords[1]}`,{headers:{Accept:"application/json"}});if(r.ok){const j=await r.json(),a=j.address||{};place=[a.suburb||a.neighbourhood||a.village||a.town||a.city_district,a.city||a.town||a.city_district,a.state||"Selangor"].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", ")}}catch{}$("weatherLocation").textContent=place;$("weatherStatus").textContent="Forecast from Open-Meteo";
 const w=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords[0]}&longitude=${coords[1]}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m,precipitation_probability,precipitation&forecast_days=2&timezone=auto`);if(!w.ok)throw Error("Weather service unavailable");const j=await w.json(),now=Date.now(),start=j.hourly.time.findIndex(t=>new Date(t).getTime()>=now),times=j.hourly.time.slice(start,start+12);$("weatherStrip").innerHTML=times.map((t,i)=>{const p=num(j.hourly.precipitation_probability[start+i]),mm=num(j.hourly.precipitation[start+i]),temp=num(j.hourly.temperature_2m[start+i]);return `<div class="hour"><div class="time">${new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</div><div class="temp">${temp.toFixed(0)}°C</div><div class="rainbar"><i style="height:${p}%"></i></div><div class="rain">${p}% rain</div><div class="mm">${mm.toFixed(1)} mm</div></div>`}).join("");const cur=j.current||{},daily=j.daily||{};const codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Rime fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",61:"Rain",63:"Rain",65:"Heavy rain",80:"Showers",81:"Showers",82:"Heavy showers",95:"Thunderstorm"};$("wxCurrent").textContent=`${Math.round(num(cur.temperature_2m))}°C · ${codes[cur.weather_code]||"Current conditions"}`;$("wxFeels").textContent=`${Math.round(num(cur.apparent_temperature))}°C · Feels like`;$("wxHighLow").textContent=`High ${Math.round(num(daily.temperature_2m_max?.[0]))}°C / Low ${Math.round(num(daily.temperature_2m_min?.[0]))}°C`;$("wxHumidityWind").textContent=`${num(cur.relative_humidity_2m)}% · ${Math.round(num(cur.wind_speed_10m))} km/h`;try{const aq=await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${coords[0]}&longitude=${coords[1]}&hourly=us_aqi&forecast_days=1`);if(aq.ok){const a=await aq.json(),v=a.hourly.us_aqi[0];$("aqiBadge").textContent="AQI "+v}}catch{} }catch(e){$("weatherLocation").textContent="Selangor, Malaysia";$("weatherStatus").textContent="Location or forecast unavailable. Allow GPS and refresh; postcode-based weather fallback is not available."}}
 const builtInSurauFallback=[
+ {name:"Masjid Subang Bestari",lat:3.1740,lon:101.5530},
+ {name:"Surau Al-Falah, Subang Bestari",lat:3.1748,lon:101.5508},
+ {name:"Surau Al-Muttaqin, Subang Bestari",lat:3.1709,lon:101.5550},
+ {name:"Masjid Kota Damansara",lat:3.1500,lon:101.5780},
+ {name:"Surau Gugusan Melur",lat:3.1588,lon:101.5860},
+ {name:"Masjid Al-Mukarramah, Bandar Sri Damansara",lat:3.1910,lon:101.6060},
+ {name:"Masjid Jamek Sultan Abdul Aziz, Petaling Jaya",lat:3.1040,lon:101.6440},
+ {name:"Masjid Al-Huda, Sungai Buloh",lat:3.2090,lon:101.5760},
+ {name:"Surau Seksyen 13, Petaling Jaya",lat:3.1120,lon:101.6350},
  {name:"Masjid Sultan Salahuddin Abdul Aziz Shah",lat:3.0733,lon:101.5185},
  {name:"Masjid Tengku Ampuan Jemaah, Bukit Jelutong",lat:3.1035,lon:101.5528},
- {name:"Masjid Subang Bestari",lat:3.1740,lon:101.5530},
- {name:"Masjid Al-Mukarramah, Bandar Sri Damansara",lat:3.1910,lon:101.6060},
- {name:"Masjid Kota Damansara",lat:3.1500,lon:101.5780},
- {name:"Masjid Jamek Sultan Abdul Aziz, Petaling Jaya",lat:3.1040,lon:101.6440},
- {name:"Masjid Ara Damansara",lat:3.1120,lon:101.5750},
- {name:"Masjid Al-Huda, Sungai Buloh",lat:3.2090,lon:101.5760},
  {name:"Masjid An-Nur, Kampung Melayu Subang",lat:3.1450,lon:101.5330},
+ {name:"Masjid Ara Damansara",lat:3.1120,lon:101.5750},
  {name:"Masjid At-Taqwa, Taman Tun Dr Ismail",lat:3.1460,lon:101.6290}
 ];
 function renderSurauList(list,status){
@@ -413,7 +420,7 @@ async function refreshSurau(){
   // Weather and Surau share the same GPS coordinates; only request GPS again if Weather has none.
   if(!Array.isArray(coords)||coords.length!==2||!Number.isFinite(coords[0])||!Number.isFinite(coords[1]))coords=await getLocation();
   const [lat,lon]=coords;
-  const q=`[out:json][timeout:15];(node["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lon}););out center 10;`;
+  const q=`[out:json][timeout:15];(node["amenity"="place_of_worship"]["religion"="muslim"](around:4000,${lat},${lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:4000,${lat},${lon});node["name"~"surau|masjid",i](around:4000,${lat},${lon});way["name"~"surau|masjid",i](around:4000,${lat},${lon}););out center 25;`;
   let data=null,last="";
   for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
    try{
@@ -425,14 +432,18 @@ async function refreshSurau(){
    }catch(e){last=e.message}
   }
   if(!data)throw Error(last||"Overpass unavailable");
-  const list=(data.elements||[]).map(el=>{
+  const byName=new Map();
+  (data.elements||[]).forEach(el=>{
    const la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;
-   if(!Number.isFinite(la)||!Number.isFinite(lo))return null;
-   return {name:el.tags?.name||"Masjid / Surau",lat:la,lon:lo,d:hav(coords,[la,lo])};
-  }).filter(x=>x&&x.d<=5).sort((a,b)=>a.d-b.d).slice(0,10);
-  renderSurauList(list,list.length?"OpenStreetMap results within 5 km":"No OpenStreetMap places found within 5 km.");
+   if(!Number.isFinite(la)||!Number.isFinite(lo))return;
+   const name=el.tags?.name||"Masjid / Surau",key=name.trim().toLocaleLowerCase();
+   const item={name,lat:la,lon:lo,d:hav(coords,[la,lo])};
+   if(item.d<=4&&(!byName.has(key)||item.d<byName.get(key).d))byName.set(key,item);
+  });
+  const list=[...byName.values()].sort((a,b)=>a.d-b.d).slice(0,8);
+  renderSurauList(list,list.length?"Nearest OpenStreetMap masjids & suraus within 4 km":"No OpenStreetMap places found within 4 km.");
  }catch(e){
-  const fallback=builtInSurauFallback.map(x=>({...x,d:hav(coords,[x.lat,x.lon])})).sort((a,b)=>a.d-b.d).slice(0,8);
+  const fallback=[...new Map(builtInSurauFallback.map(x=>[x.name.trim().toLowerCase(),{...x,d:hav(coords,[x.lat,x.lon])}])).values()].sort((a,b)=>a.d-b.d).slice(0,8);
   renderSurauList(fallback,"Nearest masjids & suraus based on your GPS position.");
  }
 }
@@ -516,7 +527,41 @@ $("routeDate").addEventListener("change",()=>{$("tollRouteDate").value=$("routeD
 document.addEventListener("input",e=>{if(e.target.closest("#stack,#toll"))saveActiveDraft()});
 document.addEventListener("change",e=>{if(e.target.closest("#stack,#toll"))saveActiveDraft()});
 window.addEventListener("pagehide",saveActiveDraft);
-function init(){ const restored=restoreActiveDraft();if(!restored){$("routeDate").value=today();$("tollRouteDate").value=today();applyVehiclePreset("myvi",false);$("routeWorkerUrl").value=localStorage.getItem(ROUTE_WORKER_KEY)||""}else{$("tollRouteDate").value=$("routeDate").value}renderRoutes();renderFeeders();syncGross();if(estimate.km){const d=estimate.km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=d.toFixed(1)+" km";$("tollKm").textContent=$("loopKm").textContent;$("workTime").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;$("tollTime").textContent=$("workTime").textContent;$("loopSummary").textContent=activeStops().map(s=>s.name||s.label||s.postcode).join(" → ")}else{$("loopKm").textContent="0.0 km";$("tollKm").textContent="0.0 km"}$("tapTotal").textContent="RM "+taps.reduce((sum,t)=>sum+tollTapValue(t),0).toFixed(2);$("tapCount").textContent=taps.length+" taps";calcProfit();renderJobs();renderSavedRecordStatus();loadWeather();loadPrayer();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});setInterval(()=>{updatePrayer()},1000)}
+
+const FUEL_RATE_PRESETS={budi:1.99,nonbudi:2.60,ron97:3.19,diesel:2.95};
+function applyFuelPreset(){
+ const preset=$("fuelRatePreset").value;
+ if(preset!=="custom")$("fuelPrice").value=FUEL_RATE_PRESETS[preset].toFixed(2);
+ calcProfit();saveActiveDraft();
+}
+$("fuelRatePreset").addEventListener("change",applyFuelPreset);
+$("fuelPrice").addEventListener("input",()=>{
+ const match=Object.entries(FUEL_RATE_PRESETS).find(([,v])=>Math.abs(v-num($("fuelPrice").value))<.001);
+ $("fuelRatePreset").value=match?match[0]:"custom";calcProfit();saveActiveDraft();
+});
+function toggleCustomVehicleAI(){ $("customVehicleAI").classList.toggle("hide",$("vehicleModel").value!=="custom");}
+$("vehicleModel").addEventListener("change",()=>{toggleCustomVehicleAI();});
+async function autoCalculateCustomVehicle(){
+ const vehicle=$("customVehicleName").value.trim(),url=$("routeWorkerUrl").value.trim(),status=$("vehicleAIStatus");
+ if(!url){status.textContent="Set and save the Cloudflare Street Route Worker URL first.";return}
+ if(!vehicle){status.textContent="Enter a vehicle make and model first.";return}
+ status.textContent="Calculating vehicle rates…";
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{
+  const response=await fetch(url.replace(/\/+$/,""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"vehicle",vehicle}),signal:controller.signal});
+  const data=await response.json();
+  if(!response.ok||!data||data.ok===false)throw new Error(data?.error||"Worker could not calculate vehicle rates.");
+  const rates=data.rates||data.vehicle||data;
+  const pick=(...keys)=>{for(const k of keys){const n=Number(rates[k]);if(Number.isFinite(n)&&n>0)return n}return null};
+  const smooth=pick("smoothKmL","smooth","smooth_km_l"),mixed=pick("mixedKmL","mixed","mixed_km_l"),heavy=pick("heavyKmL","heavy","heavy_km_l"),wear=pick("wearPerKm","wear","wear_rm_km");
+  if(!smooth||!mixed||!heavy||wear===null)throw new Error("Worker response must include smoothKmL, mixedKmL, heavyKmL and wearPerKm.");
+  $("smoothKmL").value=smooth.toFixed(1);$("mixedKmL").value=mixed.toFixed(1);$("heavyKmL").value=heavy.toFixed(1);$("wearPerKm").value=wear.toFixed(2);
+  refreshFuelOptions();calcProfit();saveActiveDraft();status.textContent="Vehicle rates updated. Review the values before use.";
+ }catch(e){status.textContent=e.name==="AbortError"?"Vehicle calculation timed out after 8 seconds.":(e.message||"Unable to calculate vehicle rates.")}
+ finally{clearTimeout(timer)}
+}
+$("autoCalcVehicle").addEventListener("click",autoCalculateCustomVehicle);
+function init(){ const restored=restoreActiveDraft();if(!restored){$("routeDate").value=today();$("tollRouteDate").value=today();applyVehiclePreset("myvi",false);$("routeWorkerUrl").value=localStorage.getItem(ROUTE_WORKER_KEY)||""}else{$("tollRouteDate").value=$("routeDate").value}toggleCustomVehicleAI();renderRoutes();renderFeeders();syncGross();if(estimate.km){const d=estimate.km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=d.toFixed(1)+" km";$("tollKm").textContent=$("loopKm").textContent;$("workTime").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;$("tollTime").textContent=$("workTime").textContent;$("loopSummary").textContent=activeStops().map(s=>s.name||s.label||s.postcode).join(" → ")}else{$("loopKm").textContent="0.0 km";$("tollKm").textContent="0.0 km"}$("tapTotal").textContent="RM "+taps.reduce((sum,t)=>sum+tollTapValue(t),0).toFixed(2);$("tapCount").textContent=taps.length+" taps";calcProfit();renderJobs();renderSavedRecordStatus();loadWeather();loadPrayer();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});setInterval(()=>{updatePrayer()},1000)}
 init();
 </script>
 </body></html>
