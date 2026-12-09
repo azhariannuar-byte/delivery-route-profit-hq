@@ -82,7 +82,7 @@ label{color:#6b7280}
 </head>
 <body>
 <div id="prayerToastBanner" style="display:none; position:fixed; top:14px; left:16px; right:16px; z-index:9999; background:#fef3c7; border:1.5px solid #f59e0b; color:#78350f; border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,0.16); font-weight:600; font-size:13px; align-items:center; justify-content:space-between; gap:10px;"><span id="prayerToastMsg"></span><button type="button" onclick="document.getElementById('prayerToastBanner').style.display='none'" style="background:none;border:none;font-size:18px;font-weight:700;color:#78350f;cursor:pointer;">×</button></div>
-<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v91</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
+<header><div class="head"><div><div class="brand">MyProfit</div><div class="sub">Delivery route & profit tracker</div></div><span class="pill">v92</span></div><div class="prayer"><span id="prayerCurrent">Prayer times loading…</span><strong id="prayerCountdown">--:--:--</strong></div></header>
 <main>
 <section id="stack" class="view active">
 <div class="card">
@@ -112,7 +112,15 @@ label{color:#6b7280}
 <option value="myvi">Perodua Myvi 1.5 SE (2013)</option><option value="axia">Perodua Axia / Bezza 1.0–1.3</option><option value="saga">Proton Saga / Persona 1.3–1.6</option><option value="wira">Proton Wira 1.3 / 1.5 (Classic)</option><option value="mpv">Toyota Avanza / Perodua Alza (MPV)</option><option value="scooter">Honda Vario 150 / Yamaha NMAX (Scooter)</option><option value="kapcai">Yamaha Y15ZR / Honda RS150R (Kapcai)</option><option value="custom">Custom Vehicle (Manual Rates)</option></select></div>
 <div class="vehicle-grid"><div class="field"><label for="smoothKmL">Smooth km/L</label><input id="smoothKmL" type="number" min="1" step=".1" value="13.0"></div><div class="field"><label for="mixedKmL">Mixed km/L</label><input id="mixedKmL" type="number" min="1" step=".1" value="10.5"></div><div class="field"><label for="heavyKmL">Heavy km/L</label><input id="heavyKmL" type="number" min="1" step=".1" value="8.5"></div><div class="field"><label for="wearPerKm">Wear &amp; Tear (RM/km)</label><input id="wearPerKm" type="number" min="0" step=".01" value="0.10"></div></div>
 <div class="grid"><div class="field"><label for="fuelRatePreset">Fuel Rate Preset</label><select id="fuelRatePreset"><option value="budi">RON95 BUDI Subsidized (RM 1.99/L)</option><option value="nonbudi">RON95 Non-BUDI Market (RM 2.60/L)</option><option value="ron97">RON97 (RM 3.19/L)</option><option value="diesel">Diesel (RM 2.95/L)</option><option value="custom">Custom Rate (Manual)</option></select></div><div class="field"><label for="fuelPrice">Fuel Price (RM/L)</label><input id="fuelPrice" type="number" min="0" step="0.01" value="1.99"></div></div>
-<div id="customVehicleAI" class="hide"><div class="field"><label for="customVehicleName">Custom vehicle model</label><input id="customVehicleName" type="text" placeholder="e.g., Proton Wira 1.5 Auto 2005 or Yamaha LC135"></div><button class="btn secondary full" id="autoCalcVehicle" type="button">Auto-Calculate with AI</button><div class="status" id="vehicleAIStatus" role="status"></div></div>
+<div id="customVehicleAI" class="hide">
+<div class="grid">
+<div class="field"><label for="customVehicleMake">Vehicle make</label><select id="customVehicleMake"><option value="">Select make</option></select></div>
+<div class="field"><label for="customVehicleYear">Manufacturing year</label><select id="customVehicleYear"><option value="">Select year</option></select></div>
+<div class="field" style="grid-column:1/-1"><label for="customVehicleVariant">Model / variant</label><select id="customVehicleVariant" disabled><option value="">Select make first</option></select></div>
+</div>
+<button class="btn secondary full" id="autoCalcVehicle" type="button">Auto-Calculate with AI</button>
+<div class="status" id="vehicleAIStatus" role="status" aria-live="polite"></div>
+</div>
 <div class="field"><label for="routeWorkerUrl">Cloudflare Street Route Worker URL</label><input id="routeWorkerUrl" type="url" inputmode="url" placeholder="https://myprofit-route-api.example.workers.dev"></div>
 <p class="muted">Vehicle rates can be edited manually. Street routing is optional; offline postcode estimation remains available.</p></div>
 <div class="card"><h2>Estimated Stacking Profitability</h2><div class="grid"><div class="metric"><div class="k">Total Estimated Costs</div><div class="v" id="estCosts">RM0.00</div></div><div class="metric"><div class="k">Estimated Net Profit</div><div class="v" id="estNet">RM0.00</div></div><div class="metric"><div class="k">Gross/km</div><div class="v" id="estGrossKm">—</div></div><div class="metric"><div class="k">Net/km</div><div class="v" id="estNetKm">—</div></div><div class="metric"><div class="k">Fuel cost</div><div class="v" id="estFuel">RM0.00</div></div><div class="metric"><div class="k">Wear reserve</div><div class="v" id="estWear">RM0.00</div></div><div class="metric"><div class="k">Recommended Estimated Toll</div><div class="v" id="estToll">RM0.00</div></div><div class="metric"><div class="k">Estimated Work Time</div><div class="v" id="estWork">—</div></div></div><div class="field" style="margin-top:10px"><label>Distance safety buffer (%)</label><input id="safetyBuffer" type="number" min="0" max="100" step="1" value="10"></div></div>
@@ -170,7 +178,7 @@ function saveRecords(v){localStorage.setItem(KEYS.records,JSON.stringify(v));}
 let routes=[{name:"",postcode:"",returnHub:false,payout:0},{name:"",postcode:"",returnHub:false,payout:0}],feeders=[],taps=readJson(KEYS.taps,[]);if(!Array.isArray(taps))taps=[];
 let estimate={km:0,drive:0,work:0,toll:0};
 const ACTIVE_DRAFT_KEY="profit_tracker_active_draft_v1";
-function activeDraftSnapshot(){return {version:1,routeDate:$("routeDate").value||today(),helper:$("helper").checked,routes:routes.map(r=>({...r})),feeders:feeders.map(f=>({...f})),estimate:{...estimate},calculated:!!estimate.km,taps:taps.map(t=>typeof t==="object"?({...t}):t),extraToll:$("extraToll").value,actualKm:$("actualKm").value,actualShiftHours:$("actualShiftHours").value,actualShiftMinutes:$("actualShiftMinutes").value,actualToll:$("actualToll").value,actualParking:$("actualParking").value,safetyBuffer:$("safetyBuffer").value,traffic:$("traffic").value,vehicleModel:$("vehicleModel").value,smoothKmL:$("smoothKmL").value,mixedKmL:$("mixedKmL").value,heavyKmL:$("heavyKmL").value,wearPerKm:$("wearPerKm").value,routeWorkerUrl:$("routeWorkerUrl").value,fuelRatePreset:$("fuelRatePreset").value,fuelPrice:$("fuelPrice").value};}
+function activeDraftSnapshot(){return {version:1,routeDate:$("routeDate").value||today(),helper:$("helper").checked,routes:routes.map(r=>({...r})),feeders:feeders.map(f=>({...f})),estimate:{...estimate},calculated:!!estimate.km,taps:taps.map(t=>typeof t==="object"?({...t}):t),extraToll:$("extraToll").value,actualKm:$("actualKm").value,actualShiftHours:$("actualShiftHours").value,actualShiftMinutes:$("actualShiftMinutes").value,actualToll:$("actualToll").value,actualParking:$("actualParking").value,safetyBuffer:$("safetyBuffer").value,traffic:$("traffic").value,vehicleModel:$("vehicleModel").value,smoothKmL:$("smoothKmL").value,mixedKmL:$("mixedKmL").value,heavyKmL:$("heavyKmL").value,wearPerKm:$("wearPerKm").value,routeWorkerUrl:$("routeWorkerUrl").value,fuelRatePreset:$("fuelRatePreset").value,fuelPrice:$("fuelPrice").value,customVehicleMake:$("customVehicleMake").value,customVehicleYear:$("customVehicleYear").value,customVehicleVariant:$("customVehicleVariant").value};}
 function saveActiveDraft(){try{localStorage.setItem(ACTIVE_DRAFT_KEY,JSON.stringify(activeDraftSnapshot()))}catch(e){console.warn("Active draft could not be saved",e)}}
 function restoreActiveDraft(){const d=readJson(ACTIVE_DRAFT_KEY,null);if(!d||typeof d!=="object")return false;
  $("routeDate").value=d.routeDate||today();$("helper").checked=!!d.helper;$("helperToll").checked=!!d.helper;
@@ -179,7 +187,7 @@ function restoreActiveDraft(){const d=readJson(ACTIVE_DRAFT_KEY,null);if(!d||typ
  taps=Array.isArray(d.taps)?d.taps.map(t=>typeof t==="object"?({...t}):t):[];
  estimate=d.estimate&&typeof d.estimate==="object"?{km:num(d.estimate.km),drive:num(d.estimate.drive),work:num(d.estimate.work),toll:num(d.estimate.toll)}:{km:0,drive:0,work:0,toll:0};
  $("extraToll").value=d.extraToll??"0.00";$("actualKm").value=d.actualKm??"";$("actualShiftHours").value=d.actualShiftHours??"";$("actualShiftMinutes").value=d.actualShiftMinutes??"";$("actualToll").value=d.actualToll??"0.00";$("actualParking").value=d.actualParking??"0.00";$("safetyBuffer").value=d.safetyBuffer??"10";$("traffic").value=d.traffic??"10.5";
- $("vehicleModel").value=d.vehicleModel||"myvi";$("smoothKmL").value=d.smoothKmL??"13";$("mixedKmL").value=d.mixedKmL??"10.5";$("heavyKmL").value=d.heavyKmL??"8.5";$("wearPerKm").value=d.wearPerKm??"0.10";$("routeWorkerUrl").value=d.routeWorkerUrl??localStorage.getItem(ROUTE_WORKER_KEY)??"";$("fuelRatePreset").value=d.fuelRatePreset||"budi";$("fuelPrice").value=d.fuelPrice??"1.99";refreshFuelOptions();$("traffic").value=d.traffic??$("mixedKmL").value;
+ $("vehicleModel").value=d.vehicleModel||"myvi";$("smoothKmL").value=d.smoothKmL??"13";$("mixedKmL").value=d.mixedKmL??"10.5";$("heavyKmL").value=d.heavyKmL??"8.5";$("wearPerKm").value=d.wearPerKm??"0.10";$("routeWorkerUrl").value=d.routeWorkerUrl??localStorage.getItem(ROUTE_WORKER_KEY)??"";$("fuelRatePreset").value=d.fuelRatePreset||"budi";$("fuelPrice").value=d.fuelPrice??"1.99";$("customVehicleMake").value=d.customVehicleMake||"";populateVehicleVariants(d.customVehicleVariant||"");$("customVehicleYear").value=d.customVehicleYear||"";refreshFuelOptions();$("traffic").value=d.traffic??$("mixedKmL").value;
  return true}
 
 
@@ -613,29 +621,130 @@ $("fuelPrice").addEventListener("input",()=>{
  const match=Object.entries(FUEL_RATE_PRESETS).find(([,v])=>Math.abs(v-num($("fuelPrice").value))<.001);
  $("fuelRatePreset").value=match?match[0]:"custom";calcProfit();saveActiveDraft();
 });
+const VEHICLE_CATALOG={
+ "Perodua":{
+  "Kancil":["660 EX","660 EZ","660 GX","850 EX","850 EZ","850 GX"],
+  "Kelisa":["1.0 EX","1.0 GX","1.0 EZ"],
+  "Kembara":["1.3 DVVT"],
+  "Kenari":["1.0 GX","1.0 EZ"],
+  "Myvi":["1.0 EZi","1.3 SXi","1.3 EZi","1.5 SE","1.5 AV"],
+  "Viva":["660 BX","660 EX","850 EX","1.0 SX","1.0 EZ"],
+  "Axia":["1.0 E","1.0 G","1.0 SE","1.0 AV"],
+  "Bezza":["1.0 G","1.3 X","1.3 AV"],
+  "Alza":["1.5 EZ","1.5 SE","1.5 AV"]
+ },
+ "Proton":{
+  "Saga":["1.3 MT","1.3 AT","1.6"],
+  "Wira":["1.3 MT","1.3 AT","1.5 MT","1.5 AT","1.6"],
+  "Iswara":["1.3 MT","1.3 AT"],
+  "Waja":["1.6 MT","1.6 AT"],
+  "Persona":["1.6 MT","1.6 AT"],
+  "Gen-2":["1.3 MT","1.6 MT","1.6 AT"],
+  "Satria":["1.3","1.5","1.6"],
+  "Exora":["1.6 CPS","1.6 Turbo"],
+  "Iriz":["1.3 MT","1.3 CVT","1.6 CVT"],
+  "Preve":["1.6 NA CVT","1.6 Turbo CVT"],
+  "X50":["1.5T"],
+  "X70":["1.8T"]
+ },
+ "Toyota":{
+  "Vios":["1.5 J","1.5 E","1.5 G"],
+  "Yaris":["1.5 E","1.5 G"],
+  "Corolla":["1.6","1.8"],
+  "Avanza":["1.3","1.5"],
+  "Vellfire":["2.4","3.5"],
+  "Hilux":["2.4D","2.5D","2.8D"]
+ },
+ "Honda":{
+  "City":["1.5 S","1.5 E","1.5 V"],
+  "Jazz":["1.5 S","1.5 E","1.5 V"],
+  "Civic":["1.5","1.8","2.0"],
+  "CR-V":["2.0","2.4","1.5 Turbo"],
+  "HR-V":["1.8","1.5 Turbo"]
+ },
+ "Nissan":{
+  "Almera":["1.5","1.0 Turbo"],
+  "Grand Livina":["1.6","1.8"],
+  "Sylphy":["1.6","2.0"],
+  "Navara":["2.5D"]
+ },
+ "Mazda":{
+  "Mazda 2":["1.5"],
+  "Mazda 3":["1.6","2.0"],
+  "CX-5":["2.0","2.5"]
+ },
+ "Mitsubishi":{
+  "Attrage":["1.2"],
+  "ASX":["2.0"],
+  "Triton":["2.5D","2.4D"]
+ },
+ "Suzuki":{
+  "Swift":["1.4","1.5"],
+  "Alto":["1.0"],
+  "Jimny":["1.3","1.5"]
+ },
+ "Isuzu":{
+  "D-Max":["2.5D","3.0D","1.9D"]
+ },
+ "Yamaha":{
+  "LC135":["135"],
+  "Y15ZR":["150"],
+  "NVX":["155"],
+  "NMAX":["155"],
+  "Lagenda":["115"]
+ },
+ "Honda Motorcycle":{
+  "Wave":["110"],
+  "EX5":["100"],
+  "Vario":["125","150","160"],
+  "RS150R":["150"],
+  "ADV":["160"]
+ }
+};
+function populateVehicleVariants(selected=""){
+ const make=$("customVehicleMake").value,select=$("customVehicleVariant");
+ const models=VEHICLE_CATALOG[make]||{};
+ select.innerHTML='<option value="">Select model / variant</option>';
+ Object.entries(models).forEach(([model,variants])=>variants.forEach(variant=>{
+  const value=model+" "+variant,option=document.createElement("option");
+  option.value=value;option.textContent=value;select.appendChild(option);
+ }));
+ select.disabled=!make;
+ if(selected&&[...select.options].some(o=>o.value===selected))select.value=selected;
+}
+function initVehicleSelectors(){
+ const make=$("customVehicleMake"),year=$("customVehicleYear");
+ Object.keys(VEHICLE_CATALOG).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;make.appendChild(o)});
+ for(let y=2026;y>=1980;y--){const o=document.createElement("option");o.value=String(y);o.textContent=String(y);year.appendChild(o)}
+ make.addEventListener("change",()=>{populateVehicleVariants();saveActiveDraft()});
+ year.addEventListener("change",saveActiveDraft);
+ $("customVehicleVariant").addEventListener("change",saveActiveDraft);
+}
 function toggleCustomVehicleAI(){ $("customVehicleAI").classList.toggle("hide",$("vehicleModel").value!=="custom");}
 $("vehicleModel").addEventListener("change",()=>{toggleCustomVehicleAI();});
 async function autoCalculateCustomVehicle(){
- const vehicle=$("customVehicleName").value.trim(),url=$("routeWorkerUrl").value.trim(),status=$("vehicleAIStatus");
+ const make=$("customVehicleMake").value,year=$("customVehicleYear").value,variant=$("customVehicleVariant").value;
+ const vehicle=[make,year,variant].filter(Boolean).join(" "),url=$("routeWorkerUrl").value.trim(),status=$("vehicleAIStatus"),button=$("autoCalcVehicle");
  if(!url){status.textContent="Set and save the Cloudflare Street Route Worker URL first.";return}
- if(!vehicle){status.textContent="Enter a vehicle make and model first.";return}
- status.textContent="Calculating vehicle rates…";
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ if(!make||!year||!variant){status.textContent="Select the vehicle make, manufacturing year and model / variant.";return}
+ status.textContent="Calculating rates for "+vehicle+"…";button.disabled=true;button.textContent="Calculating…";
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
  try{
   const response=await fetch(url.replace(/\/+$/,""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"vehicle",vehicle}),signal:controller.signal});
-  const data=await response.json();
+  let data;try{data=await response.json()}catch{throw new Error("Worker returned a non-JSON response (HTTP "+response.status+").")}
   if(!response.ok||!data||data.ok===false)throw new Error(data?.error||"Worker could not calculate vehicle rates.");
-  const rates=data.rates||data.vehicle||data;
+  // The current Worker returns the four rate fields at the top level. Do not treat data.vehicle (a name string) as a rates object.
+  const rates=data.rates&&typeof data.rates==="object"?data.rates:(data.vehicle&&typeof data.vehicle==="object"?data.vehicle:data);
   const pick=(...keys)=>{for(const k of keys){const n=Number(rates[k]);if(Number.isFinite(n)&&n>0)return n}return null};
   const smooth=pick("smoothKmL","smooth","smooth_km_l"),mixed=pick("mixedKmL","mixed","mixed_km_l"),heavy=pick("heavyKmL","heavy","heavy_km_l"),wear=pick("wearPerKm","wear","wear_rm_km");
-  if(!smooth||!mixed||!heavy||wear===null)throw new Error("Worker response must include smoothKmL, mixedKmL, heavyKmL and wearPerKm.");
+  if(smooth===null||mixed===null||heavy===null||wear===null)throw new Error("Worker response did not contain all four valid vehicle rates. No fields were changed.");
   $("smoothKmL").value=smooth.toFixed(1);$("mixedKmL").value=mixed.toFixed(1);$("heavyKmL").value=heavy.toFixed(1);$("wearPerKm").value=wear.toFixed(2);
-  refreshFuelOptions();calcProfit();saveActiveDraft();status.textContent="Vehicle rates updated. Review the values before use.";
- }catch(e){status.textContent=e.name==="AbortError"?"Vehicle calculation timed out after 8 seconds.":(e.message||"Unable to calculate vehicle rates.")}
- finally{clearTimeout(timer)}
+  refreshFuelOptions();calcProfit();saveActiveDraft();status.textContent="Rates updated for "+vehicle+". Review the estimates before use.";
+ }catch(e){status.textContent=e.name==="AbortError"?"Vehicle calculation timed out after 25 seconds.":(e.message||"Unable to calculate vehicle rates.")}
+ finally{clearTimeout(timer);button.disabled=false;button.textContent="Auto-Calculate with AI"}
 }
 $("autoCalcVehicle").addEventListener("click",autoCalculateCustomVehicle);
-function init(){ const restored=restoreActiveDraft();if(!restored){$("routeDate").value=today();$("tollRouteDate").value=today();applyVehiclePreset("myvi",false);$("routeWorkerUrl").value=localStorage.getItem(ROUTE_WORKER_KEY)||""}else{$("tollRouteDate").value=$("routeDate").value}toggleCustomVehicleAI();renderRoutes();renderFeeders();syncGross();if(estimate.km){const d=estimate.km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=d.toFixed(1)+" km";$("tollKm").textContent=$("loopKm").textContent;$("workTime").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;$("tollTime").textContent=$("workTime").textContent;$("loopSummary").textContent=activeStops().map(s=>s.name||s.label||s.postcode).join(" → ")}else{$("loopKm").textContent="0.0 km";$("tollKm").textContent="0.0 km"}$("tapTotal").textContent="RM "+taps.reduce((sum,t)=>sum+tollTapValue(t),0).toFixed(2);$("tapCount").textContent=taps.length+" taps";calcProfit();renderJobs();renderSavedRecordStatus();loadWeather();loadPrayer();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});setInterval(()=>{updatePrayer()},1000)}
+function init(){ initVehicleSelectors(); const restored=restoreActiveDraft();if(!restored){$("routeDate").value=today();$("tollRouteDate").value=today();applyVehiclePreset("myvi",false);$("routeWorkerUrl").value=localStorage.getItem(ROUTE_WORKER_KEY)||""}else{$("tollRouteDate").value=$("routeDate").value}toggleCustomVehicleAI();renderRoutes();renderFeeders();syncGross();if(estimate.km){const d=estimate.km*(1+Math.max(0,num($("safetyBuffer").value))/100);$("loopKm").textContent=d.toFixed(1)+" km";$("tollKm").textContent=$("loopKm").textContent;$("workTime").textContent=`${Math.floor(estimate.work/60)}h ${Math.round(estimate.work%60)}m`;$("tollTime").textContent=$("workTime").textContent;$("loopSummary").textContent=activeStops().map(s=>s.name||s.label||s.postcode).join(" → ")}else{$("loopKm").textContent="0.0 km";$("tollKm").textContent="0.0 km"}$("tapTotal").textContent="RM "+taps.reduce((sum,t)=>sum+tollTapValue(t),0).toFixed(2);$("tapCount").textContent=taps.length+" taps";calcProfit();renderJobs();renderSavedRecordStatus();loadWeather();loadPrayer();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});setInterval(()=>{updatePrayer()},1000)}
 init();
 </script>
 </body></html>
